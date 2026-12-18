@@ -55,3 +55,9 @@ For a public domain, put a TLS reverse proxy in front of localhost port 3000, se
 ## License
 
 See LICENSE for the project license. Third-party fonts and inference libraries retain their respective licenses in public/ and public/engine/. Downloaded model weights are governed by their own license.
+
+## Optional owner setup screen
+
+On an HTTPS deployment with an admin account, you can enter a restricted live Stripe key from **Plans → Connect Stripe**. First configure STRIPE_ACCOUNT_ID and STRIPE_WEBHOOK_SECRET. Generate a separate BILLING_VAULT_KEY with `openssl rand -base64 32` and keep it in your server secrets. Leave STRIPE_SECRET_KEY unset for this option. Back up the encryption key separately from SQLite. Never commit credentials.
+
+The server checks the account and read access before encrypting the key with AES-GCM. The stored key can be replaced under Manage plans. A server-provided STRIPE_SECRET_KEY takes priority. Validate write permissions and checkout in a separate sandbox before activating live payments. When billing is off, guests can try example captions locally without creating a subscription.

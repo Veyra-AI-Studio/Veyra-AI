@@ -25,7 +25,7 @@ const DB={
     catch(e){sql.exec('ROLLBACK');throw e}
   }
 };
-const fixture={DB,STRIPE_WEBHOOK_SECRET:['whsec','fixture'].join('_')};
+const fixture={DB,STRIPE_ACCOUNT_ID:"acct_fixture",STRIPE_WEBHOOK_SECRET:['whsec','fixture'].join('_')};
 const bundle=await build({
   stdin:{resolveDir:process.cwd(),contents:`
     export * as billing from './app/api/billing/route.ts';
@@ -44,7 +44,7 @@ const bundle=await build({
 globalThis.fixture=fixture;
 const mod={exports:{}};
 const app='veyra-selfhost',customer='cus_fixture';
-let session,sub,calls=0,sessions=0,portal=0,params,portalParams;
+let ready=false,session,sub,calls=0,sessions=0,portal=0,params,portalParams;
 const price=tier=>({id:'price_'+tier,product:'prod_'+tier,unit_amount:tier==='pro'?999:1999,
   metadata:{app,tier},currency:'usd',recurring:{interval:'month',interval_count:1}});
 const response=obj=>Response.json(obj,{headers:{'request-id':'req_fixture'}});
@@ -53,7 +53,7 @@ globalThis.fetch=async(input,init)=>{
   assert.equal(url.origin,'https://api.stripe.com');
   calls++;
   switch(url.pathname){
-    case '/v1/account':return response({id:'acct_fixture',charges_enabled:false,details_submitted:false});
+    case '/v1/account':return response({id:'acct_fixture',charges_enabled:ready,details_submitted:ready});
     case '/v1/prices':return response({data:[price(url.search.includes('_pro_')?'pro':'max')]});
     case '/v1/billing_portal/configurations':portal++;portalParams=body;return response({id:'bpc_fixture'});
     case '/v1/billing_portal/sessions':return response({url:'https://billing.stripe.com/fixture'});
@@ -145,4 +145,19 @@ await check('ended','free','customer.subscription.deleted');
 await check('oldpaid','free');
 assert.equal((await lib.GET(req())).status,403);
 console.log('Passed billing, signature, subscription, portal, pricing, duplicate request and access checks without network calls.');
+delete fixture.STRIPE_SECRET_KEY;
+fixture.BILLING_VAULT_KEY=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
+const key=['rk','live','mockedonly012345'].join('_');
+const setup=()=>billing.POST(req({action:'connect',key},{origin:'https://example.com'}));
+globalThis.uid='visitor';
+assert.equal((await setup()).status,403);
+globalThis.uid='owner';
+assert.equal((await setup()).status,400);
+ready=true;
+assert.equal((await setup()).status,200);
+assert.ok(!sql.prepare('SELECT sealed FROM billing_vault').get().sealed.includes(key));
+const active=await state();
+assert.equal(active.available,true);
+assert.ok(!JSON.stringify(active).includes(key));
+console.log('Owner setup, encrypted storage, access checks and key redaction passed.');
 sql.close();

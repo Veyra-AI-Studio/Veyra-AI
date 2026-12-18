@@ -308,3 +308,34 @@ dialog:has(.plans-body) h2{font:620 .95rem Manrope;letter-spacing:-.01em;color:#
   .plan-hint{align-items:flex-start}.plan-hint svg{margin-top:3px}
   .plan-owner{flex-wrap:wrap}
 }
+
+/* Twilight */
+.welcome .composer{background:linear-gradient(126deg,#24243af7,#141626f7) padding-box,linear-gradient(115deg,#a4a2ea99,#8c74ff44 50%,#73beee80) border-box;border-color:transparent;box-shadow:0 22px 60px #04031566,inset 0 1px #ffffff0d}
+.welcome .composer:focus-within{border-color:var(--accent)}
+.plan-link{background:linear-gradient(105deg,#a987ff18,#6ccfff08);border:1px solid #baaeff24}
+.welcome .send,.solid{background:linear-gradient(110deg,var(--accent),color-mix(in srgb,var(--accent),white 30%))}
+.welcome .suggestions button{border-radius:14px;background:#141727de}
+.welcome .suggestions svg{color:var(--accent)}
+.welcome .suggestions button:nth-child(even) svg{color:#8cd8ed}
+.welcome .aura{background:radial-gradient(closest-side,#9774ef4a,#5c72ff13 61%,transparent)}
+dialog:has(.plans-body){max-width:min(1020px,calc(100% - 28px));background:radial-gradient(ellipse 63% 60% at 50% -18%,#3d3267,transparent),#0c0e19;border-radius:26px}
+.plan-intro h3{font-weight:700;font-size:clamp(2rem,4vw,2.7rem);letter-spacing:-.056em}
+.plan-intro p{max-width:490px;margin:9px auto 0;line-height:1.5;text-wrap:balance}
+.tier{isolation:isolate;background:linear-gradient(165deg,#232536,#151621 60%);border-radius:21px}
+.tier.pro{background:linear-gradient(165deg,#403263,#1b172d 60%);box-shadow:0 8px 35px #7d56ff21}
+.tier.max{background:linear-gradient(165deg,#19354a,#101d2b 60%);--tone:#91e5ff;border-color:#86daff55}
+.ridge{position:absolute;inset:48px 0 auto auto;width:60%;height:85px;z-index:-1;color:var(--tone);opacity:.81;mask-image:linear-gradient(90deg,transparent 7%,black 74%)}
+.tier-title>svg{width:34px;height:34px;padding:7px;background:#ffffff0e;border:1px solid #ffffff19;border-radius:11px}
+.tier-title h3{font-size:1.35rem}
+.tier-desc{margin:12px 0 32px;color:#dedfed}
+.price{font-size:2.55rem;letter-spacing:-.055em}
+.tier-action{height:45px;transition:transform .2s,filter .2s}
+.tier-action:not(.selected):hover{filter:brightness(1.12);transform:translateY(-2px)}
+.tier.pro .tier-action:not(.selected){background:linear-gradient(105deg,var(--accent),#ded4ff);color:#18102e}
+.tier.max .tier-action:not(.selected){background:#a2e6ff;color:#081b29}
+.tier li{font-size:.89rem}
+.tier li svg{flex:none}
+.plan-owner{flex-wrap:wrap}
+@media(max-width:860px){.ridge{top:64px;height:68px}.price{font-size:2rem}.tier-desc{margin-bottom:17px}}
+@media(max-width:700px){dialog:has(.plans-body){max-width:460px;width:calc(100% - 22px)}.tier-desc{min-height:0;margin-bottom:24px}.ridge{top:45px}.plan-intro p{font-size:.875rem}.tier-title span{font-size:.69rem}.tier li{font-size:.86rem}}
+@media(prefers-reduced-motion:no-preference){.hero .orb{animation:floatOrb 7s ease-in-out infinite}@keyframes floatOrb{50%{transform:translateY(-5px)}}}

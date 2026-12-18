@@ -3,7 +3,7 @@ import {json} from '../../service';
 import {db,service,refresh,getMember} from '../stripe';
 
 export async function POST(req:Request){
-  const {configured,test,signing}=service();
+  const {configured,test,signing}=await service();
   if(!signing)return json({error:'Webhook inactive.'},503);
   if(Number(req.headers.get('content-length'))>1000000)return json({},413);
   const raw=await req.text();

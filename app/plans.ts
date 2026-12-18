@@ -7,5 +7,5 @@ export type Prices={pro:number;max:number};
 export const defaultsUSD:Prices={pro:999,max:1999};
 export const dollars=(cents:number)=>'$'+(cents/100).toFixed(cents%100?2:0);
 export type Item={id:string;title:string;content:string;kind:'prompt'|'profile'};
-export type Account={tier:Tier;admin:boolean;loggedIn:boolean;prices:Prices;available:boolean;test:boolean;hasCustomer:boolean;managed:boolean;cancel:boolean;end:number;status:string;issue:boolean;signin:string;webhook?:boolean};
+export type Account={tier:Tier;admin:boolean;loggedIn:boolean;prices:Prices;available:boolean;test:boolean;hasCustomer:boolean;managed:boolean;cancel:boolean;end:number;status:string;issue:boolean;signin:string;webhook?:boolean;canConnect?:boolean};
 export const initial:Account={tier:'free',admin:false,loggedIn:false,prices:defaultsUSD,available:false,test:false,hasCustomer:false,managed:false,cancel:false,end:0,status:'none',issue:false,signin:''};

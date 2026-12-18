@@ -9,26 +9,54 @@ export const now=()=>Math.floor(Date.now()/1000);
 export const db=()=>env.DB!;
 export const live=(s?:string)=>s==='active';
 export const managed=(s?:string)=>!!s&&!['none','canceled','incomplete_expired'].includes(s);
-export function service(){
-  const runtime=env as typeof env & {STRIPE_SECRET_KEY?:string;STRIPE_WEBHOOK_SECRET?:string};
-  const key=runtime.STRIPE_SECRET_KEY?.trim()||'';
+const runtime=env as typeof env & {STRIPE_SECRET_KEY?:string;STRIPE_WEBHOOK_SECRET?:string;BILLING_VAULT_KEY?:string;STRIPE_ACCOUNT_ID?:string};
+const accountId=runtime.STRIPE_ACCOUNT_ID;
+const variableKey=()=>runtime.STRIPE_SECRET_KEY?.trim()||'';
+const isTest=()=>/^[rs]k_test_/.test(variableKey());
+const bytes=(value:string)=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
+const encode=(value:Uint8Array)=>btoa(String.fromCharCode(...value));
+async function vaultKey(){
+  return crypto.subtle.importKey('raw',bytes(runtime.BILLING_VAULT_KEY!),{name:'AES-GCM'},false,['encrypt','decrypt']);
+}
+async function readKey(){
+  if(variableKey()||!runtime.BILLING_VAULT_KEY)return variableKey();
+  const saved=await db().prepare('SELECT sealed FROM billing_vault WHERE id=1').first<{sealed:string}>();
+  if(!saved)return '';
+  const [iv,data]=saved.sealed.split('.');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv)},await vaultKey(),bytes(data)));
+}
+export async function service(){
   const signing=runtime.STRIPE_WEBHOOK_SECRET?.trim()||'';
-  return {key,signing,test:/^[rs]k_test_/.test(key),configured:signing.startsWith("whsec_")&&/^[rs]k_(test|live)_/.test(key)};
+  const key=await readKey();
+  const canConnect=!!accountId&&!!runtime.BILLING_VAULT_KEY&&!variableKey()&&signing.startsWith('whsec_');
+  return {key,signing,canConnect,test:isTest(),configured:signing.startsWith("whsec_")&&/^[rs]k_(test|live)_/.test(key)};
+}
+export async function connect(key:string){
+  if(!(await service()).canConnect||!/^rk_live_[A-Za-z0-9]{12,}$/.test(key))return false;
+  const api=new Stripe(key,{httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:0,timeout:9000,telemetry:false});
+  const account=await api.accounts.retrieveCurrent();
+  if(account.id!==accountId||!account.charges_enabled||!account.details_submitted)return false;
+  await Promise.all([api.prices.list({limit:1}),api.subscriptions.list({limit:1}),api.billingPortal.configurations.list({limit:1})]);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},await vaultKey(),new TextEncoder().encode(key));
+  await db().prepare('INSERT INTO billing_vault(id,sealed) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET sealed=excluded.sealed').bind(encode(iv)+'.'+encode(new Uint8Array(cipher))).run();
+  checkedUntil=0;
+  return true;
 }
 export class BillingError extends Error{}
-export function client(){
-  const {configured,key}=service();
+export async function client(){
+  const {configured,key}=await service();
   if(!configured)throw new BillingError('Online checkout is not available yet.');
   return new Stripe(key,{httpClient:Stripe.createFetchHttpClient(),maxNetworkRetries:1,timeout:9000,telemetry:false});
 }
 let checkedUntil=0,enabled=false;
 export async function accepting(){
-  if(!service().configured)return false;
-  if(service().test)return true;
+  if(!(await service()).configured)return false;
+  if(isTest())return true;
   if(checkedUntil>now())return enabled;
   try{
-    const account=await client().accounts.retrieveCurrent();
-    enabled=account.charges_enabled&&account.details_submitted&&account.id===process.env.STRIPE_ACCOUNT_ID;
+    const account=await (await client()).accounts.retrieveCurrent();
+    enabled=account.charges_enabled&&account.details_submitted&&account.id===accountId;
     checkedUntil=now()+60;
   }catch{enabled=false}
   return enabled;
@@ -36,7 +64,7 @@ export async function accepting(){
 export async function pricing(){
   return await db().prepare('SELECT pro,max FROM prices WHERE id=1').first<Prices>()||defaultsUSD;
 }
-export const memberId=(uid:string)=>uid+(service().test?'/test':'/live');
+export const memberId=(uid:string)=>uid+(isTest()?'/test':'/live');
 export const getMember=(id:string)=>db().prepare('SELECT * FROM memberships WHERE member=?').bind(id).first<Member>();
 export const effective=(row:Member|null):Tier=>row&&live(row.status)&&row.period_end>now()?row.plan:'free';
 
@@ -49,7 +77,7 @@ async function remember(ref:string,stripeId:string,cents:number,tier:string){
 }
 export async function refresh(row:Member,eventId?:string){
   if(!row.customer)return row;
-  const stamp=Math.max(Date.now(),row.checked+1),stripe=client(),owner=await digest(app+row.member);
+  const stamp=Math.max(Date.now(),row.checked+1),stripe=await client(),owner=await digest(app+row.member);
   const {data}=await stripe.subscriptions.list({customer:row.customer,status:'all',limit:20,expand:['data.latest_invoice']});
   const relevant=data.filter(s=>s.customer===row.customer&&s.metadata?.app===app&&s.metadata.account===owner&&managed(s.status));
   const sub=relevant.find(s=>live(s.status))||relevant[0];
@@ -68,7 +96,7 @@ export async function refresh(row:Member,eventId?:string){
 }
 export async function membership(uid:string,force=false){
   const row=await getMember(memberId(uid));
-  if(row?.customer&&service().configured&&((force&&Date.now()-row.checked>1500)||row.checked<Date.now()-180000)){
+  if(row?.customer&&(await service()).configured&&((force&&Date.now()-row.checked>1500)||row.checked<Date.now()-180000)){
     try{return {row:await refresh(row),issue:false}}catch{return {row,issue:true}}
   }
   return {row,issue:false};
@@ -83,7 +111,7 @@ async function price(stripe:Stripe,tier:Paid,cents:number,name:string){
   const p=data[0]||await stripe.prices.create({product_data:{name:name+' '+names[tier]},currency:'usd',unit_amount:cents,
     recurring:{interval:'month'},lookup_key:ref,metadata:{tier,app}},{idempotencyKey:'price-'+ref});
   if(p.unit_amount!==cents||p.currency!=='usd'||p.recurring?.interval!=='month'||p.recurring.interval_count!==1||p.metadata?.tier!==tier||p.metadata?.app!==app||typeof p.product!=='string')throw Error();
-  await remember((service().test?'test/':'live/')+ref,p.id,cents,tier);
+  await remember((isTest()?'test/':'live/')+ref,p.id,cents,tier);
   return {id:p.id,product:p.product};
 }
 async function catalog(stripe:Stripe,name:string,prices:Prices){
@@ -103,7 +131,7 @@ async function catalog(stripe:Stripe,name:string,prices:Prices){
   return {pro,max,portal:portal.id};
 }
 export async function checkout(uid:string,origin:string,tier:Paid|'portal',quoted?:number){
-  const member=memberId(uid),time=now(),stripe=client();
+  const member=memberId(uid),time=now(),stripe=await client();
   if(tier!=='portal'&&!await accepting())throw new BillingError('Stripe activation is still pending.');
   await db().prepare('INSERT OR IGNORE INTO memberships(member) VALUES(?)').bind(member).run();
   const lock=time+240;
