@@ -1,7 +1,7 @@
 export const colors = ["#b6a2ff","#8cbfff","#7adfc6","#ffbd95","#ffa4cc","#e0e1ee"];
 export const defaults = {
   name:"Veyra", greeting:"How can I help today?", color:colors[0],
-  logo:"", landscape:true, instructions:"Be concise, accurate, and friendly. Never invent facts about the user or their business."
+  discord:"",support:"",logo:"", landscape:true, instructions:"Be concise, accurate, and friendly. Never invent facts about the user or their business."
 };
 export type Brand = typeof defaults;
 export const styles = {

@@ -60,6 +60,8 @@ export function BrandForm({brand,finish,close}:{brand:Brand;finish:(b:Brand)=>vo
       <input type="file" hidden accept="image/png,image/webp,image/jpeg" onChange={e=>{read(e.target.files?.[0]);e.target.value=""}} ref={file}/>
     </div>
     <label>Assistant name<input value={b.name} required maxLength={26} onChange={e=>set({...b,name:e.target.value})}/></label>
+    <label>Discord invite<input type="url" placeholder="https://discord.gg/…" value={b.discord||''} onChange={e=>set({...b,discord:e.target.value.trim()})}/></label>
+    <label>Public support email<input type="email" placeholder="Shown on Terms and Privacy pages" value={b.support||''} onChange={e=>set({...b,support:e.target.value.trim()})}/></label>
     <label>Greeting<input value={b.greeting} required maxLength={70} onChange={e=>set({...b,greeting:e.target.value})}/></label>
     <div><div className="label">Accent color</div><div className="swatches">{colors.map((c,i)=><button type="button" key={c} style={{backgroundColor:c}} aria-label={["Lavender","Sky","Mint","Peach","Pink","Silver"][i]} aria-pressed={b.color===c} onClick={()=>set({...b,color:c})}>{b.color===c&&<Check size={17}/>}</button>)}</div></div>
     <div className="row space">Mountain background<Switch label="Mountain background" checked={b.landscape} toggle={()=>set({...b,landscape:!b.landscape})}/></div>

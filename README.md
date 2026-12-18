@@ -29,7 +29,7 @@ The build retrieves a checksum-verified Transformers.js archive from npm. Open h
 
 ## Access and branding
 
-The default configuration serves anonymous Free chat with no administration. To restrict the installation to invited users, set USERS_JSON to a JSON object mapping usernames to unique random passwords of at least 16 characters. The reserved username admin controls Brand studio, pricing and previews. To generate a local administrator login in a fresh checkout, run this once before starting.
+The landing page, source links and policies are public. Chat requires login. Without USERS_JSON the first run creates a random password for admin in data/admin-password. Read it privately using `cat data/admin-password` or `docker compose exec veyra cat /app/data/admin-password`. Never check this file into source control. Sign in, then set a Discord invite and public support address in Brand studio. Review the included policy templates in app/entry.tsx for your own installation before public use. To configure logins yourself, set USERS_JSON to a JSON object mapping usernames to unique random passwords of at least 16 characters. The reserved username admin controls Brand studio, pricing and previews. To generate a local administrator login in a fresh checkout, run this once before starting.
 
 ```sh
 umask 077
@@ -39,7 +39,7 @@ node --env-file=.env.local server.mjs
 # docker compose --env-file .env.local up --build -d
 ```
 
-Read the generated password privately from .env.local. Keep this file and all API keys outside version control. Add more users to the JSON object as needed and restart. Never reassign usernames because they identify stored memberships and tools. Authentication uses browser HTTP Basic for the entire site except signed webhooks. Close the browser session to clear credentials. There is no public registration or password recovery. Use a proper identity provider before opening paid self-registration.
+Read the generated password privately from .env.local. Keep this file and all API keys outside version control. Add more users to the JSON object as needed and restart. Never reassign usernames because they identify stored memberships and tools. Authentication uses browser HTTP Basic for protected routes. Close the browser session to clear credentials. There is no public registration or password recovery. Use a proper identity provider before opening paid self-registration.
 
 For a public domain, put a TLS reverse proxy in front of localhost port 3000, set PUBLIC_URL to the exact HTTPS origin and preserve the Origin header. Apply login rate limits at the proxy. Never expose Basic credentials over plain HTTP. Run a single server per SQLite database. Store data/ on persistent storage. For a custom port set PORT and PUBLIC_URL together. GitHub Pages cannot run this backend.
 

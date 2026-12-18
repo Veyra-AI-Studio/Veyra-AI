@@ -339,3 +339,42 @@ dialog:has(.plans-body){max-width:min(1020px,calc(100% - 28px));background:radia
 @media(max-width:860px){.ridge{top:64px;height:68px}.price{font-size:2rem}.tier-desc{margin-bottom:17px}}
 @media(max-width:700px){dialog:has(.plans-body){max-width:460px;width:calc(100% - 22px)}.tier-desc{min-height:0;margin-bottom:24px}.ridge{top:45px}.plan-intro p{font-size:.875rem}.tier-title span{font-size:.69rem}.tier li{font-size:.86rem}}
 @media(prefers-reduced-motion:no-preference){.hero .orb{animation:floatOrb 7s ease-in-out infinite}@keyframes floatOrb{50%{transform:translateY(-5px)}}}
+
+.entry{min-height:100dvh;isolation:isolate;background:radial-gradient(ellipse at 50% 36%,#28234e 0,transparent 54%),#070812;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.entry a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.entry a:hover{color:white;text-decoration:underline;text-underline-offset:4px}
+.skyline,.starfield{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.skyline{top:auto;height:min(66vh,68vw);background:linear-gradient(0deg,#03040fea,transparent 32%),url('/dusk.png') center bottom/100% 100% no-repeat;mask-image:linear-gradient(transparent,black 45%)}
+.starfield{background:radial-gradient(1px 1px at 30% 20%,#efeaffaa,transparent) 0 0/131px 147px,radial-gradient(1px 1px at 65% 43%,#bbbbff,transparent) 0 0/211px 113px;opacity:.7}
+.mast,.entryBase,.community,.entryBase>div{display:flex;align-items:center;gap:26px}
+.mast,.entryBase{justify-content:space-between;padding:26px clamp(22px,5vw,88px);font-size:.92rem;color:#d4d2ea}
+.homeMark{font:750 1.35rem Manrope;letter-spacing:-.055em;overflow-wrap:anywhere}
+.homeMark img{width:33px;height:33px;object-fit:contain}
+.community a:last-child{border:1px solid #ffffff29;border-radius:24px;padding:9px 16px;background:#ffffff06}
+.entryBase{font-size:.83rem;color:#e1def4;text-shadow:0 1px 5px #000}
+.introCore{margin:auto;text-align:center;width:100%;padding:32px 20px 58px;display:flex;flex-direction:column;align-items:center}
+.orbit{position:relative;width:clamp(130px,21vh,220px);aspect-ratio:1;display:grid;place-items:center;margin-bottom:32px}
+.orbit:before{content:"";position:absolute;inset:-70%;background:radial-gradient(closest-side,#7665ed48,transparent);z-index:-1}
+.orbit img{width:100%;height:100%;object-fit:contain;mix-blend-mode:screen;mask-image:radial-gradient(closest-side,black 90%,transparent)}
+.orbit img.custom{mask-image:none;mix-blend-mode:normal}
+.orbit i{position:absolute;inset:21% -41%;border:1px solid #b8adfc38;border-radius:50%;transform:rotate(-17deg)}
+.orbit i+i{inset:13% -19%;transform:rotate(26deg);opacity:.63}
+.orbit i:before{content:"";position:absolute;left:12%;top:16%;width:5px;height:5px;background:#d5daff;border-radius:50%;box-shadow:0 0 12px #a9adff}
+.introCore h1{font:650 clamp(3rem,6.1vw,6.4rem)/1.12 Manrope;letter-spacing:-.07em;background:none;color:white;padding-bottom:9px}
+.introCore em{font-style:normal;color:transparent;background:linear-gradient(108deg,#bea4ff,#98ddff);background-clip:text}
+.introCore p{font-size:clamp(1rem,1.35vw,1.22rem);letter-spacing:-.018em;line-height:1.6;margin:12px 0 28px;color:#e3e1f3;text-shadow:0 2px 9px #08091a}
+.entry .enterBtn{display:inline-flex;align-items:center;justify-content:center;gap:18px;height:56px;padding:0 28px;background:linear-gradient(110deg,#fff,#ded7ff);color:#17142d;border-radius:40px;font-weight:650;letter-spacing:-.02em;box-shadow:0 8px 40px #8975ff38;transition:transform .24s}
+.entry .enterBtn:hover{color:#17142d;text-decoration:none;transform:translateY(-3px)}
+.introCore small{display:block;margin-top:16px;font-size:.76rem;color:#ebeafa;text-shadow:0 1px 5px #000;line-height:1.7}
+.introCore small a,.policy a{text-decoration:underline;text-underline-offset:3px}
+.policy{max-width:740px;width:calc(100% - 32px);margin:40px auto;padding:clamp(22px,5vw,60px);border-radius:28px;border:1px solid #ffffff20;background:#11121ff5;line-height:1.75}
+.policy h1{text-align:left;margin:18px 0 6px}.policy h2{margin:24px 0 6px;font:650 1.22rem Manrope}.policy p{color:#d4d3e6;margin:12px 0}.policy a{color:#c4baff}
+@media(max-width:620px){.mast,.entryBase{gap:12px;padding:20px 16px}.community{gap:14px;font-size:.79rem}.community a:last-child{border:0;background:none;padding:0}.community svg:last-child:not(:first-child){display:none}.homeMark{font-size:1.08rem}.homeMark img{width:25px}.entryBase{flex-direction:column;font-size:.8rem}.skyline{height:52vh;background-size:auto,auto 100%}.introCore{padding:30px 18px}.introCore h1{font-size:clamp(2.65rem,11vw,3.6rem)}.introCore p{font-size:.97rem;max-width:315px}.introCore small{max-width:285px}}
+@media(prefers-reduced-motion:no-preference){
+.entry.landing .orbit{animation:floatOrb 6s ease-in-out infinite}
+.opening .orbit{animation:enterOrb 1.12s cubic-bezier(.6,0,.35,1) both}
+.opening .mast,.opening .entryBase{opacity:0}
+.revealChat{animation:chatIn .5s ease-out both}
+@keyframes enterOrb{0%{opacity:.35;transform:scale(.65)}50%{opacity:1;transform:scale(1.12) rotate(12deg)}100%{transform:scale(4) rotate(35deg);opacity:0;filter:blur(8px)}}
+@keyframes chatIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+}

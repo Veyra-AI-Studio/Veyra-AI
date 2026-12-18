@@ -372,6 +372,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     {modal==="settings"&&<Modal title="Settings" close={close}>
       <div className="form">
         <button className="soft" onClick={()=>present("plans")}><Sparkles size={16}/>{names[plans.tier]} · View plans</button>
+        <div className="row" style={{flexWrap:'wrap'}}><a href="/?page=home" target="_blank" rel="noreferrer">Home</a><a href={brand.discord||'/?page=discord'} target="_blank" rel="noreferrer">Discord</a><a href="https://github.com/lowtidecoder/Veyra-AI" target="_blank" rel="noreferrer">GitHub</a><a href="/?page=terms" target="_blank" rel="noreferrer">Terms</a><a href="/?page=privacy" target="_blank" rel="noreferrer">Privacy</a></div>
         <label>Display name<input placeholder="My workspace" value={name} maxLength={36} onChange={e=>identify(e.target.value)} onBlur={()=>setPrefs(p=>({...p,name:name.trim()}))}/></label>
         <div className="info"><strong className="row">{engine==="cloud"?<Cloud size={17}/>:<Monitor size={17}/>} {engineLabel}</strong>
           <p>{engineInfo}</p>

@@ -1,0 +1,76 @@
+"use client";
+import {useEffect,useState,type CSSProperties} from 'react';
+import {ArrowRight,ArrowUpRight,Code2,MessagesSquare,GitFork,ArrowLeft} from 'lucide-react';
+import Assistant from './assistant';
+import type {Brand} from './shared';
+const repo='https://github.com/lowtidecoder/Veyra-AI';
+export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;hosted?:boolean}){
+  const [brand,setBrand]=useState(initialBrand);
+  const [phase,setPhase]=useState<'checking'|'landing'|'opening'|'chat'|'error'>('checking');
+  const [signedIn,setSignedIn]=useState(false);
+  const [page,setPage]=useState('');
+  const [plans,setPlans]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    const query=new URLSearchParams(location.search);
+    const section=query.get('page')||'';
+    setPage(section);setPlans(query.has('plans'));
+    fetch('/api/config',{cache:'no-store'}).then(async r=>{
+      if(!r.ok)throw Error();
+      const data=await r.json() as {scope:string;brand:Brand};
+      if(!active)return;
+      setBrand(data.brand);setSignedIn(Boolean(data.scope&&data.scope!=='guest'));
+      setPhase(data.scope&&data.scope!=='guest'&&!section?'opening':'landing');
+    }).catch(()=>{if(active)setPhase('error')});
+    return ()=>{active=false};
+  },[]);
+  useEffect(()=>{
+    if(phase!=='opening')return;
+    const timer=setTimeout(()=>setPhase('chat'),matchMedia('(prefers-reduced-motion: reduce)').matches?0:1100);
+    return ()=>clearTimeout(timer);
+  },[phase]);
+  const name=/\bai$/i.test(brand.name)?brand.name:brand.name+' AI';
+  const logo=brand.logo||'/orb.png';
+  const signin=(hosted?'/signin-with-chatgpt?return_to=':'/login?return_to=')+encodeURIComponent(plans?'/?plans=compare':'/');
+  if(phase==='chat')return <div className="revealChat"><Assistant initialBrand={brand}/></div>;
+  const legal=page==='terms'||page==='privacy';
+  const discord=/^https:\/\/(discord\.gg\/|discord\.com\/invite\/)[a-zA-Z0-9_-]+$/.test(brand.discord||'')?brand.discord:'';
+  return <div className={'entry '+phase} style={{'--accent':brand.color} as CSSProperties}>
+    <div className="skyline"/><div className="starfield"/>
+    <div className="mast">
+      <a className="homeMark" href="/?page=home"><img src={brand.logo||'/favicon.svg'} alt=""/>{name}</a>
+      <div className="community">
+        <a href={discord||'/?page=discord'} target={discord?'_blank':undefined} rel="noreferrer"><MessagesSquare size={17}/>Discord</a>
+        <a href={repo} target="_blank" rel="noreferrer"><GitFork size={17}/>GitHub<ArrowUpRight size={14}/></a>
+      </div>
+    </div>
+    {legal?<article className="policy">
+      <a href="/?page=home"><ArrowLeft size={16}/> Home</a>
+      <h1>{page==='terms'?'Terms of Service':'Privacy Policy'}</h1><small>{name} · Effective December 18, 2026</small>
+      {page==='terms'?<>
+        <h2>Using the service</h2><p>By signing in, you agree to these terms. Only use an account you’re authorized to access. Keep your login private. You must be able to enter this agreement and follow the rules of your sign-in provider.</p>
+        <h2>Your work and AI replies</h2><p>You keep your rights in what you submit. Give us permission to process it to provide the features you choose. Only share content you have permission to use. AI can make mistakes or generate similar answers for different people. Review replies before using them, especially for important decisions.</p>
+        <h2>Acceptable use</h2><p>Don’t use the service to break the law, impersonate others, infringe rights, distribute malware, harass people or disrupt access. We may restrict accounts for abuse or security risks.</p>
+        <h2>Paid plans</h2><p>Where available, Pro and Max renew monthly in USD at the price shown at checkout until canceled. Stripe processes payments. Use Plans → Manage billing to view invoices or cancel before renewal. Cancellation takes effect at the end of the paid period. Plan switches may result in immediate prorated charges. Contact the operator with billing or refund questions. Applicable consumer rights remain in effect.</p>
+        <h2>Availability and open source</h2><p>Features and model availability depend on your browser and deployment. Keep backups of important chats. The <a href={repo+'/blob/main/LICENSE'}>MIT license</a> covers the published app code. Model weights, third-party components and hosted services have separate terms. These terms apply to this installation. We’ll post changes here with an updated date.</p>
+      </>:<>
+        <h2>Sign-in and accounts</h2><p>{hosted?'ChatGPT handles sign-in. The site receives an account identifier, email and, when available, a display name. It uses your identifier to associate settings, saved tools and plan access with you.':'This self-hosted installation uses an operator-issued username and password. The server verifies credentials and uses the username for settings, saved tools and plan access.'} The hosting provider may process IP addresses and request logs to operate the site.</p>
+        <h2>Chats on your device</h2><p>Regular chats, attached text, bookmarks and preferences stay in browser storage until removed or cleared. Temporary chats stay in memory while open. Other people with access to your browser profile may see saved data. Use Settings → Clear history or clear site data on your device.</p>
+        <h2>Where AI runs</h2><p>On-device mode runs in your browser. Downloading model files can connect your device to Hugging Face. When cloud replies are enabled and selected, including through Auto, recent messages and attached text go through the server to OpenAI with response storage disabled. Providers may retain operational or safety logs. Temporary mode does not change this processing. Dictation may use your browser vendor’s speech service. Avoid submitting secrets or sensitive information.</p>
+        <h2>Saved tools and billing</h2><p>Personal prompts and assistant profiles sync to the server until deleted. We store account identifiers, usage counters, subscription status, Stripe references and webhook event identifiers for access, abuse prevention and billing reconciliation. Stripe handles payment details. Billing records may be retained for accounting, disputes or legal obligations. Canceling a plan does not erase account records.</p>
+        <h2>Your choices</h2><p>You can remove saved tools in My tools. Contact the operator for account access, corrections or deletion. GitHub and Discord are external services with their own privacy policies. Publishing the app’s source code does not publish your chats or account data. We’ll update this page when practices change.</p>
+      </>}
+      <h2>Contact</h2>{brand.support?<a href={'mailto:'+brand.support}>{brand.support}</a>:<p>For this installation, contact the site operator. For a private contact channel, ask the <a href={repo+'/issues'}>project maintainers</a> how to reach them. Issues are public. Never post personal or billing details there.</p>}
+    </article>:page==='discord'?<article className="policy"><h1>Discord community</h1><p>The server invite hasn’t been added yet. Follow development on <a href={repo}>GitHub</a>.</p><a href="/?page=home">Back to home</a></article>:
+    <div className="introCore">
+      <div className="orbit"><i/><i/><img src={logo} alt="" className={brand.logo?'custom':''}/></div>
+      {phase==='opening'?<p role="status">Opening {name}…</p>:<>
+      <h1>What will you <em>create?</em></h1>
+      <p>Write, code and plan with {name}.<br/>Run AI in your browser or host the app yourself.</p>
+      {phase==='error'?<button className="enterBtn" onClick={()=>location.reload()}>Retry connection</button>:<a className="enterBtn" href={signedIn?'/':signin} target="_top">{signedIn?'Open chat':hosted?'Sign in with ChatGPT':'Sign in to chat'} <ArrowRight size={19}/></a>}
+      {!signedIn&&<small>By signing in, you agree to the <a href="/?page=terms">Terms</a> and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.</small>}
+      </>}
+    </div>}
+    <div className="entryBase"><a href={repo+'#readme'} target="_blank" rel="noreferrer"><Code2 size={17}/>Open-source app · MIT</a><div><a href="/?page=terms">Terms of Service</a><a href="/?page=privacy">Privacy Policy</a></div></div>
+  </div>
+}

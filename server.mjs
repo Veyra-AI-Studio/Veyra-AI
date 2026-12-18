@@ -1,5 +1,6 @@
 import {createServer} from 'node:http';
-import {createReadStream,readdirSync} from 'node:fs';
+import {randomBytes} from "node:crypto";
+import {readFileSync,writeFileSync,createReadStream,readdirSync} from 'node:fs';
 import {extname} from 'node:path';
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {env,current,defaults,config,chat,billing,library,webhook} from './dist/api.mjs';
@@ -7,6 +8,13 @@ import {env,current,defaults,config,chat,billing,library,webhook} from './dist/a
 const port=Number(env.PORT||3000);
 const origin=new URL(env.PUBLIC_URL||'http://localhost:'+port).origin;
 const accounts=new Map(Object.entries(JSON.parse(env.USERS_JSON||'{}')));
+if(!accounts.size){
+  const file='data/admin-password';
+  try{writeFileSync(file,randomBytes(24).toString('base64url'),{flag:'wx',mode:0o600})}
+  catch(e){if(e.code!=='EEXIST')throw e}
+  accounts.set('admin',readFileSync(file,'utf8').trim());
+  console.log('Use the admin login with the private password in '+file);
+}
 for(const [name,password] of accounts){
   if(!/^[a-zA-Z0-9_-]{1,48}$/.test(name)||typeof password!=='string'||password.length<16)
     throw Error('Use simple usernames and passwords of at least 16 characters');
@@ -36,9 +44,14 @@ createServer(async(req,res)=>{
     if(url.origin!==origin)return fail(400);
     const route=routes.get(url.pathname);
     const id=user(req);
-    if(accounts.size&&route!==webhook&&!id){
+    const login=url.pathname==='/login';
+    if(!id&&(login||(route&&route!==webhook&&!(route===config&&req.method==='GET')))){
       res.setHeader('WWW-Authenticate','Basic realm="Veyra", charset="UTF-8"');
       return fail(401);
+    }
+    if(login){
+      res.writeHead(303,{Location:url.searchParams.get('return_to')==='/?plans=compare'?'/?plans=compare':'/'});
+      return res.end();
     }
     if(!route){
       const file=files.get(url.pathname);

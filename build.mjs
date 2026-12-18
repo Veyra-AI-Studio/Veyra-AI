@@ -2,7 +2,7 @@ import {build} from 'esbuild';
 const client={bundle:true,jsx:'automatic',minify:true,define:{'process.env.NODE_ENV':'"production"'}};
 await build({...client,stdin:{contents:`
 import {createRoot} from 'react-dom/client';
-import Assistant from './app/assistant';
+import Assistant from './app/entry';
 import {defaults} from './app/shared';
 createRoot(document.getElementById('root')).render(<Assistant initialBrand={defaults}/>);`,resolveDir:process.cwd(),loader:'tsx'},outfile:'dist/client.js'});
 await build({platform:'node',packages:'external',bundle:true,format:'esm',outfile:'dist/api.mjs',
