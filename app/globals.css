@@ -420,3 +420,5 @@ footer .credit{display:inline-block;margin-left:8px;color:#efecff;text-decoratio
 @media(max-width:840px){.entryBase{gap:12px;flex-wrap:wrap;justify-content:center}.devTools{gap:6px}.devTools select{padding:7px 4px}}
 @media(max-width:550px){.devTools strong{display:none}.devTools select{flex:1}.devTools .icon{margin-left:auto}.devHint{font-size:.7rem}.gateway .echoLink{font-size:.745rem;padding:8px 10px}.gateway .echoLink svg:last-child{display:none}.gateway .echoLink strong{white-space:nowrap}.coding.welcome textarea.devInput{min-height:68px}.devLogo{height:58px;width:58px;border-radius:17px}.coding .hero{margin-bottom:14px}.coding .start{transform:none}}
 @media(max-height:675px){.coding .devLogo{display:none}.coding .hero{margin-bottom:10px}.coding.welcome textarea.devInput{min-height:46px}.gateway .introCore{padding-block:16px}}
+
+.plan-owner.billingAdmin{border:0;background:#ffffff08;border-radius:14px;padding:10px;margin:10px 0 20px;gap:14px}

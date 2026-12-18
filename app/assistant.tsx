@@ -244,6 +244,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     <div className="side-foot">
       {plans.tier!=='free'&&<button className="studio" onClick={()=>present("tools")}><Layers3/>My tools</button>}
       <button className="studio plan-link" onClick={()=>present("plans")}><Sparkles/>Plans<span>{plans.preview?'Preview · ':''}{names[plans.tier]}</span></button>
+      {config?.admin&&!plans.account.available&&<button className="studio" onClick={()=>{present("plans");setResult("stripe")}}><Settings2/>Connect Stripe</button>}
       {config?.admin&&<button className="studio" onClick={()=>present("studio")}><Palette size={19}/>Brand studio</button>}
       <button className="account" onClick={()=>present("settings")} aria-label="Settings">
         <span className="avatar">{prefs.name?prefs.name[0].toUpperCase():<UserRound size={18}/>}</span>

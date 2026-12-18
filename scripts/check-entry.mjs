@@ -22,6 +22,7 @@ try{
   const headers={Authorization:'Basic '+Buffer.from('admin:'+password).toString('base64')};
   assert.equal((await get('/login?return_to=https://example.org',headers)).headers.get('location'),'/');
   assert.equal((await get('/login?return_to=/%3Fplans%3Dcompare',headers)).headers.get('location'),'/?plans=compare');
+  assert.equal((await get('/login?return_to=/%3Fplans%3Dstripe',headers)).headers.get('location'),'/?plans=stripe');
   const config=await (await get('/api/config',headers)).json();
   assert.equal(config.admin,true);
   assert.notEqual(config.scope,'guest');

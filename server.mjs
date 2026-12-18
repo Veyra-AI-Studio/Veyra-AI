@@ -50,7 +50,7 @@ createServer(async(req,res)=>{
       return fail(401);
     }
     if(login){
-      res.writeHead(303,{Location:url.searchParams.get('return_to')==='/?plans=compare'?'/?plans=compare':'/'});
+      res.writeHead(303,{Location:['/?plans=compare','/?plans=stripe'].includes(url.searchParams.get('return_to'))?url.searchParams.get('return_to'):'/'});
       return res.end();
     }
     if(!route){

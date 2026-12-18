@@ -9,12 +9,12 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
   const [phase,setPhase]=useState<'checking'|'landing'|'opening'|'chat'|'error'>('checking');
   const [signedIn,setSignedIn]=useState(false);
   const [page,setPage]=useState('');
-  const [plans,setPlans]=useState(false);
+  const [plans,setPlans]=useState("");
   useEffect(()=>{
     let active=true;
     const query=new URLSearchParams(location.search);
     const section=query.get('page')||'';
-    setPage(section);setPlans(query.has('plans'));
+    setPage(section);setPlans(query.get('plans')||'');
     fetch('/api/config',{cache:'no-store'}).then(async r=>{
       if(!r.ok)throw Error();
       const data=await r.json() as {scope:string;brand:Brand};
@@ -31,7 +31,7 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
   },[phase]);
   const name=/\bai$/i.test(brand.name)?brand.name:brand.name+' AI';
   const logo=brand.logo||'/orb.png';
-  const signin=(hosted?'/signin-with-chatgpt?return_to=':'/login?return_to=')+encodeURIComponent(plans?'/?plans=compare':'/');
+  const signin=(hosted?'/signin-with-chatgpt?return_to=':'/login?return_to=')+encodeURIComponent(plans==='stripe'?'/?plans=stripe':plans?'/?plans=compare':'/');
   if(phase==='chat')return <div className="revealChat"><Assistant initialBrand={brand}/></div>;
   const legal=page==='terms'||page==='privacy';
   const discord=/^https:\/\/(discord\.gg\/|discord\.com\/invite\/)[a-zA-Z0-9_-]+$/.test(brand.discord||'')?brand.discord:'';

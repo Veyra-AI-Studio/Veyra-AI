@@ -72,7 +72,7 @@ function Sample({tier,back}:{tier:Paid;back:()=>void}){
 export function Plans({state,brand,close,result,alert}:{state:State;brand:string;result:string;close:()=>void;alert:(s:string)=>void}){
   const {account:a,preview,previewAs,refresh,problem}=state;
   const [demo,setDemo]=useState<Paid|null>(null);
-  const [setup,setSetup]=useState(false);
+  const [setup,setSetup]=useState(result==="stripe");
   const [edit,setEdit]=useState(false),[prices,update]=useState({pro:(a.prices.pro/100).toFixed(2),max:(a.prices.max/100).toFixed(2)});
   const [loading,setLoading]=useState(""),[error,setError]=useState("");
   useEffect(()=>{if(!edit)update({pro:(a.prices.pro/100).toFixed(2),max:(a.prices.max/100).toFixed(2)})},[a.prices.pro,a.prices.max,edit]);
@@ -92,6 +92,15 @@ export function Plans({state,brand,close,result,alert}:{state:State;brand:string
   }
   const previewPlan=(t:Tier|null)=>{previewAs(t);alert(t?'Previewing '+names[t]+' · No charge':'Preview ended');close()};
   if(demo)return <Modal title={brand+' plans'} close={close}><Sample tier={demo} back={()=>setDemo(null)}/></Modal>;
+  if(setup&&(!a.admin||!a.canConnect||problem))return <Modal title="Stripe setup" close={close}>
+    <div className="form">
+      {problem?<><p role="alert">{problem}</p><button className="soft" onClick={()=>refresh(true)}>Try again</button></>
+        :!a.loggedIn?<p role="status">Checking your sign-in and owner access…</p>
+        :!a.admin?<p>Sign in with the admin username for this installation. Close the browser session first if it has saved another login.</p>
+        :<p>{a.available?'Stripe is already configured.':!a.webhook?'The webhook signing secret is missing.':'Check server key and encrypted storage settings in hosting.'}</p>}
+      <button className="plain" onClick={()=>setSetup(false)}>View plans</button>
+    </div>
+  </Modal>;
   if(setup&&a.admin&&a.canConnect)return <Modal title="Connect Stripe" close={close}><form className="form" onSubmit={async e=>{
     e.preventDefault();
     if(loading)return;
@@ -136,6 +145,10 @@ export function Plans({state,brand,close,result,alert}:{state:State;brand:string
       <div className="row space"><button className="plain" type="button" onClick={()=>{setEdit(false);setError("")}}>Back to plans</button><button className="solid" disabled={!!loading}>Save prices</button></div>
       {error&&<p className="error">{error}</p>}
     </form>:<div className="plans-body">
+      {a.admin&&<div className="plan-owner billingAdmin">{a.canConnect&&!a.available&&<button className="solid" style={{color:"#17142d"}} onClick={()=>{setError('');setSetup(true)}}>Connect Stripe</button>}<button onClick={()=>setEdit(true)}><Settings2 size={16}/>Manage plans</button>
+        {preview&&<button onClick={()=>previewPlan(null)}>Exit {names[preview]} preview</button>}
+        {a.available&&!preview&&<><button onClick={()=>previewPlan('pro')}>Preview Pro</button><button onClick={()=>previewPlan('max')}>Preview Max</button></>}
+      </div>}
       <div className="plan-intro"><h3>Find your fit</h3><p>Start with free chat. Add saved prompts, custom voices and exports when you need them.</p></div>
       {(a.issue||problem)&&<div className="billing-note">{problem||'Unable to verify the latest payment status.'} <button onClick={()=>refresh(true)}>Refresh</button></div>}
       {result==='success'&&!a.issue&&<div className="billing-note">{a.tier!=='free'?names[a.tier]+' is active.':<>Waiting for Stripe to confirm payment. <button onClick={()=>refresh(true)}>Check status</button></>}</div>}
@@ -155,10 +168,7 @@ export function Plans({state,brand,close,result,alert}:{state:State;brand:string
       {error&&<p className="error" role="alert">{error}</p>}
       <div className="plan-hint">{a.available?<ShieldCheck size={17}/>:<Eye size={17}/>}<span>{a.available?'Paid plans renew monthly in USD. View invoices, switch plans or cancel in Stripe.':'Preview paid features for free while checkout is paused.'} All plans use the same on-device AI.</span></div>
       {!a.loggedIn&&!a.available&&a.signin&&<div className="plan-owner"><a href={a.signin} target="_top">Sign in</a></div>}
-      {a.admin&&<div className="plan-owner">{a.canConnect&&!a.available&&<button onClick={()=>{setError('');setSetup(true)}}>Connect Stripe</button>}<button onClick={()=>setEdit(true)}><Settings2 size={16}/>Manage plans</button>
-        {preview&&<button onClick={()=>previewPlan(null)}>Exit {names[preview]} preview</button>}
-        {a.available&&!preview&&<><button onClick={()=>previewPlan('pro')}>Preview Pro</button><button onClick={()=>previewPlan('max')}>Preview Max</button></>}
-      </div>}
+
     </div>}
   </Modal>
 }
