@@ -1,10 +1,11 @@
 import {env} from "cloudflare:workers";
 import {z} from "zod";
 import {credentials,identity,json,studio,body} from "../service";
-import {instruction} from "../../shared";
+import {instruction,codeGuide,languages,looksSensitive} from "../../shared";
 
 const schema=z.object({
   messages:z.array(z.object({role:z.enum(["assistant","user"]),content:z.string().trim().min(1).max(18000)})).min(1).max(15),
+  focus:z.object({task:z.enum(['Build','Debug','Explain','Refactor','Test']),language:z.enum(languages)}).optional(),
   style:z.enum(["Balanced","Concise","Detailed","Creative"])
 });
 async function allow(key:string,time:number,limit:number){
@@ -20,13 +21,14 @@ export async function POST(req:Request){
   if(!key)return json({error:"Cloud replies are not connected. Choose On device."},503);
   const valid=schema.safeParse(await body(req,120000));
   if(!valid.success||valid.data.messages.at(-1)?.role!=='user'||valid.data.messages.reduce((a,b)=>a+b.content.length,0)>33000)return json({error:"Shorten your message and try again."},400);
+  if(valid.data.messages.some(m=>looksSensitive(m.content)))return json({error:"Remove private keys before sending."},400);
   if(!await allow("minute/"+uid,60000,6)||!await allow("day/"+uid,86400000,30)||!await allow("day/all",86400000,150))
     return json({error:"Cloud message limit reached. Try On device or come back later."},429);
   const {brand}=await studio(uid);
   try{
     const upstream=await fetch("https://api.openai.com/v1/responses",{
       method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
-      body:JSON.stringify({model,store:false,instructions:instruction(brand,valid.data.style),input:valid.data.messages,max_output_tokens:1400}),
+      body:JSON.stringify({model,store:false,instructions:instruction(brand,valid.data.style)+(valid.data.focus?" "+codeGuide(valid.data.focus):""),input:valid.data.messages,max_output_tokens:1400}),
       signal:AbortSignal.timeout(60000)
     });
     if(!upstream.ok)return json({error:upstream.status===429?"The cloud service is at capacity. Try again later.":"The cloud service could not respond. Check the site’s AI connection or choose On device."},502);

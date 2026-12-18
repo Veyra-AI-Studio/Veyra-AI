@@ -1,4 +1,4 @@
-import {context,styles,instruction,type Brand,type Turn,type Style} from "./shared";
+import {codeGuide,context,styles,instruction,type Brand,type Turn,type Style} from "./shared";
 
 type Native = {
   availability: (opts?:unknown)=>Promise<string>;
@@ -53,8 +53,10 @@ export async function answer(engine:Engine,brand:Brand,style:Style,turns:Turn[],
   const messages=context(turns,engine==="cloud"?32000:6500);
   if(!messages.length)throw new Error("Shorten your message and the attached text and try again.");
   const system={role:"system",content:engine==="local"?("You are "+brand.name+", a helpful AI assistant. "+brand.instructions+" "+styles[style]):instruction(brand,style)};
+  const focus=turns.at(-1)?.focus;
+  if(focus)system.content+=' '+codeGuide(focus);
   if(engine==="cloud"){
-    const r=await fetch('/api/chat',{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,style}),signal});
+    const r=await fetch('/api/chat',{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,style,focus}),signal});
     const result=await r.json() as {text:string,error?:string};
     if(!r.ok)throw new Error(result.error||'Please try again later.');
     return result.text as string;

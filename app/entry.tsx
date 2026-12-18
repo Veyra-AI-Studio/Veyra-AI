@@ -71,6 +71,7 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
       {!signedIn&&<small>By signing in, you agree to the <a href="/?page=terms">Terms</a> and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.</small>}
       </>}
     </div>}
-    <div className="entryBase"><a href={repo+'#readme'} target="_blank" rel="noreferrer"><Code2 size={17}/>Open-source app · MIT</a><div><a href="/?page=terms">Terms of Service</a><a href="/?page=privacy">Privacy Policy</a></div></div>
+    <a className="echoLink" href={discord||'/?page=discord'} target="_blank" rel="noreferrer"><MessagesSquare size={16}/><strong>Veyra Echo</strong> · Discord chatbot coming soon <ArrowUpRight size={14}/></a>
+    <div className="entryBase"><a href={repo+'#readme'} target="_blank" rel="noreferrer"><Code2 size={17}/>Open-source app · MIT</a><a className="credit" href="https://guns.lol/lowtidecoder" target="_blank" rel="noreferrer">Made with love by LowTideCoder <span aria-hidden="true">♥</span></a><div><a href="/?page=terms">Terms of Service</a><a href="/?page=privacy">Privacy Policy</a></div></div>
   </div>
 }

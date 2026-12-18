@@ -1,6 +1,6 @@
 "use client";
 import {useRef,useState,useEffect, type ReactNode, type CSSProperties} from "react";
-import {X,Check,PenLine,CodeXml,Lightbulb,Map,BookOpen,FileText,Shapes,Camera,MessageCircle,Target,Trash2,Upload,LoaderCircle,Copy} from 'lucide-react';
+import {Download,X,Check,PenLine,CodeXml,Lightbulb,Map,BookOpen,FileText,Shapes,Camera,MessageCircle,Target,Trash2,Upload,LoaderCircle,Copy} from 'lucide-react';
 import {defaults,colors,type Brand} from "./shared";
 
 export const starters=[
@@ -87,11 +87,16 @@ export function Clipboard({text}:{text:string}){
 function inline(text:string){
   return text.split(/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g).map((s,i)=>s.startsWith("**")?<strong key={i}>{s.slice(2,-2)}</strong>:s.startsWith("`")?<code key={i}>{s.slice(1,-1)}</code>:s);
 }
+function saveSnippet(text:string){
+  const href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+  const a=document.createElement('a');a.href=href;a.download='snippet.txt';a.click();
+  setTimeout(()=>URL.revokeObjectURL(href),2000);
+}
 export function Message({text}:{text:string}){
   return <div className="message">{text.split("```").map((block,i)=>{
     if(i%2===1){
       const br=block.indexOf("\n"),name=br>=0?block.slice(0,br):"",code=block.slice(br+1).trimEnd();
-      return <div className="codeblock" key={i}><div className="row space">{name||"Code"}<Clipboard text={code}/></div><pre>{code}</pre></div>
+      return <div className="codeblock" key={i}><div className="row space"><span>{name||"Code"}</span><div className="snippetActions"><button className="icon" title="Save as text" aria-label="Save snippet as text" onClick={()=>saveSnippet(code)}><Download size={16}/></button><Clipboard text={code}/></div></div><pre>{code}</pre></div>
     }
     return <div key={i}>{block.trim().split("\n").map((s,j)=>/^#{1,5} /.test(s)?<h3 key={j}>{inline(s.replace(/^#+ /,""))}</h3>:<div key={j}>{s?inline(s.replace(/^(\s*)[-*] /,"$1• ")):<br/>}</div>)}</div>
   })}</div>

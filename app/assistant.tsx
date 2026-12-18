@@ -1,7 +1,7 @@
 "use client";
 import {useState,useEffect,useRef, type CSSProperties} from "react";
-import {Sparkles,Layers3,PanelLeft,Plus,Search,Bookmark,LayoutGrid,Settings2,Settings,Menu,ChevronDown,Check,Palette,X,Trash2,FileText,Send,Mic,MicOff,Monitor,Cloud,MessageCircleDashed,Pin,PinOff,LoaderCircle,Square,RotateCcw,MessageSquare,Download,Ellipsis,UserRound,SlidersHorizontal,Paperclip,TriangleAlert,AlignLeft,List,Feather,Scale} from 'lucide-react';
-import {type Brand,styles,type Style,type Chat,type Turn} from './shared';
+import {CodeXml,Sparkles,Layers3,PanelLeft,Plus,Search,Bookmark,LayoutGrid,Settings2,Settings,Menu,ChevronDown,Check,Palette,X,Trash2,FileText,Send,Mic,MicOff,Monitor,Cloud,MessageCircleDashed,Pin,PinOff,LoaderCircle,Square,RotateCcw,MessageSquare,Download,Ellipsis,UserRound,SlidersHorizontal,Paperclip,TriangleAlert,AlignLeft,List,Feather,Scale} from 'lucide-react';
+import {tasks,languages,type Focus,looksSensitive,type Brand,styles,type Style,type Chat,type Turn} from './shared';
 import {type Engine,answer,hasNative,hasLocal} from './engine';
 import {BrandForm,Clipboard,Message,Modal,prompts,starters,Switch} from "./parts";
 
@@ -50,6 +50,11 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
   const [modal,show]=useState<Overlay>(null);
   const [pop,open]=useState<"engine"|"style"|null>(null);
   const [draft,type]=useState(""),[file,attach]=useState<{name:string;text:string}|null>(null);
+  const [focus,setFocus]=useState<Focus|undefined>();
+  function codeMode(on:boolean){
+    setFocus(on?{task:'Build',language:'Auto'}:undefined);
+    present(null);requestAnimationFrame(()=>input.current?.focus());
+  }
   const [style,pick]=useState<Style>("Balanced");
   const [native,setNative]=useState(false),[local,setLocal]=useState(false);
   const [uncached,cacheWarning]=useState(false);
@@ -121,7 +126,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     task.current?.abort();task.current=null;busy("");stream("");audio.current?.abort();record(false);
   }
   function reset(next:string|null=null,t=false){
-    cancel();temp(t);saveTemp(null);select(next);fail("");type("");attach(null);present(null);stick.current=true;
+    setFocus(chats.find(c=>c.id===next)?.focus);cancel();temp(t);saveTemp(null);select(next);fail("");type("");attach(null);present(null);stick.current=true;
     if(!next)requestAnimationFrame(()=>input.current?.focus());
   }
   function promptText(text:string){
@@ -146,9 +151,10 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
   }
   function addFile(f?:File){
     if(!f)return;
-    if(f.size>capacity*4||!f.name.match(/\.(txt|md|csv|json|log|ts|js|py|html|css|xml)$/i)){notify("Attach a small text, code or CSV file.");return}
+    if(f.size>capacity*4||!f.name.match(/\.(txt|md|csv|json|log|tsx?|jsx?|mjs|cjs|py|html|css|xml|sql|go|rs|java|cs|cpp|c|h|lua|php|rb|swift|kt|sh|yaml|yml|vue|svelte)$/i)){notify("Attach a small text, code or CSV file.");return}
     f.text().then(text=>{
       if(!text.trim()||text.length>capacity-80){notify("Choose a text file under "+(capacity-80).toLocaleString()+" characters.");return}
+      if(looksSensitive(text)){notify("Remove private keys before attaching this file.");return}
       attach({name:f.name.slice(0,110),text});input.current?.focus();
     }).catch(()=>notify("That file couldn’t be read. Please try another."))
   }
@@ -165,14 +171,15 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
   }
   async function send(retry=false,confirmed=false){
     if(task.current||!config||(!retry&&(!draft.trim()&&!file||over)))return;
+    if(!retry&&looksSensitive(draft)){notify("This looks like a private key. Remove it before sending.");return}
     if(engine==="local"&&!local&&!confirmed){
       runAgain.current=retry;
       present("download");return;
     }
-    const user:Turn={role:"user",content:draft.trim()||"Summarize the attached file.",...(file?{attachment:file.name,fileText:file.text}:{})};
+    const user:Turn={role:"user",focus,content:draft.trim()||(focus?focus.task+" the attached code.":"Summarize the attached file."),...(file?{attachment:file.name,fileText:file.text}:{})};
     const convo=retry?(turns.at(-1)?.role==='assistant'?turns.slice(0,-1):turns):[...turns,user];
     if(!convo.length)return;
-    const chat:Chat={id:active?.id||id(),updated:Date.now(),title:active?.title||(draft.trim()||file?.name||"New chat").replace(/\s+/g," ").slice(0,67),turns:convo};
+    const chat:Chat={focus,id:active?.id||id(),updated:Date.now(),title:active?.title||(draft.trim()||file?.name||"New chat").replace(/\s+/g," ").slice(0,67),turns:convo};
     if(confirmed)present(null);
     const controller=new AbortController();task.current=controller;
     stick.current=true;fail("");busy(engine==="local"?"Loading local AI…":"Thinking…");stream("");
@@ -214,6 +221,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     <button className="icon only-phone" onClick={()=>drawer(false)} aria-label="Close sidebar"><X size={20}/></button></div>
     <button className="new" onClick={()=>reset()}><Plus size={20}/>New chat<span className="shortcut">Ctrl ⇧ O</span></button>
     <nav>
+      <button className="devMode" aria-pressed={!!focus} onClick={()=>codeMode(!focus)}><CodeXml/>{focus?'Switch to chat':brand.name+' Code'}</button>
       <button onClick={()=>present("search")}><Search/>Search chats<kbd>Ctrl K</kbd></button>
       <button onClick={()=>present("saved")}><Bookmark/>Saved{saved.length>0&&<kbd>{saved.length}</kbd>}</button>
       <button onClick={()=>present("library")}><LayoutGrid/>Prompt library</button>
@@ -265,12 +273,18 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
 
   const composer=<div className="compose-wrap">
     <div className={"composer "+(over?"over":"")} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();addFile(e.dataTransfer.files[0])}}>
+      {focus&&<div className="devTools">
+        <CodeXml size={18}/><strong>Code</strong>
+        <select aria-label="Coding task" value={focus.task} onChange={e=>setFocus({...focus,task:e.target.value as Focus['task']})}>{Object.keys(tasks).map(t=><option key={t}>{t}</option>)}</select>
+        <select aria-label="Programming language" value={focus.language} onChange={e=>setFocus({...focus,language:e.target.value as Focus['language']})}>{languages.map(l=><option key={l}>{l}</option>)}</select>
+        <button className="icon" aria-label="Exit coding mode" onClick={()=>codeMode(false)}><X size={16}/></button>
+      </div>}
       {plans.profile&&engine!=="cloud"&&<div className="attachment"><UserRound size={15}/><span>{plans.profile.title}</span><button className="icon" onClick={()=>plans.choose('')} aria-label="Turn profile off"><X size={14}/></button></div>}
       {file&&<div className="attachment"><FileText size={15}/><span>{file.name}</span><button className="icon" aria-label="Remove file" onClick={()=>attach(null)}><X size={14}/></button></div>}
-      <textarea id="prompt" aria-label="Message" rows={1} ref={input} placeholder={recording?"Listening…":"Ask "+brand.name+" anything..."} value={draft}
-        onChange={e=>type(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing&&window.matchMedia("(pointer: fine)").matches){e.preventDefault();send()}}}/>
+      <textarea spellCheck={focus?false:undefined} className={focus?"devInput":""} id="prompt" aria-label="Message" rows={1} ref={input} placeholder={recording?"Listening…":focus?({Build:"Describe what you want to build…",Debug:"Paste your code, error and expected result…",Explain:"Paste a snippet or attach a file to walk through…",Refactor:"Paste your code and describe what to improve…",Test:"Paste a function and describe its expected behavior…"}[focus.task]):"Ask "+brand.name+" anything..."} value={draft}
+        onChange={e=>type(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&(!focus||e.ctrlKey||e.metaKey)&&!e.nativeEvent.isComposing&&window.matchMedia("(pointer: fine)").matches){e.preventDefault();send()}}}/>
       <div className="composer-bar">
-        <input hidden type="file" ref={picker} accept=".txt,.csv,.md,.json,.py,.ts,.js,.css,.xml,.html,.log" onChange={e=>{addFile(e.target.files?.[0]);e.target.value=""}}/>
+        <input hidden type="file" ref={picker} accept=".txt,.csv,.md,.json,.py,.ts,.js,.css,.xml,.html,.log,.jsx,.tsx,.mjs,.cjs,.sql,.go,.rs,.java,.cs,.cpp,.c,.h,.lua,.php,.rb,.swift,.kt,.sh,.yaml,.yml,.vue,.svelte" onChange={e=>{addFile(e.target.files?.[0]);e.target.value=""}}/>
         <button className="icon attach" title="Attach a text, CSV or code file" aria-label="Attach file" onClick={()=>picker.current?.click()}><Plus size={20}/></button>
         <div className="popover style-picker">
           <button className="tone" onClick={()=>open(pop==="style"?null:"style")} aria-expanded={pop==="style"}><SlidersHorizontal size={16}/>{style}<ChevronDown size={14}/></button>
@@ -285,10 +299,10 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
       </div>
     </div>
     {over&&<div className="error">Shorten your message and attachment to {capacity.toLocaleString()} characters.</div>}
-    {!active&&!file&&<div className="suggestions">{starters.map(s=><button key={s.name} onClick={()=>promptText(s.text)}><s.icon size={17} style={{color:s.color}}/>{s.name}</button>)}</div>}
+    {focus?<div className="devHint">{engineLabel} · Enter for a new line · Ctrl/⌘ + Enter to send</div>:!active&&!file&&<div className="suggestions">{starters.map(s=><button key={s.name} onClick={()=>s.name==="Code"?codeMode(true):promptText(s.text)}><s.icon size={17} style={{color:s.color}}/>{s.name}</button>)}</div>}
   </div>;
-  const title=temporary?"Temporary chat":brand.greeting;
-  const footer=<footer>{storageError?"This browser can’t save your chat history.":uncached&&engine==='local'?"This browser couldn’t save the model. Keep this tab open to avoid another download.":temporary?"This chat won’t appear in your history.":brand.name+" can make mistakes. Check important information."}</footer>;
+  const title=focus?brand.name+" Code":temporary?"Temporary chat":brand.greeting;
+  const footer=<footer>{storageError?"This browser can’t save your chat history.":uncached&&engine==='local'?"This browser couldn’t save the model. Keep this tab open to avoid another download.":temporary?"This chat won’t appear in your history.":brand.name+" can make mistakes. Check important information."} <a className="credit" href="https://guns.lol/lowtidecoder" target="_blank" rel="noreferrer">Made with love by LowTideCoder <span aria-hidden="true">♥</span></a></footer>;
   const filteredSaved=saved.filter(v=>(v.chat.title+" "+v.turn.content).toLowerCase().includes(query.toLowerCase()));
   const findBox=(placeholder:string)=><div className="find"><Search size={18}/><input type="search" autoFocus value={query} onChange={e=>search(e.target.value)} placeholder={placeholder} aria-label={placeholder}/></div>;
   const close=()=>present(null);
@@ -296,7 +310,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
   return <div className="app" style={{"--accent":brand.color} as CSSProperties}>
     {mobile&&<button className="screen" onClick={()=>drawer(false)} aria-label="Dismiss sidebar"/>}
     {drawerView}
-    <main className={active?"chatting":"welcome"}>
+    <main className={(active?"chatting":"welcome")+(focus?" coding":"")}>
       {brand.landscape&&<div className="scene"/>}
       <div className="stars" aria-hidden="true">{starStyles.map((s,i)=><i key={i} style={s}/>)}</div>
       {top}
@@ -308,7 +322,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
               <div>{t.attachment&&<div className="row"><Paperclip size={15}/>{t.attachment}</div>}{t.content}</div>
             </div>:<article key={i}>
               <div className="author"><img src={icon} alt=""/>{brand.name}</div>
-              <Message text={t.content}/>
+              {t.focus&&<small className="devLabel">{t.focus.task} · {t.focus.language}</small>}<Message text={t.content}/>
               <div className="actions"><Clipboard text={t.content}/>
                 {!temporary&&<button className="icon" title={t.saved?"Unsave":"Save reply"} aria-label={t.saved?"Unsave":"Save reply"} onClick={()=>bookmark(active,i)}><Bookmark size={16} fill={t.saved?"currentColor":"none"}/></button>}
                 {i===turns.length-1&&!pending&&<button className="icon" aria-label="Regenerate" title="Regenerate" onClick={()=>send(true)}><RotateCcw size={16}/></button>}
@@ -332,7 +346,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
       </div>:<div className="start">
         <div className="hero">
           <div className="aura"/>
-          <img className={brand.logo?"custom-hero":"orb"} src={brand.logo||"/orb.png"} alt=""/>
+          {focus?<div className="devLogo"><CodeXml size={42}/></div>:<img className={brand.logo?"custom-hero":"orb"} src={brand.logo||"/orb.png"} alt=""/>}
           <h1 className={title.length>36?"long":""}>{title}</h1>
         </div>
         {composer}

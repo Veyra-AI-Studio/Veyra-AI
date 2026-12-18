@@ -63,3 +63,13 @@ See LICENSE for the project license. Third-party fonts and inference libraries r
 On an HTTPS deployment with an admin account, you can enter a restricted live Stripe key from **Plans → Connect Stripe**. First configure STRIPE_ACCOUNT_ID and STRIPE_WEBHOOK_SECRET. Generate a separate BILLING_VAULT_KEY with `openssl rand -base64 32` and keep it in your server secrets. Leave STRIPE_SECRET_KEY unset for this option. Back up the encryption key separately from SQLite. Never commit credentials.
 
 The server checks the account and read access before encrypting the key with AES-GCM. The stored key can be replaced under Manage plans. A server-provided STRIPE_SECRET_KEY takes priority. Validate write permissions and checkout in a separate sandbox before activating live payments. When billing is off, guests can try example captions locally without creating a subscription.
+
+## Veyra Code
+
+Choose Code on the welcome screen or Veyra Code in the sidebar. Pick Build, Debug, Explain, Refactor or Test and a language. Auto uses the language in your request. Paste code or attach a small source file. Enter inserts a line and Ctrl/Command + Enter sends the request. Select the X to return to regular chat without losing your draft.
+
+Code mode uses the current AI engine. The compact model works best with small examples. Review and test generated code separately. Code blocks support copy and plain-text download. The composer checks for several common credential formats, but it can miss secrets. Remove sensitive data before pasting or uploading code.
+
+Veyra Echo, our Discord chatbot, is coming soon. Follow the [community](https://discord.gg/d9pKS3YaQ) for updates.
+
+Made with love by [LowTideCoder](https://guns.lol/lowtidecoder).

@@ -389,3 +389,34 @@ dialog:has(.plans-body){max-width:min(1020px,calc(100% - 28px));background:radia
 
 .orbit .orbFace{display:block;width:88%;aspect-ratio:1;background:#28214c url('/orb.png') center/114% 114% no-repeat;border-radius:50%;overflow:hidden;box-shadow:0 0 32px #9780ff5c,0 0 85px #7362f035,inset 0 0 5px #dbcfff88;position:relative}
 .gateway .introCore .orbit{overflow:visible;isolation:isolate}
+
+/* Coding workspace */
+nav .devMode{color:#a4e5fc}
+nav .devMode svg{color:#85ddfa}
+nav .devMode[aria-pressed=true]{background:#72d7ff15}
+.coding .start{transform:translateY(-2vh)}
+.coding .hero{gap:16px;margin-bottom:24px}
+.devLogo{display:grid;place-items:center;height:84px;width:84px;border-radius:26px;background:linear-gradient(135deg,#163550,#26214a);border:1px solid #a3ebff55;color:#a4efff;box-shadow:0 0 45px #6ba5ff2b}
+.coding .composer{background:linear-gradient(115deg,#181e32fa,#121527fa) padding-box,linear-gradient(110deg,#7ee8ff99,#967dff88) border-box;border-color:transparent}
+.coding .composer:focus-within{border-color:#96dcff}
+.devTools,.snippetActions{display:flex;align-items:center;gap:8px}
+.devTools{color:#9ae8ff;margin:0 2px 14px;border-bottom:1px solid #ffffff1c;padding-bottom:12px;font-size:.86rem}
+.devTools strong{margin-right:auto}
+.devTools select{background:#242941;border:1px solid #ffffff20;color:#edf6ff;font:inherit;border-radius:9px;padding:7px 9px;min-width:0;max-width:39%}
+.devTools select:focus-visible{outline:2px solid #a4e5fc}
+.coding textarea.devInput{font: .95rem/1.6 ui-monospace,monospace;min-height:65px;tab-size:2}
+.coding.welcome textarea.devInput{min-height:102px}
+.devHint{text-align:center;font-size:.78rem;color:#d8def3;margin-top:10px;text-shadow:0 1px 3px #070921}
+.devLabel{color:#a1eaff;font:500 .78rem ui-monospace,monospace}
+.codeblock .row>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snippetActions{flex:none}
+.coding .send{background:#a5e3ff}
+footer .credit{display:inline-block;margin-left:8px;color:#efecff;text-decoration:none}
+.credit span{color:#ff95bb}
+.credit:hover{text-decoration:underline}
+.gateway .echoLink{align-self:center;margin:0 12px 8px;justify-content:center;padding:9px 16px;gap:6px;background:#11132be6;border:1px solid #b9baff40;border-radius:22px;font-size:.84rem;color:#eeeaff;text-align:center}
+.echoLink strong{color:#c8baff}
+.gateway.opening .echoLink,.gateway.checking .echoLink{visibility:hidden}
+@media(max-width:840px){.entryBase{gap:12px;flex-wrap:wrap;justify-content:center}.devTools{gap:6px}.devTools select{padding:7px 4px}}
+@media(max-width:550px){.devTools strong{display:none}.devTools select{flex:1}.devTools .icon{margin-left:auto}.devHint{font-size:.7rem}.gateway .echoLink{font-size:.745rem;padding:8px 10px}.gateway .echoLink svg:last-child{display:none}.gateway .echoLink strong{white-space:nowrap}.coding.welcome textarea.devInput{min-height:68px}.devLogo{height:58px;width:58px;border-radius:17px}.coding .hero{margin-bottom:14px}.coding .start{transform:none}}
+@media(max-height:675px){.coding .devLogo{display:none}.coding .hero{margin-bottom:10px}.coding.welcome textarea.devInput{min-height:46px}.gateway .introCore{padding-block:16px}}
