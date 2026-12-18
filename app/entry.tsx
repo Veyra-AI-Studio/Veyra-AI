@@ -35,7 +35,7 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
   if(phase==='chat')return <div className="revealChat"><Assistant initialBrand={brand}/></div>;
   const legal=page==='terms'||page==='privacy';
   const discord=/^https:\/\/(discord\.gg\/|discord\.com\/invite\/)[a-zA-Z0-9_-]+$/.test(brand.discord||'')?brand.discord:'';
-  return <div className={'entry '+phase} style={{'--accent':brand.color} as CSSProperties}>
+  return <div className={'gateway '+phase} style={{'--accent':brand.color} as CSSProperties}>
     <div className="skyline"/><div className="starfield"/>
     <div className="mast">
       <a className="homeMark" href="/?page=home"><img src={brand.logo||'/favicon.svg'} alt=""/>{name}</a>
