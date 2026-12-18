@@ -1,0 +1,1 @@
+{"name":"veyra-ai","version":"1.0.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"build":"node build.mjs","start":"node server.mjs","test":"node scripts/check-billing.mjs"},"dependencies":{"esbuild":"0.28.2","react":"19.2.6","react-dom":"19.2.6","lucide-react":"1.31.0","stripe":"23.4.0","zod":"4.2.1"}}

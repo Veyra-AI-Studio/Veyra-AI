@@ -1,0 +1,77 @@
+import {context,styles,instruction,type Brand,type Turn,type Style} from "./shared";
+
+type Native = {
+  availability: (opts?:unknown)=>Promise<string>;
+  create:(opts:unknown)=>Promise<{
+    promptStreaming:(prompt:string,opts:unknown)=>ReadableStream<string>;
+    destroy:()=>void;
+  }>;
+};
+function nativeModel(){return (window as unknown as {LanguageModel?:Native}).LanguageModel}
+const options={expectedInputs:[{type:"text",languages:["en"]}],expectedOutputs:[{type:"text",languages:["en"]}]};
+export async function hasNative() {
+  try{return (await nativeModel()?.availability(options))==="available"}catch{return false}
+}
+
+let worker:Worker|null=null;
+let ready=false;
+export async function hasLocal(){
+  if(ready)return true;
+  try{
+    const dir=await navigator.storage.getDirectory();
+    const h=await dir.getFileHandle('qwen-2.5-0.5b-instruct-q8-v1.onnx');
+    if((await h.getFile()).size>500000000)return true;
+  }catch{}
+  try{
+    if(!('caches' in window))return false;
+    const cache=await caches.open('transformers-cache');
+    return (await cache.keys()).some(k=>k.url.includes('/Qwen2.5-0.5B-Instruct/')&&k.url.endsWith('/model_quantized.onnx'));
+  }catch{return false}
+}
+type Update = (status:string,text:string)=>void;
+function local(messages:unknown,creative:boolean,signal:AbortSignal,update:Update){
+  return new Promise<string>((resolve,reject)=>{
+    if(signal.aborted){reject(signal.reason);return}
+    worker??=new Worker('/engine/local.js',{type:'module'});
+    const terminate=()=>{worker?.terminate();worker=null;ready=false};
+    const abort=()=>{terminate();reject(signal.reason)};
+    signal.addEventListener('abort',abort,{once:true});
+    const fail=(why:string)=>{signal.removeEventListener('abort',abort);terminate();reject(new Error(why))};
+    worker.onerror=()=>fail('This browser could not start local AI. Try a current desktop browser with WebAssembly enabled.');
+    worker.onmessage=({data})=>{
+      if(data.error){fail(data.error);return}
+      if(data.uncached) update('uncached','');
+      if(data.ready){ready=true; update('Thinking…','')}
+      if(data.status||data.reply)update(data.status||'',data.reply||'');
+      if(data.done){signal.removeEventListener('abort',abort);resolve(data.reply||'')}
+    };
+    hasLocal().then(cached=>{ if(!signal.aborted)worker?.postMessage({messages,creative,cached}); });
+  });
+}
+export type Engine="cloud"|"native"|"local";
+export async function answer(engine:Engine,brand:Brand,style:Style,turns:Turn[],signal:AbortSignal,update:Update){
+  const messages=context(turns,engine==="cloud"?32000:6500);
+  if(!messages.length)throw new Error("Shorten your message and the attached text and try again.");
+  const system={role:"system",content:engine==="local"?("You are "+brand.name+", a helpful AI assistant. "+brand.instructions+" "+styles[style]):instruction(brand,style)};
+  if(engine==="cloud"){
+    const r=await fetch('/api/chat',{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages,style}),signal});
+    const result=await r.json() as {text:string,error?:string};
+    if(!r.ok)throw new Error(result.error||'Please try again later.');
+    return result.text as string;
+  }
+  if(engine==="native"){
+    const session=await nativeModel()!.create({...options,signal,initialPrompts:[system,...messages.slice(0,-1)]});
+    try{
+      const reader=session.promptStreaming(messages.at(-1)!.content,{signal}).getReader();
+      let text="";
+      while(true){
+        const chunk=await reader.read();
+        if(chunk.done)break;
+        text+=chunk.value;
+        update("",text);
+      }
+      return text;
+    }finally{session.destroy()}
+  }
+  return local([system,...messages],style==='Creative',signal,update);
+}

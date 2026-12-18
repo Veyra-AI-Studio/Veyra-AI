@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797556705842,
+      "tag": "0000_skinny_iron_patriot",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797557939802,
+      "tag": "0001_adorable_sinister_six",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797558671980,
+      "tag": "0002_unusual_arclight",
+      "breakpoints": true
+    }
+  ]
+}

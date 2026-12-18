@@ -1,1 +1,57 @@
-# veyra-ai
+# Veyra AI
+
+Self-host a customizable AI chat assistant with browser-based inference, saved chats, prompts, profiles and optional Stripe subscriptions. No ChatGPT hosting account or API key is required for local chat.
+
+## Start with Docker Compose
+
+Clone this repository, then run the following in its root.
+
+```sh
+docker compose up --build -d
+```
+
+Open **http://localhost:3000**. The service binds to localhost. Stop it with `docker compose down`. The named volume retains SQLite data. Back up the volume before upgrades. Removing the volume destroys account and billing records.
+
+## Start with Node.js
+
+Use Linux or macOS with Node.js 24, npm and tar.
+
+```sh
+git clone https://github.com/lowtidecoder/veyra-ai.git
+cd veyra-ai
+npm ci
+npm run build
+npm test
+npm start
+```
+
+The build retrieves a checksum-verified Transformers.js archive from npm. Open http://localhost:3000 and choose on-device chat. If the browser has no built-in model, approve the initial download of Qwen2.5 0.5B Instruct from Hugging Face (roughly 550 MB). Browser cache space and memory affect availability. The compact model can make mistakes. Chats, attachments and bookmarks stay in that browser. Temporary chats are held in memory. Dictation may use the browser vendor's service.
+
+## Access and branding
+
+The default configuration serves anonymous Free chat with no administration. To restrict the installation to invited users, set USERS_JSON to a JSON object mapping usernames to unique random passwords of at least 16 characters. The reserved username admin controls Brand studio, pricing and previews. To generate a local administrator login in a fresh checkout, run this once before starting.
+
+```sh
+umask 077
+node -e "console.log('USERS_JSON='+JSON.stringify({admin:require('node:crypto').randomBytes(24).toString('hex')}))" > .env.local
+node --env-file=.env.local server.mjs
+# For Docker use this instead of the node server command
+# docker compose --env-file .env.local up --build -d
+```
+
+Read the generated password privately from .env.local. Keep this file and all API keys outside version control. Add more users to the JSON object as needed and restart. Never reassign usernames because they identify stored memberships and tools. Authentication uses browser HTTP Basic for the entire site except signed webhooks. Close the browser session to clear credentials. There is no public registration or password recovery. Use a proper identity provider before opening paid self-registration.
+
+For a public domain, put a TLS reverse proxy in front of localhost port 3000, set PUBLIC_URL to the exact HTTPS origin and preserve the Origin header. Apply login rate limits at the proxy. Never expose Basic credentials over plain HTTP. Run a single server per SQLite database. Store data/ on persistent storage. For a custom port set PORT and PUBLIC_URL together. GitHub Pages cannot run this backend.
+
+## Optional integrations
+
+- For signed-in cloud replies, provide OPENAI_API_KEY on the server and optionally OPENAI_MODEL. Cloud requests send conversation context and attachment text to the provider and may incur costs.
+- Free includes local chat. Pro defaults to $9.99/month for 25 personal prompts, one profile and individual exports. Max defaults to $19.99/month for 100 prompts, ten profiles and bulk export. Personal tools sync to the account database. All plans use the same on-device model.
+- Use a dedicated Stripe account or sandbox. Set STRIPE_ACCOUNT_ID, STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in server secrets. Allow the restricted key to read the account, subscriptions and invoices, manage customers, prices, products, Checkout sessions and portal configurations and sessions. The server checks the live account before enabling purchases. Use separate databases and Stripe environments per deployment.
+- Register the HTTPS endpoint /api/billing/webhook for checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, invoice.paid, invoice.payment_failed, invoice.payment_action_required, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, customer.subscription.paused and customer.subscription.resumed.
+- Checkout creates the needed prices and customer portal configuration on demand. The portal enables invoice history, payment updates, immediate prorated plan switches and end-of-period cancellation. Automatic tax is off. Review tax settings and test the complete payment lifecycle in a sandbox before going live. Only the admin can run test checkout. The included tests simulate Stripe without network calls.
+- This deployment starts with empty storage. No hosted accounts, subscriptions, database records or production secrets are bundled. Do not redirect an existing production webhook to this separate instance.
+
+## License
+
+See LICENSE for the project license. Third-party fonts and inference libraries retain their respective licenses in public/ and public/engine/. Downloaded model weights are governed by their own license.

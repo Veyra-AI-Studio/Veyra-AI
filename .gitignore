@@ -1,0 +1,9 @@
+node_modules/
+data/
+dist/
+.env*
+*.pem
+*.key
+*.sqlite*
+public/engine/ort-wasm*
+public/engine/transformers.min.js

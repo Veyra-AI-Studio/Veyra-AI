@@ -1,0 +1,18 @@
+services:
+  veyra:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - veyra-data:/app/data
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:3000}
+      USERS_JSON: ${USERS_JSON:-}
+      STRIPE_ACCOUNT_ID: ${STRIPE_ACCOUNT_ID:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    restart: unless-stopped
+volumes:
+  veyra-data:

@@ -1,0 +1,38 @@
+import {env} from "cloudflare:workers";
+import {z} from "zod";
+import {credentials,identity,json,studio,body} from "../service";
+import {instruction} from "../../shared";
+
+const schema=z.object({
+  messages:z.array(z.object({role:z.enum(["assistant","user"]),content:z.string().trim().min(1).max(18000)})).min(1).max(15),
+  style:z.enum(["Balanced","Concise","Detailed","Creative"])
+});
+async function allow(key:string,time:number,limit:number){
+  const count=await env.DB!.prepare(
+    'INSERT INTO quota (key,window,used) VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET used=CASE WHEN quota.window=excluded.window THEN quota.used+1 ELSE 1 END, window=excluded.window RETURNING used'
+  ).bind(key,Math.floor(Date.now()/time)).first<{used:number}>();
+  return count&&count.used<=limit;
+}
+export async function POST(req:Request){
+  const uid=await identity();
+  if(!uid)return json({error:"Sign in to use cloud replies."},401);
+  const {key,model}=credentials();
+  if(!key)return json({error:"Cloud replies are not connected. Choose On device."},503);
+  const valid=schema.safeParse(await body(req,120000));
+  if(!valid.success||valid.data.messages.at(-1)?.role!=='user'||valid.data.messages.reduce((a,b)=>a+b.content.length,0)>33000)return json({error:"Shorten your message and try again."},400);
+  if(!await allow("minute/"+uid,60000,6)||!await allow("day/"+uid,86400000,30)||!await allow("day/all",86400000,150))
+    return json({error:"Cloud message limit reached. Try On device or come back later."},429);
+  const {brand}=await studio(uid);
+  try{
+    const upstream=await fetch("https://api.openai.com/v1/responses",{
+      method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},
+      body:JSON.stringify({model,store:false,instructions:instruction(brand,valid.data.style),input:valid.data.messages,max_output_tokens:1400}),
+      signal:AbortSignal.timeout(60000)
+    });
+    if(!upstream.ok)return json({error:upstream.status===429?"The cloud service is at capacity. Try again later.":"The cloud service could not respond. Check the site’s AI connection or choose On device."},502);
+    const result=await upstream.json() as {output?:{content?:{text?:string,refusal?:string}[]}[]};
+    const text=result.output?.flatMap(o=>o.content||[]).map(i=>i.text||i.refusal||"").join("\n").trim();
+    if(text)return json({text});
+  }catch{}
+  return json({error:"No reply received. Please try again or choose On device."},502);
+}
