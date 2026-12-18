@@ -63,7 +63,7 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
       <h2>Contact</h2>{brand.support?<a href={'mailto:'+brand.support}>{brand.support}</a>:<p>For this installation, contact the site operator. For a private contact channel, ask the <a href={repo+'/issues'}>project maintainers</a> how to reach them. Issues are public. Never post personal or billing details there.</p>}
     </article>:page==='discord'?<article className="policy"><h1>Discord community</h1><p>The server invite hasn’t been added yet. Follow development on <a href={repo}>GitHub</a>.</p><a href="/?page=home">Back to home</a></article>:
     <div className="introCore">
-      <div className="orbit"><i/><i/><img src={logo} alt="" className={brand.logo?'custom':''}/></div>
+      <div className="orbit"><i/><i/>{brand.logo?<img src={logo} alt="" className="custom"/>:<span className="orbFace" aria-hidden="true"/>}</div>
       {phase==='opening'?<p role="status">Opening {name}…</p>:<>
       <h1>What will you <em>create?</em></h1>
       <p>Write, code and plan with {name}.<br/>Run AI in your browser or host the app yourself.</p>

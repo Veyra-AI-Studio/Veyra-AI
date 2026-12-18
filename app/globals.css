@@ -386,3 +386,5 @@ dialog:has(.plans-body){max-width:min(1020px,calc(100% - 28px));background:radia
 .entry.checking .introCore>:not(.orbit){visibility:hidden}
 .entry.checking .introCore{pointer-events:none}
 @media(max-width:400px){.mast{padding-inline:12px}.community{gap:10px}.homeMark{font-size:1rem}.mast a{gap:5px}}
+
+.orbit .orbFace{display:block;width:88%;aspect-ratio:1;background:#28214c url('/orb.png') center/114% 114% no-repeat;border-radius:50%;overflow:hidden;box-shadow:0 0 32px #9780ff5c,0 0 85px #7362f035,inset 0 0 5px #dbcfff88;position:relative}
