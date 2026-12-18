@@ -70,7 +70,7 @@ Choose Code on the welcome screen or Veyra Code in the sidebar. Pick Build, Debu
 
 Code mode uses the current AI engine. The compact model works best with small examples. Review and test generated code separately. Code blocks support copy and plain-text download. The composer checks for several common credential formats, but it can miss secrets. Remove sensitive data before pasting or uploading code.
 
-[Veyra Echo](echo), our Discord chatbot, is available to self-host. Follow the [community](https://discord.gg/d9pKS3YaQ) for updates.
+[Veyra Echo](https://github.com/lowtidecoder/Veyra-Echo), our Discord chatbot, is available to self-host. Follow the [community](https://discord.gg/d9pKS3YaQ) for updates.
 
 Made with love by [LowTideCoder](https://guns.lol/lowtidecoder).
 
@@ -86,6 +86,6 @@ On the web, Max members can choose a chat’s menu and set its Project field. Se
 
 ## Veyra Echo and GitHub Pages
 
-[Discord bot setup](echo/README.md) · [Deploy Echo to Render](https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-AI)
+[Discord bot setup](https://github.com/lowtidecoder/Veyra-Echo) · [Deploy Echo to Render](https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-Echo)
 
 For the free open-source downloads website select Settings → Pages → Deploy from a branch → main → /docs → Save. The static site links to the hosted Local ZIP. Keep subscriptions, authentication and secrets on the application server. Echo runs as a separate worker using render.yaml.

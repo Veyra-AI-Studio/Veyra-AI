@@ -31,7 +31,7 @@ function user(req){
   if(accounts.has(id)&&timingSafeEqual(digest(accounts.get(id)),digest(pair.slice(i+1))))return id;
 }
 const routes=new Map(Object.entries({'/api/config':config,'/api/chat':chat,'/api/billing':billing,'/api/library':library,'/api/billing/webhook':webhook}));
-const types={'.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.svg':'image/svg+xml','.html':'text/html'};
+const types={'.webp':'image/webp','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.svg':'image/svg+xml','.html':'text/html'};
 const files=new Map([['/','public/index.html'],['/client.js','dist/client.js'],['/client.css','dist/client.css']]);
 for(const file of readdirSync('public',{recursive:true}))if(types[extname(file)])files.set('/'+file,'public/'+file);
 createServer(async(req,res)=>{
