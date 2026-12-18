@@ -378,3 +378,11 @@ dialog:has(.plans-body){max-width:min(1020px,calc(100% - 28px));background:radia
 @keyframes enterOrb{0%{opacity:.35;transform:scale(.65)}50%{opacity:1;transform:scale(1.12) rotate(12deg)}100%{transform:scale(4) rotate(35deg);opacity:0;filter:blur(8px)}}
 @keyframes chatIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 }
+.orbit img:not(.custom),.hero img.orb{border-radius:50%;clip-path:circle(44.5% at 50% 50%);mask-image:radial-gradient(circle closest-side,#000 84%,transparent 91%)}
+.orbit i{border-color:#c7bdff55}
+.introCore h1{letter-spacing:-.052em}
+.introCore small{color:#fff;text-shadow:0 1px 4px #03030f,0 1px 9px #03030f}
+.entry .enterBtn svg{color:#55418c}
+.entry.checking .introCore>:not(.orbit){visibility:hidden}
+.entry.checking .introCore{pointer-events:none}
+@media(max-width:400px){.mast{padding-inline:12px}.community{gap:10px}.homeMark{font-size:1rem}.mast a{gap:5px}}
