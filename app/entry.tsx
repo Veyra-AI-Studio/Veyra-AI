@@ -59,6 +59,13 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
         <p>Local chat history stays in this browser. Cloud replies, paid features and account sync are available separately on the web.</p>
         <a className="webLink" href="/">Use Veyra on the web <ArrowRight size={16}/></a>
       </div>
+    <aside className="echoCloud">
+        <img src="/echo.webp" width="80" height="80" alt=""/>
+        <div><h2>Veyra Echo for Discord</h2><p>Host your own AI bot on Render. Ask questions or debug code with <code>/echo</code>.</p>
+        <small>Requires Discord and Groq credentials. Prompts go to Groq. Hosting and API fees may apply.</small></div>
+        <div><a className="enterBtn" href="https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-AI">Deploy to Render <ArrowUpRight size={16}/></a>
+        <a className="webLink" href="https://github.com/lowtidecoder/Veyra-AI/tree/main/echo">Bot setup guide <ArrowRight size={16}/></a></div>
+      </aside>
     </section>:legal?<article className="policy">
       <a href="/?page=home"><ArrowLeft size={16}/> Home</a>
       <h1>{page==='terms'?'Terms of Service':'Privacy Policy'}</h1><small>{name} · Effective December 18, 2026</small>

@@ -8,3 +8,4 @@ dist/
 public/engine/ort-wasm*
 public/engine/transformers.min.js
 .git
+echo/

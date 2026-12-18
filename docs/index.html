@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Veyra • Open-source downloads</title>
+<link rel="icon" href="orb.webp">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1160px;padding:0 5%;font:16px/1.6 system-ui,sans-serif;color:#f8f7ff;background:linear-gradient(#08071b91,#080716e8 85%),url(dusk.webp) center/cover fixed,#080716}
+nav,footer,nav a:first-child{display:flex;align-items:center;gap:22px;flex-wrap:wrap}nav,footer{padding:25px 0;font-size:14px}nav a:first-child{font-size:22px;font-weight:700;gap:10px;margin-right:auto}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}header{text-align:center;padding:6vh 0 5vh}
+h1,h2{letter-spacing:-.055em;line-height:1.1;margin:12px 0}h1{font-size:clamp(42px,6vw,82px)}h2{font-size:34px}
+em{font-style:normal;color:#bfb3ff}p,footer{color:#cbcbe1}small{letter-spacing:.16em;text-transform:uppercase;font-size:11px;font-weight:bold;color:var(--accent,#c0caff)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+article{--accent:#ccbcff;padding:clamp(22px,3vw,40px);background:linear-gradient(145deg,#302952eb,#111123f5 73%);border:1px solid #d5caff40;border-radius:30px;display:flex;flex-direction:column}
+article+article{--accent:#99e6ff;background:linear-gradient(145deg,#163449ee,#101123f5 73%)}
+article img{border-radius:24px;margin-bottom:22px;box-shadow:0 6px 42px #7973fe32}article p{margin:3px 0 24px}
+.cta{margin-top:auto;display:block;border-radius:14px;padding:14px;color:#100f23;background:var(--accent);font-weight:700;text-align:center}
+details{margin-top:18px;font-size:14px;color:#dad9ed}summary{cursor:pointer;font-weight:600}details a,footer a{text-decoration:underline}footer{justify-content:space-between;padding:38px 0}li{margin:10px 0}ol{padding-left:20px}
+@media(max-width:740px){main{grid-template-columns:1fr}nav{gap:14px}header{padding:24px 0}footer{gap:10px}}
+</style></head>
+<body><nav><a href="./"><img src="orb.webp" width="36" alt="">Veyra</a><a href="https://discord.gg/d9pKS3YaQ">Discord ↗</a><a href="https://github.com/lowtidecoder/Veyra-AI">GitHub ↗</a></nav>
+<header><small>Open source · MIT license</small><h1>Where will you <em>run Veyra?</em></h1><p>Chat on your computer or bring an AI assistant to your Discord server.</p></header>
+<main><article><img src="orb.webp" width="84" height="84" alt=""><small>Windows · macOS · Linux</small><h2>Veyra Local</h2>
+<p>Write, brainstorm and debug code in your browser. Your chats stay on your device. No account or API key required.</p>
+<a class="cta" href="https://veyra-ai-studio.viridmap32.chatgpt.site/Veyra-Local.zip">↓ &nbsp; Download ZIP · 8.2 MB</a>
+<details><summary>How to start with Node.js 24</summary><ol><li>Install <a href="https://nodejs.org/en/download">Node.js 24</a> and extract the ZIP.</li><li>Open Start Veyra.cmd on Windows. On macOS or Linux run <code>node start.mjs</code> in the folder.</li><li>Allow about 550 MB for the model on first use. Clearing the browser cache may require another download.</li></ol></details></article>
+<article><img src="echo.webp" width="84" height="84" alt=""><small>Discord · Cloud worker</small><h2>Veyra Echo</h2>
+<p>Run your own Discord bot. Use /echo for private replies and coding help. Prompts go to Groq. Hosting and API fees may apply.</p>
+<a class="cta" href="https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-AI">Deploy to Render ↗</a>
+<details><summary>What you need before deploying</summary><ol><li>Install a Discord bot on your server.</li><li>Enter your bot token, server ID and Groq API key privately in Render.</li><li>Review pricing before deploying. <a href="https://github.com/lowtidecoder/Veyra-AI/tree/main/echo">Read the full guide</a>.</li></ol></details></article></main>
+<footer><span>Made with ♡ by <a href="https://guns.lol/lowtidecoder">LowTideCoder</a></span><a href="mailto:lowtidecoder@proton.me">Contact</a></footer></body></html>

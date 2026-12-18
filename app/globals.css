@@ -443,3 +443,13 @@ footer .credit{display:inline-block;margin-left:8px;color:#efecff;text-decoratio
 .folderHelp{font-size:.78rem;line-height:1.5;color:#b4b5ce;margin:8px 12px}
 .branchBtn{color:#b4dfff;font-size:.82rem;gap:5px}
 @media(max-width:760px){.localPage{grid-template-columns:1fr;gap:32px;max-width:500px;padding:24px 0}.localIntro .orbit{width:125px}.localIntro small{font-size:.76rem}.localIntro p{font-size:.91rem}}
+
+.localPage{row-gap:32px}
+.echoCloud{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding:26px;background:#100f22ee;border:1px solid #aca8ff50;border-radius:26px;color:white}
+.echoCloud img{border-radius:22px}
+.echoCloud h2{font-size:1.4rem;letter-spacing:-.035em}
+.echoCloud p{margin:7px 0;color:#e0dff8;line-height:1.5}
+.echoCloud small{color:#bab8d6}
+.echoCloud div:last-child{display:grid;justify-items:center;gap:12px;margin-left:auto;white-space:nowrap}
+.echoCloud .webLink{margin:0;color:#b5dbff}
+@media(max-width:760px){.echoCloud{flex-direction:column;text-align:center}.echoCloud div:last-child{margin:auto}}
