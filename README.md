@@ -1,6 +1,6 @@
 # Veyra AI
 
-[Discord](https://discord.gg/d9pKS3YaQ) · [Support](mailto:lowtidecoder@proton.me) · [Terms](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=terms) · [Privacy](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=privacy)
+[Website](https://veyra-ai-studio.viridmap32.chatgpt.site/) · [Downloads](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download) · [Discord](https://discord.gg/d9pKS3YaQ) · [Support](mailto:lowtidecoder@proton.me) · [Terms](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=terms) · [Privacy](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=privacy)
 
 Self-host a customizable AI chat assistant with browser-based inference, saved chats, prompts, profiles and optional Stripe subscriptions. No ChatGPT hosting account or API key is required for local chat.
 
@@ -54,10 +54,6 @@ For a public domain, put a TLS reverse proxy in front of localhost port 3000, se
 - Checkout creates the needed prices and customer portal configuration on demand. The portal enables invoice history, payment updates, immediate prorated plan switches and end-of-period cancellation. Automatic tax is off. Review tax settings and test the complete payment lifecycle in a sandbox before going live. Only the admin can run test checkout. The included tests simulate Stripe without network calls.
 - This deployment starts with empty storage. No hosted accounts, subscriptions, database records or production secrets are bundled. Do not redirect an existing production webhook to this separate instance.
 
-## License
-
-See LICENSE for the project license. Third-party fonts and inference libraries retain their respective licenses in public/ and public/engine/. Downloaded model weights are governed by their own license.
-
 ## Optional owner setup screen
 
 On an HTTPS deployment with an admin account, you can enter a restricted live Stripe key from **Plans → Connect Stripe**. First configure STRIPE_ACCOUNT_ID and STRIPE_WEBHOOK_SECRET. Generate a separate BILLING_VAULT_KEY with `openssl rand -base64 32` and keep it in your server secrets. Leave STRIPE_SECRET_KEY unset for this option. Back up the encryption key separately from SQLite. Never commit credentials.
@@ -72,13 +68,12 @@ Code mode uses the current AI engine. The compact model works best with small ex
 
 [Veyra Echo](https://github.com/lowtidecoder/Veyra-Echo), our Discord chatbot, is available to self-host. Follow the [community](https://discord.gg/d9pKS3YaQ) for updates.
 
-Made with love by [LowTideCoder](https://guns.lol/lowtidecoder).
 
 ## Veyra Local download
 
 [Download the free local edition](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download) for Windows, macOS or Linux. This is a prebuilt, browser-based ZIP requiring Node.js 24. Extract it and double-click Start Veyra.cmd on Windows or run `node start.mjs` in the extracted folder. No Veyra account is needed. Use a private browser profile since other users of that profile can access chats. The model downloads separately on first use. Cloud and subscription features are excluded.
 
-To package a local edition from this repository on Linux or macOS, install the zip utility, run `npm ci`, `npm run build`, then `node scripts/package-local.mjs`. The result is dist/Veyra-Local.zip.
+To package a local edition from this repository on Linux or macOS, install the zip utility, run `npm ci`, `npm run build`, then `npm run package:local`. The result is dist/Veyra-Local.zip.
 
 ## Max projects
 
@@ -88,4 +83,26 @@ On the web, Max members can choose a chat’s menu and set its Project field. Se
 
 [Discord bot setup](https://github.com/lowtidecoder/Veyra-Echo) · [Deploy Echo to Render](https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-Echo)
 
-For the free open-source downloads website select Settings → Pages → Deploy from a branch → main → /docs → Save. The static site links to the hosted Local ZIP. Keep subscriptions, authentication and secrets on the application server. Echo runs as a separate worker using render.yaml.
+For the free open-source downloads website select Settings → Pages → Deploy from a branch → main → /docs → Save. The static site links to the hosted Local ZIP. Keep subscriptions, authentication and secrets on the application server. Echo runs as a separate worker using [its own deployment configuration](https://github.com/lowtidecoder/Veyra-Echo/blob/main/render.yaml).
+
+## Development
+
+Run `npm ci` with Node.js 24, then `npm run check` to build and run all three test suites. Billing tests use simulated Stripe responses. No live keys are required.
+
+| Path | Purpose |
+| --- | --- |
+| `app/client.tsx` | Web application entry point |
+| `app/portable.tsx` | Local edition entry point |
+| `api.ts`, `app/api/` | Server exports and request handlers |
+| `server.mjs`, `runtime.mjs` | HTTP server and SQLite runtime |
+| `drizzle/` | Database migrations |
+| `public/`, `docs/` | Application assets and GitHub Pages site |
+| `scripts/` | Checks and local packaging |
+
+Run individual suites with `npm run test:code`, `npm run test:billing` or `npm run test:entry`. Build first for the entry test. Use Prettier 3 with the repository configuration. Keep generated bundles, local databases and credentials out of commits.
+
+## License
+
+See LICENSE for the project license. Third-party fonts and inference libraries retain their respective licenses in public/ and public/engine/. Downloaded model weights are governed by their own license.
+
+Made with love by [LowTideCoder](https://guns.lol/lowtidecoder).

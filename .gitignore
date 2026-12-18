@@ -7,3 +7,9 @@ dist/
 *.sqlite*
 public/engine/ort-wasm*
 public/engine/transformers.min.js
+
+# Local development
+.DS_Store
+*.log
+coverage/
+*.tsbuildinfo

@@ -1,75 +1,126 @@
-import {createServer} from 'node:http';
-import {randomBytes} from "node:crypto";
-import {readFileSync,writeFileSync,createReadStream,readdirSync} from 'node:fs';
-import {extname} from 'node:path';
-import {createHash,timingSafeEqual} from 'node:crypto';
-import {env,current,defaults,config,chat,billing,library,webhook} from './dist/api.mjs';
+import { createServer } from 'node:http';
+import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync, createReadStream, readdirSync } from 'node:fs';
+import { extname } from 'node:path';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { env, current, defaults, config, chat, billing, library, webhook } from './dist/api.mjs';
 
-const port=Number(env.PORT||3000);
-const origin=new URL(env.PUBLIC_URL||'http://localhost:'+port).origin;
-const accounts=new Map(Object.entries(JSON.parse(env.USERS_JSON||'{}')));
-if(!accounts.size){
-  const file='data/admin-password';
-  try{writeFileSync(file,randomBytes(24).toString('base64url'),{flag:'wx',mode:0o600})}
-  catch(e){if(e.code!=='EEXIST')throw e}
-  accounts.set('admin',readFileSync(file,'utf8').trim());
-  console.log('Use the admin login with the private password in '+file);
+const port = Number(env.PORT || 3000);
+const origin = new URL(env.PUBLIC_URL || 'http://localhost:' + port).origin;
+const accounts = new Map(Object.entries(JSON.parse(env.USERS_JSON || '{}')));
+if (!accounts.size) {
+  const file = 'data/admin-password';
+  try {
+    writeFileSync(file, randomBytes(24).toString('base64url'), { flag: 'wx', mode: 0o600 });
+  } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+  }
+  accounts.set('admin', readFileSync(file, 'utf8').trim());
+  console.log('Use the admin login with the private password in ' + file);
 }
-for(const [name,password] of accounts){
-  if(!/^[a-zA-Z0-9_-]{1,48}$/.test(name)||typeof password!=='string'||password.length<16)
+for (const [name, password] of accounts) {
+  if (!/^[a-zA-Z0-9_-]{1,48}$/.test(name) || typeof password !== 'string' || password.length < 16)
     throw Error('Use simple usernames and passwords of at least 16 characters');
 }
-if(accounts.has('admin'))env.DB.prepare('INSERT OR IGNORE INTO studio(id,owner,brand) VALUES(1,?,?)').bind('admin',JSON.stringify(defaults)).run();
-const digest=value=>createHash('sha256').update(value).digest();
-function user(req){
-  const raw=req.headers.authorization||'';
-  if(!raw.startsWith('Basic '))return;
-  const pair=Buffer.from(raw.slice(6),'base64').toString();
-  const i=pair.indexOf(':');
-  if(i<1)return;
-  const id=pair.slice(0,i);
-  if(accounts.has(id)&&timingSafeEqual(digest(accounts.get(id)),digest(pair.slice(i+1))))return id;
+if (accounts.has('admin'))
+  env.DB.prepare('INSERT OR IGNORE INTO studio(id,owner,brand) VALUES(1,?,?)')
+    .bind('admin', JSON.stringify(defaults))
+    .run();
+const digest = (value) => createHash('sha256').update(value).digest();
+function user(req) {
+  const raw = req.headers.authorization || '';
+  if (!raw.startsWith('Basic ')) return;
+  const pair = Buffer.from(raw.slice(6), 'base64').toString();
+  const i = pair.indexOf(':');
+  if (i < 1) return;
+  const id = pair.slice(0, i);
+  if (accounts.has(id) && timingSafeEqual(digest(accounts.get(id)), digest(pair.slice(i + 1))))
+    return id;
 }
-const routes=new Map(Object.entries({'/api/config':config,'/api/chat':chat,'/api/billing':billing,'/api/library':library,'/api/billing/webhook':webhook}));
-const types={'.webp':'image/webp','.js':'text/javascript','.mjs':'text/javascript','.wasm':'application/wasm','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.svg':'image/svg+xml','.html':'text/html'};
-const files=new Map([['/','public/index.html'],['/client.js','dist/client.js'],['/client.css','dist/client.css']]);
-for(const file of readdirSync('public',{recursive:true}))if(types[extname(file)])files.set('/'+file,'public/'+file);
-createServer(async(req,res)=>{
-  const fail=code=>{res.statusCode=code;res.end()};
-  try{
-    res.setHeader('X-Content-Type-Options','nosniff');
-    res.setHeader('X-Frame-Options','DENY');
-    res.setHeader('Cache-Control','private, no-store');
-    const url=new URL(req.url,origin);
-    if(url.origin!==origin)return fail(400);
-    const route=routes.get(url.pathname);
-    const id=user(req);
-    const login=url.pathname==='/login';
-    if(!id&&(login||(route&&route!==webhook&&!(route===config&&req.method==='GET')))){
-      res.setHeader('WWW-Authenticate','Basic realm="Veyra", charset="UTF-8"');
+const routes = new Map(
+  Object.entries({
+    '/api/config': config,
+    '/api/chat': chat,
+    '/api/billing': billing,
+    '/api/library': library,
+    '/api/billing/webhook': webhook,
+  }),
+);
+const types = {
+  '.webp': 'image/webp',
+  '.js': 'text/javascript',
+  '.mjs': 'text/javascript',
+  '.wasm': 'application/wasm',
+  '.css': 'text/css',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.html': 'text/html',
+};
+const files = new Map([
+  ['/', 'public/index.html'],
+  ['/client.js', 'dist/client.js'],
+  ['/client.css', 'dist/client.css'],
+]);
+for (const file of readdirSync('public', { recursive: true }))
+  if (types[extname(file)]) files.set('/' + file, 'public/' + file);
+createServer(async (req, res) => {
+  const fail = (code) => {
+    res.statusCode = code;
+    res.end();
+  };
+  try {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cache-Control', 'private, no-store');
+    const url = new URL(req.url, origin);
+    if (url.origin !== origin) return fail(400);
+    const route = routes.get(url.pathname);
+    const id = user(req);
+    const login = url.pathname === '/login';
+    if (
+      !id &&
+      (login || (route && route !== webhook && !(route === config && req.method === 'GET')))
+    ) {
+      res.setHeader('WWW-Authenticate', 'Basic realm="Veyra", charset="UTF-8"');
       return fail(401);
     }
-    if(login){
-      res.writeHead(303,{Location:['/?plans=compare','/?plans=stripe'].includes(url.searchParams.get('return_to'))?url.searchParams.get('return_to'):'/'});
+    if (login) {
+      res.writeHead(303, {
+        Location: ['/?plans=compare', '/?plans=stripe'].includes(url.searchParams.get('return_to'))
+          ? url.searchParams.get('return_to')
+          : '/',
+      });
       return res.end();
     }
-    if(!route){
-      const file=files.get(url.pathname);
-      if(!file)return fail(404);
-      res.setHeader('Content-Type',types[extname(file)]);
-      return createReadStream(file).on('error',()=>fail(404)).pipe(res);
+    if (!route) {
+      const file = files.get(url.pathname);
+      if (!file) return fail(404);
+      res.setHeader('Content-Type', types[extname(file)]);
+      return createReadStream(file)
+        .on('error', () => fail(404))
+        .pipe(res);
     }
-    if(!['GET','POST','PUT'].includes(req.method)||!Object.hasOwn(route,req.method))return fail(405);
-    if(req.method!=='GET'&&route!==webhook&&req.headers.origin!==origin)return fail(403);
-    const chunks=[];
-    let bytes=0;
-    for await(const chunk of req){
-      if((bytes+=chunk.length)>1000000)return fail(413);
+    if (!['GET', 'POST', 'PUT'].includes(req.method) || !Object.hasOwn(route, req.method))
+      return fail(405);
+    if (req.method !== 'GET' && route !== webhook && req.headers.origin !== origin)
+      return fail(403);
+    const chunks = [];
+    let bytes = 0;
+    for await (const chunk of req) {
+      if ((bytes += chunk.length) > 1000000) return fail(413);
       chunks.push(chunk);
     }
-    const request=new Request(url,{method:req.method,headers:req.headers,body:bytes?Buffer.concat(chunks):undefined});
-    const answer=await current.run(id,()=>route[req.method](request));
-    res.writeHead(answer.status,Object.fromEntries(answer.headers));
+    const request = new Request(url, {
+      method: req.method,
+      headers: req.headers,
+      body: bytes ? Buffer.concat(chunks) : undefined,
+    });
+    const answer = await current.run(id, () => route[req.method](request));
+    res.writeHead(answer.status, Object.fromEntries(answer.headers));
     res.end(Buffer.from(await answer.arrayBuffer()));
-  }catch{if(!res.headersSent)fail(500);else res.end()}
-}).listen(port,env.HOST||'127.0.0.1',()=>console.log('Veyra at '+origin));
+  } catch {
+    if (!res.headersSent) fail(500);
+    else res.end();
+  }
+}).listen(port, env.HOST || '127.0.0.1', () => console.log('Veyra at ' + origin));
