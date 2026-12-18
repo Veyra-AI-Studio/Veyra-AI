@@ -166,7 +166,7 @@ export function Plans({state,brand,close,result,alert}:{state:State;brand:string
         </section>
       })}</div>
       {error&&<p className="error" role="alert">{error}</p>}
-      <div className="plan-hint">{a.available?<ShieldCheck size={17}/>:<Eye size={17}/>}<span>{a.available?'Paid plans renew monthly in USD. View invoices, switch plans or cancel in Stripe.':'Preview paid features for free while checkout is paused.'} All plans use the same on-device AI.</span></div>
+      <div style={{textAlign:"center",fontSize:14,marginTop:14}}><a style={{textDecoration:"underline"}} target="_blank" rel="noreferrer" href="https://veyra-ai-studio.viridmap32.chatgpt.site/legal.html">Legal &amp; privacy</a> · <a target="_blank" rel="noreferrer" href="/billing.html">Cancellation &amp; refunds</a></div><div className="plan-hint">{a.available?<ShieldCheck size={17}/>:<Eye size={17}/>}<span>{a.available?'Paid plans renew monthly in USD. View invoices, switch plans or cancel in Stripe.':'Preview paid features for free while checkout is paused.'} All plans use the same on-device AI.</span></div>
       {!a.loggedIn&&!a.available&&a.signin&&<div className="plan-owner"><a href={a.signin} target="_top">Sign in</a></div>}
 
     </div>}

@@ -95,6 +95,6 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
     </div>}
     {page!=='download'&&<a className="localLink" href="/?page=download"><Download size={16}/>Download Veyra Local</a>}
     <a className="echoLink" href={discord||'/?page=discord'} target="_blank" rel="noreferrer"><MessagesSquare size={16}/><strong>Veyra Echo</strong> · Discord community <ArrowUpRight size={14}/></a>
-    <div className="entryBase"><a href={repo+'#readme'} target="_blank" rel="noreferrer"><Code2 size={17}/>Open-source app · MIT</a><a className="credit" href="https://guns.lol/lowtidecoder" target="_blank" rel="noreferrer">Made with love by LowTideCoder <span aria-hidden="true">♥</span></a><div><a href="/?page=terms">Terms of Service</a><a href="/?page=privacy">Privacy Policy</a><a href="/billing.html">Billing &amp; refunds</a></div></div>
+    <div className="entryBase"><a href={repo+'#readme'} target="_blank" rel="noreferrer"><Code2 size={17}/>Open-source app · MIT</a><a className="credit" href="https://guns.lol/lowtidecoder" target="_blank" rel="noreferrer">Made with love by LowTideCoder <span aria-hidden="true">♥</span></a><div><a style={{textDecoration:"underline"}} target="_blank" rel="noreferrer" href="/legal.html">Legal &amp; privacy</a><a href="/?page=terms">Terms of Service</a><a href="/?page=privacy">Privacy Policy</a><a href="/billing.html">Billing &amp; refunds</a></div></div>
   </div>
 }
