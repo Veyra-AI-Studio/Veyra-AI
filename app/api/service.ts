@@ -8,8 +8,8 @@ export const brandSchema=z.object({
   greeting:z.string().trim().min(1).max(70),
   color:z.string().regex(/^#[0-9a-fA-F]{6}$/),
   logo:z.string().max(210000).regex(/^(?:data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*)?$/),
-  discord:z.string().trim().max(160).regex(/^(?:https:\/\/(?:discord\.gg\/|discord\.com\/invite\/)[a-zA-Z0-9_-]+)?$/).default(''),
-  support:z.union([z.literal(''),z.string().email().max(254)]).default(''),
+  discord:z.string().trim().max(160).regex(/^(?:https:\/\/(?:discord\.gg\/|discord\.com\/invite\/)[a-zA-Z0-9_-]+)?$/).default(defaults.discord),
+  support:z.union([z.literal(''),z.string().email().max(254)]).default(defaults.support),
   landscape:z.boolean(),
   instructions:z.string().trim().max(800)
 });
