@@ -1,0 +1,17 @@
+Veyra Local | LowTideCoder
+
+Extract the entire folder. Install Node.js 24 from https://nodejs.org/en/download.
+Windows users can double-click Start Veyra.cmd.
+On macOS or Linux, open Terminal in this folder and run node start.mjs.
+The browser opens at http://127.0.0.1:47831/ . Keep the terminal open.
+Press Ctrl+C in the terminal to stop. Use the same browser profile to keep your history.
+
+Free local chat and Veyra Code run in a modern browser. On first use, allow
+about 550 MB to download Qwen2.5 0.5B Instruct from Hugging Face if needed.
+Model caching depends on available browser storage. No model weights, secrets,
+accounts or billing data are in this download. Dictation may use an external service.
+Avoid sensitive content. Browser history data is shared with anyone using the same profile.
+Clear chat history from Settings before sharing your computer.
+
+Hosted subscriptions, Max and cloud sync are separate.
+Source and license notices: https://github.com/lowtidecoder/Veyra-AI

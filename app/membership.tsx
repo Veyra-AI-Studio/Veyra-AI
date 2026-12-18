@@ -42,7 +42,7 @@ export function usePlans(){
 const features={
   free:['Unlimited on-device chat','9 built-in prompts','Saved replies and chat history','Text and code attachments'],
   pro:['Everything in Free','25 personal prompts','1 custom assistant profile','Tools synced across devices','Individual chat exports'],
-  max:['Everything in Pro','100 personal prompts','10 custom assistant profiles','Export all chats at once']
+  max:['Everything in Pro','100 personal prompts','10 custom assistant profiles','Project folders and exports','Branch from any reply','Export all chats at once']
 };
 const labels={free:'For everyday questions.',pro:'For your daily workflow.',max:'For multiple projects and voices.'};
 const icons={free:Layers3,pro:Sparkles,max:Star};
@@ -66,7 +66,7 @@ function Sample({tier,back}:{tier:Paid;back:()=>void}){
     <label>What are you launching?<input maxLength={80} value={topic} onChange={e=>setTopic(e.target.value)}/></label>
     <div className="row" style={{flexWrap:'wrap'}}>{['Direct','Polished','Playful'].slice(0,tier==='max'?3:1).map((v,i)=><button key={v} className={i===voice?'solid':'soft'} aria-pressed={i===voice} onClick={()=>setVoice(i)}>{v}</button>)}</div>
     <p className="info" aria-live="polite" style={{overflowWrap:'anywhere'}}>{lines[voice]}</p>
-    <p className="small">{tier==='max'?'Max lets you switch between ten saved profiles and export chats together.':'Pro lets you save one custom voice and 25 reusable prompts.'} Checkout is paused.</p>
+    <p className="small">{tier==='max'?'Max adds ten profiles, project folders, chat branches and project exports.':'Pro lets you save one custom voice and 25 reusable prompts.'} Checkout is paused.</p>
     <button className="soft" onClick={back}>Back to plans</button></div>
 }
 export function Plans({state,brand,close,result,alert}:{state:State;brand:string;result:string;close:()=>void;alert:(s:string)=>void}){

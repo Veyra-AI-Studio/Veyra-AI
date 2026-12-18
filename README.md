@@ -73,3 +73,13 @@ Code mode uses the current AI engine. The compact model works best with small ex
 Veyra Echo, our Discord chatbot, is coming soon. Follow the [community](https://discord.gg/d9pKS3YaQ) for updates.
 
 Made with love by [LowTideCoder](https://guns.lol/lowtidecoder).
+
+## Veyra Local download
+
+[Download the free local edition](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download) for Windows, macOS or Linux. This is a prebuilt, browser-based ZIP requiring Node.js 24. Extract it and double-click Start Veyra.cmd on Windows or run `node start.mjs` in the extracted folder. No Veyra account is needed. Use a private browser profile since other users of that profile can access chats. The model downloads separately on first use. Cloud and subscription features are excluded.
+
+To package a local edition from this repository on Linux or macOS, install the zip utility, run `npm ci`, `npm run build`, then `node scripts/package-local.mjs`. The result is dist/Veyra-Local.zip.
+
+## Max projects
+
+On the web, Max members can choose a chat’s menu and set its Project field. Select the project above Recent chats to filter and export its conversations together as Markdown. New chats created within that filter inherit the project. Choose Branch under an assistant reply to continue in a separate conversation without changing the original. Projects and branches are stored in the current browser, separate from synced prompts and profiles.

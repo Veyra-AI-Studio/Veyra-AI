@@ -422,3 +422,24 @@ footer .credit{display:inline-block;margin-left:8px;color:#efecff;text-decoratio
 @media(max-height:675px){.coding .devLogo{display:none}.coding .hero{margin-bottom:10px}.coding.welcome textarea.devInput{min-height:46px}.gateway .introCore{padding-block:16px}}
 
 .plan-owner.billingAdmin{border:0;background:#ffffff08;border-radius:14px;padding:10px;margin:10px 0 20px;gap:14px}
+.gateway .localLink{align-self:center;color:white;margin:0 auto 14px;font-weight:550;text-shadow:0 2px 6px #090817}
+.gateway.opening .localLink,.gateway.checking .localLink{visibility:hidden}
+.localPage{width:min(1020px,92%);display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;margin:auto;padding:40px 0 60px}
+.localIntro{text-align:center}
+.localIntro .orbit{margin:0 auto 25px}
+.localIntro h1{font-size:clamp(3rem,5vw,5rem);font-weight:700}
+.localIntro em{font-style:normal;color:#a9ddff}
+.localIntro p{margin:16px 0 25px;color:#eae8ff;line-height:1.7;text-shadow:0 1px 5px #000}
+.localIntro small{display:block;margin-top:14px;text-shadow:0 1px 6px #000}
+.localSteps{padding:clamp(22px,3vw,40px);background:#131422eb;border:1px solid #c7b9ff38;border-radius:26px;box-shadow:0 22px 80px #08071f55}
+.localSteps h2{font:650 1.6rem Manrope;letter-spacing:-.04em}
+.localSteps ol{padding-left:22px;margin:20px 0}
+.localSteps li{padding-left:6px;margin:15px 0}
+.localSteps li::marker,.localSteps a,.localSteps code{color:#bfb2ff}
+.localSteps p{font-size:.91rem;line-height:1.6;color:#c6c6db;margin:5px 0 12px}
+.localSteps .webLink{margin-top:7px;font-weight:600}
+.folders{display:flex;align-items:center;gap:6px;padding:4px 10px;color:#a4e5fc}
+.folders select{min-width:0;flex:1;background:#1b1e30;color:white;border:1px solid #ffffff20;padding:7px;border-radius:9px;font:inherit;font-size:.83rem}
+.folderHelp{font-size:.78rem;line-height:1.5;color:#b4b5ce;margin:8px 12px}
+.branchBtn{color:#b4dfff;font-size:.82rem;gap:5px}
+@media(max-width:760px){.localPage{grid-template-columns:1fr;gap:32px;max-width:500px;padding:24px 0}.localIntro .orbit{width:125px}.localIntro small{font-size:.76rem}.localIntro p{font-size:.91rem}}

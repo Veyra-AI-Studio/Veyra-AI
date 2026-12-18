@@ -1,6 +1,6 @@
 "use client";
 import {useState,useEffect,useRef, type CSSProperties} from "react";
-import {CodeXml,Sparkles,Layers3,PanelLeft,Plus,Search,Bookmark,LayoutGrid,Settings2,Settings,Menu,ChevronDown,Check,Palette,X,Trash2,FileText,Send,Mic,MicOff,Monitor,Cloud,MessageCircleDashed,Pin,PinOff,LoaderCircle,Square,RotateCcw,MessageSquare,Download,Ellipsis,UserRound,SlidersHorizontal,Paperclip,TriangleAlert,AlignLeft,List,Feather,Scale} from 'lucide-react';
+import {FolderOpen,GitBranch,CodeXml,Sparkles,Layers3,PanelLeft,Plus,Search,Bookmark,LayoutGrid,Settings2,Settings,Menu,ChevronDown,Check,Palette,X,Trash2,FileText,Send,Mic,MicOff,Monitor,Cloud,MessageCircleDashed,Pin,PinOff,LoaderCircle,Square,RotateCcw,MessageSquare,Download,Ellipsis,UserRound,SlidersHorizontal,Paperclip,TriangleAlert,AlignLeft,List,Feather,Scale} from 'lucide-react';
 import {tasks,languages,type Focus,looksSensitive,type Brand,styles,type Style,type Chat,type Turn} from './shared';
 import {type Engine,answer,hasNative,hasLocal} from './engine';
 import {BrandForm,Clipboard,Message,Modal,prompts,starters,Switch} from "./parts";
@@ -28,13 +28,13 @@ const starStyles=Array.from({length:102},(_,i)=>({
   width:i%8===0?"1.8px":"1.1px",opacity:(0.18+((i*41)%53)/100)
 }));
 
-export default function Assistant({initialBrand}:{initialBrand:Brand}){
+export default function Assistant({initialBrand,portable=false}:{initialBrand:Brand;portable?:boolean}){
   const plans=usePlans();
   const [planResult,setResult]=useState("");
   useEffect(()=>{
     const url=new URL(location.href);
     const result=url.searchParams.get("plans");
-    if(result){
+    if(result&&!portable){
       setResult(result);show("plans");url.searchParams.delete("plans");history.replaceState(null,"",url);
     }
   },[]);
@@ -42,6 +42,12 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
   const brand=config?.brand||initialBrand;
   const [prefs,setPrefs]=useState<Prefs>(initPrefs);
   const [chats,setChats]=useState<Chat[]>([]);
+  const [folder,filterFolder]=useState("");
+  const [project,assignProject]=useState("");
+  const isMax=plans.tier==="max";
+  const projects=Array.from(new Set(chats.map(c=>c.project).filter((v):v is string=>!!v))).sort();
+  const selectedFolder=isMax&&projects.includes(folder)?folder:"";
+  const visibleChats=selectedFolder?chats.filter(c=>c.project===selectedFolder):chats;
   const [current,select]=useState<string|null>(null);
   const [temporary,temp]=useState(false),[privateChat,saveTemp]=useState<Chat|null>(null);
   const active=temporary?privateChat:chats.find(c=>c.id===current);
@@ -142,7 +148,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     setPrefs({...prefs,pinned})
   }
   function manage(chat:Chat){
-    edit(chat);rename(chat.title);present("manage");
+    assignProject(chat.project||"");edit(chat);rename(chat.title);present("manage");
   }
   function bookmark(chat:Chat,i:number){
     const copy={...chat,turns:chat.turns.map((v,n)=>n===i?{...v,saved:!v.saved}:v)};
@@ -179,7 +185,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     const user:Turn={role:"user",focus,content:draft.trim()||(focus?focus.task+" the attached code.":"Summarize the attached file."),...(file?{attachment:file.name,fileText:file.text}:{})};
     const convo=retry?(turns.at(-1)?.role==='assistant'?turns.slice(0,-1):turns):[...turns,user];
     if(!convo.length)return;
-    const chat:Chat={focus,id:active?.id||id(),updated:Date.now(),title:active?.title||(draft.trim()||file?.name||"New chat").replace(/\s+/g," ").slice(0,67),turns:convo};
+    const chat:Chat={project:active?active.project:selectedFolder||undefined,focus,id:active?.id||id(),updated:Date.now(),title:active?.title||(draft.trim()||file?.name||"New chat").replace(/\s+/g," ").slice(0,67),turns:convo};
     if(confirmed)present(null);
     const controller=new AbortController();task.current=controller;
     stick.current=true;fail("");busy(engine==="local"?"Loading local AI…":"Thinking…");stream("");
@@ -234,8 +240,15 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
         </div>})}
       </section>}
       <section><h4>Recent chats</h4>
+        {isMax&&<div className="folders">
+          <FolderOpen size={16}/><select value={selectedFolder} aria-label="Filter by project" onChange={e=>filterFolder(e.target.value)}>
+            <option value="">All projects</option>{projects.map(v=><option key={v}>{v}</option>)}
+          </select>
+          {selectedFolder&&<button className="icon" title="Export project" aria-label="Export project" onClick={()=>downloadChat(visibleChats,selectedFolder,true)}><Download size={15}/></button>}
+        </div>}
+        {isMax&&!projects.length&&chats.length>0&&<p className="folderHelp">Open a chat’s ••• menu to add it to a project.</p>}
         {!chats.length&&<div className="empty-history">Your conversations will appear here.</div>}
-        {chats.map(c=><div className={"side-line "+(current===c.id?"selected":"")} key={c.id}>
+        {visibleChats.map(c=><div className={"side-line "+(current===c.id?"selected":"")} key={c.id}>
           <button className="side-item" onClick={()=>reset(c.id)}><span>{c.title}</span></button>
           <button className="mini" onClick={()=>manage(c)} aria-label={"Manage "+c.title}><Ellipsis size={17}/></button>
         </div>)}
@@ -243,7 +256,7 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     </div>
     <div className="side-foot">
       {plans.tier!=='free'&&<button className="studio" onClick={()=>present("tools")}><Layers3/>My tools</button>}
-      <button className="studio plan-link" onClick={()=>present("plans")}><Sparkles/>Plans<span>{plans.preview?'Preview · ':''}{names[plans.tier]}</span></button>
+      {portable?<a className="studio" style={{color:"#b9adff",textDecoration:"none"}} target="_blank" rel="noreferrer" href="https://veyra-ai-studio.viridmap32.chatgpt.site/?plans=compare">Veyra web plans ↗</a>:<button className="studio plan-link" onClick={()=>present("plans")}><Sparkles/>Plans<span>{plans.preview?'Preview · ':''}{names[plans.tier]}</span></button>}
       {config?.admin&&!plans.account.available&&<button className="studio" onClick={()=>{present("plans");setResult("stripe")}}><Settings2/>Connect Stripe</button>}
       {config?.admin&&<button className="studio" onClick={()=>present("studio")}><Palette size={19}/>Brand studio</button>}
       <button className="account" onClick={()=>present("settings")} aria-label="Settings">
@@ -326,6 +339,10 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
               {t.focus&&<small className="devLabel">{t.focus.task} · {t.focus.language}</small>}<Message text={t.content}/>
               <div className="actions"><Clipboard text={t.content}/>
                 {!temporary&&<button className="icon" title={t.saved?"Unsave":"Save reply"} aria-label={t.saved?"Unsave":"Save reply"} onClick={()=>bookmark(active,i)}><Bookmark size={16} fill={t.saved?"currentColor":"none"}/></button>}
+                {isMax&&!temporary&&!pending&&<button className="branchBtn" title="Start a separate chat from this reply" onClick={()=>{
+                  const branch:Chat={...active,id:id(),title:("Branch · "+active.title).slice(0,90),updated:Date.now(),turns:turns.slice(0,i+1).map(v=>({...v,saved:false})),focus:turns[i-1]?.focus};
+                  filterFolder(branch.project||"");setFocus(branch.focus);saveChat(branch);fail("");stick.current=true;notify("New branch created");input.current?.focus();
+                }}><GitBranch size={15}/>Branch</button>}
                 {i===turns.length-1&&!pending&&<button className="icon" aria-label="Regenerate" title="Regenerate" onClick={()=>send(true)}><RotateCcw size={16}/></button>}
               </div>
             </article>)}
@@ -386,8 +403,9 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
     </Modal>}
     {modal==="settings"&&<Modal title="Settings" close={close}>
       <div className="form">
-        <button className="soft" onClick={()=>present("plans")}><Sparkles size={16}/>{names[plans.tier]} · View plans</button>
-        <div className="row" style={{flexWrap:'wrap'}}><a href="/?page=home" target="_blank" rel="noreferrer">Home</a><a href={brand.discord||'/?page=discord'} target="_blank" rel="noreferrer">Discord</a><a href="https://github.com/lowtidecoder/Veyra-AI" target="_blank" rel="noreferrer">GitHub</a><a href="/?page=terms" target="_blank" rel="noreferrer">Terms</a><a href="/?page=privacy" target="_blank" rel="noreferrer">Privacy</a></div>
+      {portable?<a className="studio" style={{color:"#b9adff",textDecoration:"none"}} target="_blank" rel="noreferrer" href="https://veyra-ai-studio.viridmap32.chatgpt.site/?plans=compare">Veyra web plans ↗</a>:<button className="soft" onClick={()=>present("plans")}><Sparkles size={16}/>{names[plans.tier]} · View plans</button>}
+        <div className="row" style={{flexWrap:'wrap'}}><a href={portable?"https://veyra-ai-studio.viridmap32.chatgpt.site/?page=home":"/?page=home"} target="_blank" rel="noreferrer">Home</a><a href={brand.discord||'/?page=discord'} target="_blank" rel="noreferrer">Discord</a><a href="https://github.com/lowtidecoder/Veyra-AI" target="_blank" rel="noreferrer">GitHub</a><a href={portable?"https://veyra-ai-studio.viridmap32.chatgpt.site/?page=terms":"/?page=terms"} target="_blank" rel="noreferrer">Terms</a><a href={portable?"https://veyra-ai-studio.viridmap32.chatgpt.site/?page=privacy":"/?page=privacy"} target="_blank" rel="noreferrer">Privacy</a></div>
+        <a className="soft" target="_blank" rel="noreferrer" href={portable?"https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download":"/?page=download"}><Download size={16}/>Download Veyra Local</a>
         <label>Display name<input placeholder="My workspace" value={name} maxLength={36} onChange={e=>identify(e.target.value)} onBlur={()=>setPrefs(p=>({...p,name:name.trim()}))}/></label>
         <div className="info"><strong className="row">{engine==="cloud"?<Cloud size={17}/>:<Monitor size={17}/>} {engineLabel}</strong>
           <p>{engineInfo}</p>
@@ -412,8 +430,9 @@ export default function Assistant({initialBrand}:{initialBrand:Brand}){
       </div>
     </Modal>}
     {modal==="manage"&&target&&<Modal title="Manage chat" close={close}>
-      <form className="form" onSubmit={e=>{e.preventDefault();if(renamed.trim()){setChats(list=>list.map(c=>c.id===target.id?{...c,title:renamed.trim()}:c));close()}}}>
+      <form className="form" onSubmit={e=>{e.preventDefault();if(renamed.trim()){setChats(list=>list.map(c=>c.id===target.id?{...c,title:renamed.trim(),project:isMax?project.trim()||undefined:c.project}:c));if(isMax&&selectedFolder)filterFolder(project.trim());close()}}}>
         {plans.tier!=='free'&&<button type="button" className="soft" onClick={()=>downloadChat([target],brand.name,false)}><Download size={16}/>Export chat</button>}
+        {isMax&&<label>Project<input list="projectNames" placeholder="Choose or create a project" maxLength={48} value={project} onChange={e=>assignProject(e.target.value)}/><datalist id="projectNames">{projects.map(v=><option key={v} value={v}/>)}</datalist><small>Leave blank to remove this chat from a project. Projects stay in this browser.</small></label>}
         <label>Chat title<input autoFocus value={renamed} maxLength={90} onChange={e=>rename(e.target.value)}/></label>
         <div className="row space"><button type="button" className="plain danger" onClick={()=>present("delete")}><Trash2 size={16}/>Delete chat</button><button className="solid" disabled={!renamed.trim()}>Save title</button></div>
       </form>

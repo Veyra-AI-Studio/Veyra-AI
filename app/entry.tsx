@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState,type CSSProperties} from 'react';
-import {ArrowRight,ArrowUpRight,Code2,MessagesSquare,GitFork,ArrowLeft} from 'lucide-react';
+import {Download,ArrowRight,ArrowUpRight,Code2,MessagesSquare,GitFork,ArrowLeft} from 'lucide-react';
 import Assistant from './assistant';
 import type {Brand} from './shared';
 const repo='https://github.com/lowtidecoder/Veyra-AI';
@@ -44,7 +44,22 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
         <a href={repo} target="_blank" rel="noreferrer"><GitFork size={17}/>GitHub<ArrowUpRight size={14}/></a>
       </div>
     </div>
-    {legal?<article className="policy">
+    {page==='download'?<section className="localPage">
+      <div className="localIntro"><div className="orbit"><i/><i/><span className="orbFace" aria-hidden="true"/></div>
+        <h1>Veyra <em>Local</em></h1>
+        <p>Chat, write and code on your computer.<br/>No Veyra login, API key or subscription required.</p>
+        <a className="enterBtn" href="https://veyra-ai-studio.viridmap32.chatgpt.site/Veyra-Local.zip" download="Veyra-Local.zip"><Download size={19}/>Download ZIP</a>
+        <small>Windows · macOS · Linux &nbsp; / &nbsp; Requires Node.js 24</small>
+      </div>
+      <div className="localSteps"><h2>Get started</h2>
+        <ol><li><strong>Install <a href="https://nodejs.org/en/download" target="_blank" rel="noreferrer">Node.js 24 ↗</a></strong><p>Already installed? Skip this step.</p></li>
+        <li><strong>Extract the ZIP</strong><p>Keep the files together in the Veyra-Local folder.</p></li>
+        <li><strong>Start Veyra</strong><p>On Windows, double-click Start Veyra.cmd. On macOS or Linux, open the folder in Terminal and run <code>node start.mjs</code>.</p></li></ol>
+        <p>The app opens in your browser. Allow about 550 MB for the initial model download. Internet is needed for setup and if the model cache is cleared.</p>
+        <p>Local chat history stays in this browser. Cloud replies, paid features and account sync are available separately on the web.</p>
+        <a className="webLink" href="/">Use Veyra on the web <ArrowRight size={16}/></a>
+      </div>
+    </section>:legal?<article className="policy">
       <a href="/?page=home"><ArrowLeft size={16}/> Home</a>
       <h1>{page==='terms'?'Terms of Service':'Privacy Policy'}</h1><small>{name} · Effective December 18, 2026</small>
       {page==='terms'?<>
@@ -71,6 +86,7 @@ export default function Entry({initialBrand,hosted=false}:{initialBrand:Brand;ho
       {!signedIn&&<small>By signing in, you agree to the <a href="/?page=terms">Terms</a> and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.</small>}
       </>}
     </div>}
+    {page!=='download'&&<a className="localLink" href="/?page=download"><Download size={16}/>Download Veyra Local</a>}
     <a className="echoLink" href={discord||'/?page=discord'} target="_blank" rel="noreferrer"><MessagesSquare size={16}/><strong>Veyra Echo</strong> · Discord chatbot coming soon <ArrowUpRight size={14}/></a>
     <div className="entryBase"><a href={repo+'#readme'} target="_blank" rel="noreferrer"><Code2 size={17}/>Open-source app · MIT</a><a className="credit" href="https://guns.lol/lowtidecoder" target="_blank" rel="noreferrer">Made with love by LowTideCoder <span aria-hidden="true">♥</span></a><div><a href="/?page=terms">Terms of Service</a><a href="/?page=privacy">Privacy Policy</a></div></div>
   </div>
