@@ -1,0 +1,45 @@
+name: Provider health
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/provider-health.yml', 'app/health.ts']
+permissions:
+  contents: write
+concurrency: veyra-health
+jobs:
+  snapshot:
+    if: github.repository == 'lowtidecoder/Veyra-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check public endpoints without keys
+        run: |
+          node --input-type=module <<'JS'
+          import { endpoints, probe } from './app/health.ts'
+          import { writeFileSync } from 'node:fs'
+          const services = (await Promise.all(endpoints.map(probe))).map(({name,state,ms})=>({name,state,ms}))
+          console.table(services)
+          writeFileSync('report.json',JSON.stringify({checked:Date.now(),services}))
+          JS
+      - name: Publish on dedicated branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          repo="repos/$GITHUB_REPOSITORY"
+          if ! gh api "$repo/git/ref/heads/veyra-health" --silent; then
+            gh api "$repo/git/refs" -f ref=refs/heads/veyra-health -f sha="$GITHUB_SHA" --silent
+          fi
+          sha=$(gh api "$repo/contents/report.json?ref=veyra-health" --jq .sha 2>/dev/null || true)
+          args=()
+          if [[ "$sha" =~ ^[a-f0-9]{40}$ ]]; then args=(-f sha="$sha"); fi
+          gh api -X PUT "$repo/contents/report.json" -f branch=veyra-health -f message="Refresh provider health" -f content="$(base64 -w0 report.json)" "${args[@]}" --silent

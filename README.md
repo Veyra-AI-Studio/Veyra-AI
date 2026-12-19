@@ -131,3 +131,7 @@ Run individual suites with `npm run test:code`, `npm run test:billing` or `npm r
 See LICENSE for the project license. Third-party fonts and inference libraries retain their respective licenses in public/ and public/engine/. Downloaded model weights are governed by their own license.
 
 Made with love by [LowTideCoder](https://guns.lol/lowtidecoder).
+
+### Provider monitoring
+
+The official repository checks public endpoints via GitHub Actions twice hourly and writes report.json on the veyra-health branch. The status page uses these timestamped results only when both direct checks fail. Reports expire after 90 minutes. Browser retries contact GitHub and providers directly without API keys. Forks do not run this workflow by default.
