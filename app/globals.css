@@ -767,3 +767,30 @@ dialog:has(.td) .markets{grid-template-columns:minmax(0,1fr)}
 .tdpair input::-webkit-inner-spin-button{display:none}
 .tdlog p{padding:12px;background:#151e32;margin:8px 0}
 @media(max-width:800px){.tdlayout{grid-template-columns:minmax(0,1fr)}dialog:has(.td) .panel{padding:12px}.td,.tdchart{padding:9px}.tdchart text{font-size:17px}.td button{padding:7px}.equity>.fxbar{flex-wrap:wrap}.tdmeta span{display:block}.tdline{font-size:11px}}
+
+/* Terminal workbench */
+dialog:has(.lab){width:1260px;background:radial-gradient(ellipse at 0 0,#142f3b,transparent 40%),#090f19;border:1px solid #253749}
+.feedbar,.labbody,.labnav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.feedbar>.fxbar input{max-width:110px}
+.equity .feedbar details{padding:9px;background:#112230}
+.feedbar details[open]{width:100%}
+.feedbar details[open] .fxbar{flex-wrap:wrap}
+.feedbar details[open] input{max-width:270px}
+.feedbar p{font-size:12px;color:#9cb4c4;margin:0}
+.feedbar select,.lab select,.lab textarea{padding:8px;background:#0c1624;color:white;border:1px solid #354757;border-radius:7px}
+.lab{border-radius:12px;overflow:hidden;background:#0b1421;border:1px solid #29384a}
+.labnav{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:1px;background:#203042}
+.labnav button{flex-direction:column;gap:6px;padding:11px 2px;border-radius:0;border:none;background:#101c29;color:#aec5d3;font-size:12px}
+.labnav button[aria-pressed=true]{background:linear-gradient(#143443,#143040);color:#70ebdf;box-shadow:inset 0 -2px #55e6d0}
+.labbody{padding:10px 14px;gap:12px;animation:vpEnter .25s ease}
+.labbody button{background:transparent;font-size:12px}
+.labbody button[aria-pressed=true]{background:#1d3042}
+.labbody button:disabled{opacity:.45}
+.labbody label{display:flex;gap:8px;align-items:center;padding:0}
+.labbody label input{width:88px}
+.labbody>input,.labbody textarea{flex:1;min-width:160px}
+.labbody a{color:#82ecdf}
+.plot{width:100%;max-height:130px;font-size:11px}
+.td:has(.lab){background:linear-gradient(140deg,#101f2c,#0c1322);border-color:#273c4a}
+@media(max-width:860px){.labnav{grid-template-columns:repeat(5,1fr)}.labnav button{font-size:10px}.labbody{gap:5px;padding:8px}.labbody button{font-size:11px}.feedbar .fxbar{flex-wrap:wrap}.feedbar details[open] input{max-width:100%}}
+@media(prefers-reduced-motion:reduce){.labbody{animation:none}}

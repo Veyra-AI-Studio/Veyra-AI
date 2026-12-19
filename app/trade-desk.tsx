@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ChartCandlestick, Bookmark, Sparkles, Activity } from "lucide-react";
+import { Lab, colors } from "./lab";
+import { study } from "./studies";
 export type Bar = {
+  volume?: number;
   date: string;
   close: number;
   open?: number;
@@ -26,7 +29,7 @@ function sample() {
       low: Math.min(open, close) - rand() * 175,
       date: new Date(Date.UTC(2025, 11, 26, 0, i * 30))
         .toISOString()
-        .slice(0, 16)
+        .slice(0, 19)
         .replace("T", " "),
     };
   });
@@ -71,9 +74,18 @@ export function TradeDesk({
         ["SL", stop, "#ff7287"],
       ]
     : [];
+  const [active, toggle] = useState([0, 1]);
+  const plots = study(rows).lines.map((v) => v.slice(-count));
+  const visible = plots.map((_, i) => active.includes(i === 5 ? 4 : i));
   const all = bars
     .flatMap((b) => [b.high ?? b.close, b.low ?? b.close])
-    .concat(levels.map((l) => l[1]));
+    .concat(
+      levels.map((l) => l[1]),
+      plots
+        .filter((_, i) => visible[i])
+        .flat()
+        .filter(Number.isFinite),
+    );
   const lo = Math.min(...all),
     hi = Math.max(...all),
     span = hi - lo || p * 0.01;
@@ -126,6 +138,15 @@ export function TradeDesk({
               </small>
             </strong>
           </div>
+          <Lab
+            rows={rows}
+            source={source}
+            ticker={ticker}
+            active={active}
+            toggle={toggle}
+            ask={ask}
+            unitRisk={ok ? risk / units : 0}
+          />
           <div className="tdlayout">
             <div className="tdchart">
               <div className="tdline">
@@ -214,6 +235,22 @@ export function TradeDesk({
                     fill="none"
                     strokeWidth="2"
                   />
+                )}
+                {plots.map(
+                  (line, k) =>
+                    visible[k] && (
+                      <polyline
+                        key={k}
+                        stroke={colors[k]}
+                        fill="none"
+                        strokeWidth="1.6"
+                        points={line
+                          .map((p, i) =>
+                            Number.isFinite(p) ? x(i) + "," + y(p) : "",
+                          )
+                          .join(" ")}
+                      />
+                    ),
                 )}
                 {levels.map(([k, v, color]) => (
                   <g key={k}>

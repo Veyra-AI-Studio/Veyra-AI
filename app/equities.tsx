@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TradeDesk, type Bar } from "./trade-desk";
 export function normalize(input: Bar[]) {
   const rows = new Map<string, Bar>();
@@ -11,18 +11,22 @@ export function normalize(input: Bar[]) {
         high! < Math.max(open!, close))
     )
       throw Error("Check the open, high and low for each date.");
+    const iso = date.includes(" ") ? date.replace(" ", "T") + "Z" : date;
+    if (bar.volume != null && (!Number.isFinite(bar.volume) || bar.volume < 0))
+      throw Error("Invalid volume.");
     if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-      !Number.isFinite(Date.parse(date)) ||
-      new Date(date).toISOString().slice(0, 10) !== date ||
-      date > new Date().toISOString().slice(0, 10) ||
+      !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/.test(date) ||
+      !Number.isFinite(Date.parse(iso)) ||
+      new Date(iso).toISOString().slice(0, date.length).replace("T", " ") !==
+        date ||
+      Date.parse(iso) > Date.now() ||
       !(close > 0 && Number.isFinite(close)) ||
       rows.has(date)
     )
-      throw Error("Expected unique daily dates and positive closing prices.");
+      throw Error("Expected unique timestamps and positive closing prices.");
     rows.set(date, bar);
   }
-  if (rows.size < 2) throw Error("At least two daily closes are required.");
+  if (rows.size < 2) throw Error("At least two closes are required.");
   return [...rows].sort(([a], [b]) => a.localeCompare(b)).map(([, bar]) => bar);
 }
 export function metrics(bars: Bar[]) {
@@ -56,11 +60,21 @@ export function Equities({
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [data, set] = useState<{ ticker: string; rows: Bar[]; source: string }>();
+  const [interval, I] = useState("1min"),
+    [auto, A] = useState(false),
+    [checked, stamp] = useState("");
+  useEffect(() => {
+    if (!auto || busy) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [auto, busy, key, symbol, interval, max]);
   const ticker = symbol.toUpperCase().trim();
   async function load(file?: File) {
     warn("");
     wait(true);
-    set(undefined);
+    if (file) A(false);
     try {
       if (!/^[A-Z0-9./-]{1,15}$/.test(ticker))
         throw Error("Enter a ticker such as AAPL.");
@@ -85,7 +99,7 @@ export function Equities({
             if (fields.length !== cols.length)
               throw Error("Use a simple comma-separated export.");
             const value = (name: string) =>
-              cols.includes(name)
+              cols.includes(name) && fields[cols.indexOf(name)].trim() !== ""
                 ? Number(fields[cols.indexOf(name)])
                 : undefined;
             return {
@@ -94,11 +108,14 @@ export function Equities({
               open: value("open"),
               high: value("high"),
               low: value("low"),
+              volume: value("volume"),
             };
           });
       } else {
         const r = await fetch(
-          "https://api.twelvedata.com/time_series?interval=1day&outputsize=" +
+          "https://api.twelvedata.com/time_series?timezone=UTC&interval=" +
+            interval +
+            "&outputsize=" +
             (max ? 250 : 60) +
             "&symbol=" +
             encodeURIComponent(ticker),
@@ -123,14 +140,19 @@ export function Equities({
           open: Number(x.open),
           high: Number(x.high),
           low: Number(x.low),
+          volume: x.volume == null ? undefined : Number(x.volume),
         }));
       }
       set({
         ticker,
-        source: file ? "CSV · user-labeled" : "Twelve Data",
+        source: file
+          ? "CSV · user-labeled"
+          : "Twelve Data · " + interval + (interval === "1day" ? "" : " UTC"),
         rows: normalize(input).slice(max ? -250 : -60),
       });
+      stamp(new Date().toLocaleTimeString());
     } catch (e) {
+      A(false);
       warn(
         e instanceof Error && e.name === "Error"
           ? e.message
@@ -151,7 +173,7 @@ export function Equities({
         data.ticker +
         " · " +
         data.source +
-        " daily close, " +
+        " close, " +
         rows[0].date +
         " through " +
         end.date +
@@ -183,72 +205,104 @@ export function Equities({
   }
   return (
     <div className="equity">
+      <div className="feedbar">
+        {" "}
+        <div className="fxbar">
+          <input
+            disabled={busy}
+            aria-label="Stock ticker"
+            value={symbol}
+            onChange={(e) => {
+              A(false);
+              type(e.target.value);
+              set(undefined);
+            }}
+          />
+          <label className="soft">
+            Import CSV
+            <input
+              hidden
+              disabled={busy}
+              type="file"
+              accept=".csv"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) load(f);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+        <details>
+          <summary>Connect Twelve Data</summary>
+          <p>
+            Read-only · Enter a personal{" "}
+            <a href="https://twelvedata.com/" target="_blank" rel="noreferrer">
+              Twelve Data key
+            </a>
+            . Sent directly to Twelve Data and cleared when this panel closes.
+            Your provider’s data license and fees apply.
+          </p>
+          <div className="fxbar">
+            <input
+              type="password"
+              autoComplete="off"
+              placeholder="API key"
+              value={key}
+              disabled={busy}
+              onChange={(e) => {
+                A(false);
+                password(e.target.value);
+              }}
+            />
+            <select
+              aria-label="Bar interval"
+              value={interval}
+              disabled={busy}
+              onChange={(e) => {
+                A(false);
+                I(e.target.value);
+              }}
+            >
+              {["1min", "5min", "15min", "30min", "1h", "1day"].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+            <button disabled={!key.trim() || busy} onClick={() => load()}>
+              Load prices
+            </button>
+          </div>
+          <button
+            aria-pressed={auto}
+            disabled={busy || !key.trim()}
+            onClick={() => {
+              if (!auto) load();
+              A(!auto);
+            }}
+          >
+            {auto ? "Stop refresh" : "Refresh every minute"}
+          </button>
+          <p>
+            Updates while visible. Each request uses your quota. Data may be
+            delayed. Last bar time appears on the chart.
+          </p>
+        </details>
+        <p role="status">
+          {busy
+            ? "Reading prices…"
+            : error ||
+              (data
+                ? "Loaded " + checked + " · " + data.source
+                : "CSV · Date (YYYY-MM-DD), Close. Optional Open, High, Low and Volume.")}
+        </p>
+      </div>{" "}
       <TradeDesk
-        key={data?.ticker || "demo"}
+        key={data ? data.ticker + data.source : "demo"}
         ask={ask}
         rows={data?.rows}
         ticker={data?.ticker}
-        source={data ? data.source + " · Daily" : undefined}
+        source={data ? data.source : undefined}
       />
-      <b>Load your market</b>
-      <p>
-        Set the ticker before importing daily prices. Only summary figures go
-        into a draft. Review it before sending to your AI.
-      </p>
-      <div className="fxbar">
-        <input
-          disabled={busy}
-          aria-label="Stock ticker"
-          value={symbol}
-          onChange={(e) => {
-            type(e.target.value);
-            set(undefined);
-          }}
-        />
-        <label className="soft">
-          Import CSV
-          <input
-            hidden
-            disabled={busy}
-            type="file"
-            accept=".csv"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) load(f);
-              e.target.value = "";
-            }}
-          />
-        </label>
-      </div>
-      <details>
-        <summary>Connect Twelve Data</summary>
-        <p>
-          Read-only · Enter a personal{" "}
-          <a href="https://twelvedata.com/" target="_blank" rel="noreferrer">
-            Twelve Data key
-          </a>
-          . Sent directly to Twelve Data and cleared when this panel closes.
-          Your provider’s data license and fees apply.
-        </p>
-        <div className="fxbar">
-          <input
-            type="password"
-            autoComplete="off"
-            placeholder="API key"
-            value={key}
-            onChange={(e) => password(e.target.value)}
-          />
-          <button disabled={!key.trim() || busy} onClick={() => load()}>
-            Load prices
-          </button>
-        </div>
-      </details>
-      <p role="status">
-        {busy
-          ? "Reading prices…"
-          : error ||
-            "CSV · Date (YYYY-MM-DD), Close. Add Open, High and Low for candles."}
-      </p>
       {data && m && end && (
         <>
           <div className="fxchart">

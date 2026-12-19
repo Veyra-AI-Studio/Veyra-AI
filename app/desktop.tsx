@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Download, HardDrive } from "lucide-react";
 const catalog = [
   ["qwen3:1.7b", "Qwen 3 Mini", "1.4 GB", "Short prompts · smaller systems"],
+  ["qwen3.5:9b", "Qwen 3.5 · 9B", "6.6–7.6 GB", "Desktop reasoning and code"],
   ["qwen3:8b", "Qwen 3", "5.2 GB", "Everyday coding and writing"],
   ["deepseek-r1:32b", "DeepSeek R1", "20 GB", "Multi-step reasoning"],
   ["qwen3:32b", "Qwen 3 Studio", "20 GB", "Longer programming tasks"],

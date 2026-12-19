@@ -36,3 +36,42 @@ try {
   globalThis.fetch = original;
 }
 console.log('Stock research and provider health tests passed');
+
+const { ema, study, backtest } = await load('app/studies.ts');
+assert.equal(ema([1, 2, 3, 4], 3)[3], 3);
+assert.equal(study(Array.from({ length: 16 }, (_, i) => ({ close: i + 1 }))).rsi.at(-1), 100);
+const path = [1, 2, 3, 5, 6].map((close, i) => ({ open: i === 3 ? 4 : close, close }));
+assert.equal(backtest(path, 2, 3, 0).curve.at(-1), 1.5);
+assert.ok(backtest(path, 2, 3, 5).curve.at(-1) < 1.5);
+const { order } = await import('../public/veyra-order.mjs');
+const env = {
+  ALPACA_PAPER_KEY: 'test',
+  ALPACA_PAPER_SECRET: 'test',
+  ALPACA_LIVE_KEY: 'test',
+  ALPACA_LIVE_SECRET: 'test',
+};
+const calls = [];
+async function mock(url, opts) {
+  if (opts.method === 'POST') {
+    calls.push(url);
+    return Response.json({ id: 'mock', status: 'new' });
+  }
+  return Response.json(
+    url.endsWith('/positions')
+      ? []
+      : url.endsWith('/account')
+        ? { account_number: 'TEST', status: 'ACTIVE', cash: 500 }
+        : { status: 'active', class: 'us_equity', tradable: true, symbol: 'TEST' },
+  );
+}
+const args = ['TEST', 'buy', '1', '10'];
+await order([...args, '--live'], async () => 'PAPER BUY 1 TEST LIMIT 10', mock, env);
+assert.equal(calls.length, 0);
+await assert.rejects(order(['TEST', 'sell', '1', '10'], async () => '', mock, env));
+await order(args, async () => 'PAPER BUY 1 TEST LIMIT 10', mock, env);
+await order([...args, '--live'], async () => 'LIVE BUY 1 TEST LIMIT 10', mock, env);
+assert.deepEqual(calls, [
+  'https://paper-api.alpaca.markets/v2/orders',
+  'https://api.alpaca.markets/v2/orders',
+]);
+console.log('Indicator, backtest timing and mocked broker tests passed');

@@ -1,5 +1,7 @@
 # Veyra AI
 
+[Terminal 1.4 · Market data, backtests and Alpaca setup](TRADING.md)
+
 [New in 1.3.0](CHANGELOG.md) · Desktop models, stock research and service monitoring
 
 [Website](https://veyra-ai-studio.viridmap32.chatgpt.site/) · [Downloads](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download) · [Discord](https://discord.gg/d9pKS3YaQ) · [Support](mailto:lowtidecoder@proton.me) · [Terms](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=terms) · [Privacy](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=privacy)
