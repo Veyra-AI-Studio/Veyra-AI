@@ -7,11 +7,11 @@
 **Self-hosted AI chat with on-device inference, optional cloud integrations, and a built-in code assistant.**
 
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![License](https://img.shields.io/badge/License-[LICENSE]-blue.svg)](MIT-LICENSE)
+[![MIT License](https://img.shields.io/badge/License-[LICENSE]-blue.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Build](https://img.shields.io/github/actions/workflow/status/lowtidecoder/Veyra-AI/[workflow].yml?label=build)](https://github.com/lowtidecoder/Veyra-AI/actions)
 
-[Live Demo]([live-url]) · [Discord]([discord-invite]) · [Docs]([docs-url]) · [Report a Bug](https://github.com/lowtidecoder/Veyra-AI/issues)
+[Live Demo]([[live-url](https://veyra-ai-studio.viridmap32.chatgpt.site/)]) · [Discord]([discord-invite]) · [Docs]([docs-url]) · [Report a Bug](https://github.com/lowtidecoder/Veyra-AI/issues)
 
 </div>
 
