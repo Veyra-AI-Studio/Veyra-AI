@@ -81,7 +81,7 @@ async function snapshot() {
       { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(4500) },
     );
     if (!r.ok) return reports;
-    const { checked, services } = await r.json();
+    const { checked, services } = (await r.json()) as { checked: number; services: Service[] };
     const age = Date.now() - checked;
     if (!Number.isFinite(age) || age < 0 || age > 5400000) return reports;
     for (const { name, state, ms } of services) {
