@@ -1,3 +1,4 @@
+import { Desktop } from './desktop';
 import { Trial, Discover } from './marketplace';
 import { Connect, manifest, type Connection } from './connect';
 import { useState } from 'react';
@@ -141,7 +142,7 @@ export function Preferences(p: Props) {
       )}
       {p.only && (
         <nav>
-          {['Library', 'Discover', 'Hosted'].map((k) => (
+          {['Library', 'Discover', 'Hosted', 'Desktop'].map((k) => (
             <button
               disabled={p.busy || waiting}
               key={k}
@@ -157,7 +158,9 @@ export function Preferences(p: Props) {
         </nav>
       )}
       <div className="vp-body" key={tab + adding + section}>
-        {p.only && section !== 'Library' ? (
+        {p.only && section === 'Desktop' ? (
+          <Desktop connect={p.directory} />
+        ) : p.only && section !== 'Library' ? (
           <Discover source={section} preview={preview} connect={p.directory} />
         ) : (
           <>

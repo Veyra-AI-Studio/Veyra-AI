@@ -692,3 +692,47 @@ dialog:has(.marketView){max-width:min(720px,calc(100% - 24px));background:radial
 .statusPill[data-health=Online]:before{background:#73edbf}
 .statusPill:is([data-health=Offline],[data-health=Disruption]):before{background:#ff728c}
 @media(max-width:540px){.statusPill{gap:4px}.statusPill svg{display:none}.statusPill:before{height:10px;width:10px}}
+
+/* Veyra 1.3 */
+@media (prefers-reduced-motion:no-preference){
+ button:not(:disabled),.enterBtn,.partner a,.signalGrid a{transition:scale .16s cubic-bezier(.2,.8,.3,1),filter .16s,background-color .18s,border-color .18s,box-shadow .18s}
+ button:not(:disabled):active,.enterBtn:active,.partner a:active,.signalGrid a:active{scale:.955;filter:brightness(1.2)}
+ button:not(:disabled):hover{filter:brightness(1.12)}
+ .constellation>svg{animation:spinHalo 100s linear infinite}
+ .story,.equity,.signalGrid{animation:vpEnter .4s ease-out}
+}
+button:focus-visible,a:focus-visible{outline:2px solid #9edffa;outline-offset:3px}
+.gateway:has(.firstLight){background:radial-gradient(ellipse at 76% 47%,#30215d66,transparent 45%),#080912}
+.gateway:has(.firstLight) .skyline{opacity:.42}
+.firstLight{display:grid;grid-template-columns:1.16fr 1fr;gap:2vw;text-align:left;width:min(1320px,100%);padding:36px 6vw 78px;align-items:center}
+.firstLight .story{grid-area:1/1;position:relative}
+.firstLight h1{font:700 clamp(39px,5.1vw,74px)/1.09 Manrope;letter-spacing:-.064em}
+.firstLight p{max-width:465px;font-size:clamp(15px,1.35vw,18px);color:#c3c3da;margin:18px 0 25px}
+.edition{color:#b7aaff;font-size:11px;font-weight:650;letter-spacing:.15em;margin-bottom:22px}
+.coming{display:flex;align-items:center;gap:9px;margin-top:26px;font-size:13px;color:#d9d7ef}
+.coming:before{content:'';width:7px;height:7px;background:#7df7d9;border-radius:50%;box-shadow:0 0 14px #64fedd}
+.constellation{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:540px;grid-area:1/2}
+.constellation>svg{position:absolute;inset:0;width:100%;height:100%}
+.constellation .orbit{width:46%;margin:0}
+.firstLight .orbit i{display:none}
+.equity{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+.equity summary{cursor:pointer;color:#c9b9ff}
+.equity details{border:1px solid #ffffff14;border-radius:12px;padding:12px}
+.equity details p{margin:12px 0}
+.equity label{cursor:pointer;padding:10px;display:grid;place-items:center}
+.equity .fxgrid span{background:#ffffff0a;border-radius:10px;padding:10px;font-size:13px;overflow-wrap:anywhere}
+.equity input{width:100%}
+.signalTotals{display:flex;gap:12px;margin-bottom:22px}
+.signalTotals button,.switchDesk button{padding:11px;border-radius:12px;background:#ffffff0c;font-size:13px}
+.signalTotals button[aria-pressed=true],.trial .listing[aria-pressed=true]{background:#352e59;border:1px solid #a897ff88}
+.statusError{padding:18px;background:#392432;color:#ffacb6;border-radius:13px}
+.signalGrid [data-state=Reachable]{color:#9edfff}
+@media(max-width:760px){
+.firstLight{display:flex;text-align:center;gap:16px;padding:14px 18px 42px}
+.constellation{width:min(56vw,240px)}
+.firstLight h1{font-size:clamp(34px,8.7vw,48px)}
+.firstLight .edition{margin-bottom:13px;font-size:10px}
+.firstLight p{font-size:15px;margin:8px auto 18px}
+.coming{justify-content:center;font-size:12px;margin-top:16px}
+.gateway:has(.firstLight) .localLink,.gateway:has(.firstLight) .echoLink{position:static;margin:4px auto;transform:none}
+}
