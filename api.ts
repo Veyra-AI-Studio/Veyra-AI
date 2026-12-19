@@ -6,3 +6,6 @@ export * as billing from './app/api/billing/route';
 export * as webhook from './app/api/billing/webhook/route';
 export * as chat from './app/api/chat/route';
 export * as library from './app/api/library/route';
+export * as models from './app/api/models/route';
+export * as markets from './app/api/markets/route';
+export * as status from './app/api/status/route';

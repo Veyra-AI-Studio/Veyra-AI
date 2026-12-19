@@ -1,3 +1,4 @@
+import { access } from '../billing/stripe';
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { credentials, identity, json, studio, body } from '../service';
@@ -15,7 +16,7 @@ const schema = z.object({
     .max(15),
   focus: z
     .object({
-      task: z.enum(['Build', 'Debug', 'Explain', 'Refactor', 'Test']),
+      task: z.enum(['Build', 'Debug', 'Explain', 'Refactor', 'Test', 'Review', 'Optimize']),
       language: z.enum(languages),
     })
     .optional(),
@@ -42,6 +43,11 @@ export async function POST(req: Request) {
     valid.data.messages.reduce((a, b) => a + b.content.length, 0) > 33000
   )
     return json({ error: 'Shorten your message and try again.' }, 400);
+  if (
+    ['Review', 'Optimize'].includes(valid.data.focus?.task || '') &&
+    (await access(uid, null)) === 'free'
+  )
+    return json({ error: 'Code Pro requires an active membership.' }, 403);
   if (valid.data.messages.some((m) => looksSensitive(m.content)))
     return json({ error: 'Remove private keys before sending.' }, 400);
   if (

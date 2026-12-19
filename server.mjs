@@ -3,7 +3,19 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, createReadStream, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { env, current, defaults, config, chat, billing, library, webhook } from './dist/api.mjs';
+import {
+  env,
+  current,
+  defaults,
+  models,
+  markets,
+  status,
+  config,
+  chat,
+  billing,
+  library,
+  webhook,
+} from './dist/api.mjs';
 
 const port = Number(env.PORT || 3000);
 const origin = new URL(env.PUBLIC_URL || 'http://localhost:' + port).origin;
@@ -40,6 +52,9 @@ function user(req) {
 const routes = new Map(
   Object.entries({
     '/api/config': config,
+    '/api/models': models,
+    '/api/status': status,
+    '/api/markets': markets,
     '/api/chat': chat,
     '/api/billing': billing,
     '/api/library': library,
@@ -47,6 +62,7 @@ const routes = new Map(
   }),
 );
 const types = {
+  '.json': 'application/json',
   '.webp': 'image/webp',
   '.js': 'text/javascript',
   '.mjs': 'text/javascript',
@@ -80,7 +96,11 @@ createServer(async (req, res) => {
     const login = url.pathname === '/login';
     if (
       !id &&
-      (login || (route && route !== webhook && !(route === config && req.method === 'GET')))
+      (login ||
+        (route &&
+          route !== webhook &&
+          route !== status &&
+          !(route === config && req.method === 'GET')))
     ) {
       res.setHeader('WWW-Authenticate', 'Basic realm="Veyra", charset="UTF-8"');
       return fail(401);

@@ -1,7 +1,7 @@
 // Transformers.js 3.8.1 runs in a separate worker. Only model files are fetched.
 // All model inputs and generated tokens stay in this browser.
 import { env, pipeline, TextStreamer } from './transformers.min.js';
-import { configureCache } from './cache.js';
+import { configureCache } from './cache.js?v=2';
 env.allowLocalModels = false;
 env.backends.onnx.wasm.wasmPaths = new URL('./', self.location.href).href;
 env.backends.onnx.wasm.numThreads = 1;
@@ -10,8 +10,8 @@ let model;
 let last = -1;
 let fromCache = false;
 function progress_callback(p) {
-  if (!fromCache && p.status === 'progress' && p.file?.endsWith('.onnx')) {
-    const part = Math.min(100, Math.floor((p.loaded / (p.total || 512000000)) * 100));
+  if (p.total && !fromCache && p.status === 'progress' && p.file?.endsWith('.onnx')) {
+    const part = Math.min(100, Math.floor((p.loaded / (p.total || 0)) * 100));
     if (last !== part) {
       last = part;
       postMessage({
@@ -24,9 +24,9 @@ self.onmessage = async ({ data }) => {
   try {
     if (!model) {
       postMessage({ status: 'Loading local AI…' });
-      await configureCache(env);
+      await configureCache(env, data.file);
       fromCache = data.cached;
-      model = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
+      model = await pipeline('text-generation', data.id, {
         device: 'wasm',
         dtype: 'q8',
         progress_callback,
@@ -47,7 +47,14 @@ self.onmessage = async ({ data }) => {
         postMessage({ reply });
       },
     });
-    const r = await model(data.messages, {
+    const inputs = /qwen3/i.test(data.id)
+      ? model.tokenizer.apply_chat_template(data.messages, {
+          tokenize: false,
+          add_generation_prompt: true,
+          enable_thinking: false,
+        })
+      : data.messages;
+    const r = await model(inputs, {
       streamer,
       do_sample: data.creative,
       temperature: data.creative ? 0.72 : 1,

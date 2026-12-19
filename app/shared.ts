@@ -19,6 +19,10 @@ export const styles = {
 };
 export type Style = keyof typeof styles;
 export const tasks = {
+  Review:
+    'Review the code for correctness, edge cases and maintainability. Rank findings, cite the affected lines and suggest regression tests.',
+  Optimize:
+    'Identify bottlenecks, explain complexity, propose a behavior-preserving change and give a reproducible benchmark. Do not invent results.',
   Build: 'Write a minimal working solution and show how to use it.',
   Debug:
     'Identify the likely cause, provide a minimal fix and a verification step. Ask for missing error details.',

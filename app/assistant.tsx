@@ -1,4 +1,11 @@
 'use client';
+import { Banner, Updates, Health } from './signals';
+import { restore, type Connection } from './connect';
+import { Markets } from './markets';
+import { premium } from './connect';
+import { useWall } from './wall';
+import { Preferences } from './preferences';
+import { standard, collection, type Model, validId } from './models';
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import {
   FolderOpen,
@@ -54,7 +61,7 @@ import {
   type Chat,
   type Turn,
 } from './shared';
-import { type Engine, answer, hasNative, hasLocal } from './engine';
+import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine';
 import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
 
 import { Plans, usePlans } from './membership';
@@ -67,7 +74,10 @@ type Overlay =
   | 'search'
   | 'saved'
   | 'library'
+  | 'markets'
+  | 'providers'
   | 'settings'
+  | 'models'
   | 'studio'
   | 'download'
   | 'manage'
@@ -85,9 +95,26 @@ type Voice = {
   onend: () => void;
   lang: string;
 };
-type Prefs = { name: string; pinned: number[]; automatic: boolean; compact: boolean };
-const initPrefs: Prefs = { name: '', pinned: [0, 1, 2], automatic: true, compact: false };
-const styleIcons = { Balanced: Scale, Concise: AlignLeft, Detailed: List, Creative: Feather };
+type Prefs = {
+  model?: string;
+  extra?: Model[];
+  name: string;
+  pinned: number[];
+  automatic: boolean;
+  compact: boolean;
+};
+const initPrefs: Prefs = {
+  name: '',
+  pinned: [0, 1, 2],
+  automatic: true,
+  compact: false,
+};
+const styleIcons = {
+  Balanced: Scale,
+  Concise: AlignLeft,
+  Detailed: List,
+  Creative: Feather,
+};
 function read<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -121,11 +148,12 @@ export default function Assistant({
   portable?: boolean;
 }) {
   const plans = usePlans();
+  const [wanted, prefer] = useState('');
   const [planResult, setResult] = useState('');
   useEffect(() => {
     const url = new URL(location.href);
     const result = url.searchParams.get('plans');
-    if (result && !portable) {
+    if (result) {
       setResult(result);
       show('plans');
       url.searchParams.delete('plans');
@@ -138,6 +166,7 @@ export default function Assistant({
   const [chats, setChats] = useState<Chat[]>([]);
   const [folder, filterFolder] = useState('');
   const [project, assignProject] = useState('');
+  const paid = plans.tier !== 'free';
   const isMax = plans.tier === 'max';
   const projects = Array.from(
     new Set(chats.map((c) => c.project).filter((v): v is string => !!v)),
@@ -156,7 +185,9 @@ export default function Assistant({
   const [draft, type] = useState(''),
     [file, attach] = useState<{ name: string; text: string } | null>(null);
   const [focus, setFocus] = useState<Focus | undefined>();
+  const [transition, flash] = useState(0);
   function codeMode(on: boolean) {
+    flash((v) => v + 1);
     setFocus(on ? { task: 'Build', language: 'Auto' } : undefined);
     present(null);
     requestAnimationFrame(() => input.current?.focus());
@@ -183,10 +214,38 @@ export default function Assistant({
     task = useRef<AbortController | null>(null),
     stick = useRef(true);
   const runAgain = useRef(false);
-  const engine: Engine =
-    prefs.automatic && config?.cloud ? 'cloud' : native && !prefs.compact ? 'native' : 'local';
+  const [connection, connect] = useState<Connection>();
+  useEffect(() => {
+    restore();
+  }, []);
+  useEffect(() => {
+    if (!paid && connection && premium(connection.index)) connect(undefined);
+  }, [paid, connection]);
+  const engine: Engine = connection
+    ? 'cloud'
+    : prefs.automatic && config?.cloud
+      ? 'cloud'
+      : native && !prefs.compact
+        ? 'native'
+        : 'local';
+  const extra = (prefs.extra || []).filter((m) => validId(m.id));
+  const model = [...collection, ...extra].find((m) => m.id === prefs.model) || standard;
+  const activeId = connection ? 'external' : engine === 'local' ? model.id : engine;
+  useEffect(() => {
+    let live = true;
+    setLocal(false);
+    cacheWarning(false);
+    hasLocal(model.id).then((v) => {
+      if (live) setLocal(v);
+    });
+    return () => {
+      live = false;
+    };
+  }, [model.id, activeId]);
+  useEffect(() => () => releaseModel(), [activeId]);
   const pending = !!status || !!output;
   const scope = 'veyra-v1-' + config?.scope;
+  const wall = useWall(scope);
   const capacity = engine === 'cloud' ? 16000 : 6100;
   const over = draft.length + (file?.text.length || 0) > capacity;
   function load() {
@@ -195,7 +254,12 @@ export default function Assistant({
         if (!r.ok) throw Error();
         return (await r.json()) as Config;
       })
-      .catch(() => ({ brand: initialBrand, cloud: false, admin: false, scope: 'offline' }))
+      .catch(() => ({
+        brand: initialBrand,
+        cloud: false,
+        admin: false,
+        scope: 'offline',
+      }))
       .then((c) => {
         const key = 'veyra-v1-' + c.scope;
         const p = read(key + '-prefs', initPrefs);
@@ -208,7 +272,6 @@ export default function Assistant({
   useEffect(() => {
     load();
     hasNative().then(setNative);
-    hasLocal().then(setLocal);
     voiceAvailable(
       !!(window as any).SpeechRecognition || !!(window as any).webkitSpeechRecognition,
     );
@@ -273,7 +336,7 @@ export default function Assistant({
     open(null);
     search('');
     show(m);
-    if (m === 'settings') identify(prefs.name);
+    if (m === 'settings' || m === 'providers') identify(prefs.name);
     if (m === 'plans') {
       setResult('');
       void plans.refresh();
@@ -392,6 +455,14 @@ export default function Assistant({
     }
   }
   async function send(retry = false, confirmed = false) {
+    if (
+      !paid &&
+      ((connection && premium(connection.index)) ||
+        (focus && ['Review', 'Optimize'].includes(focus.task)))
+    ) {
+      present('plans');
+      return;
+    }
     if (task.current || !config || (!retry && ((!draft.trim() && !file) || over))) return;
     if (!retry && looksSensitive(draft)) {
       notify('This looks like a private key. Remove it before sending.');
@@ -442,27 +513,45 @@ export default function Assistant({
     try {
       const persona =
         plans.profile && engine !== 'cloud'
-          ? { ...brand, instructions: brand.instructions + ' ' + plans.profile.content }
+          ? {
+              ...brand,
+              instructions: brand.instructions + ' ' + plans.profile.content,
+            }
           : brand;
-      const result = await answer(engine, persona, style, convo, controller.signal, (s, t) => {
-        if (controller.signal.aborted) return;
-        if (s === 'uncached') {
-          cacheWarning(true);
-          return;
-        }
-        partial = t;
-        busy(s || 'Writing…');
-        stream(t);
-        if (engine === 'local' && (s === 'Thinking…' || t)) setLocal(true);
-      });
+      const result = await answer(
+        engine,
+        persona,
+        style,
+        convo,
+        controller.signal,
+        (s, t) => {
+          if (controller.signal.aborted) return;
+          if (s === 'uncached') {
+            cacheWarning(true);
+            return;
+          }
+          partial = t;
+          busy(s || 'Writing…');
+          stream(t);
+          if (engine === 'local' && (s === 'Thinking…' || t)) setLocal(true);
+        },
+        model.id,
+        connection,
+      );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
-      saveChat({ ...chat, turns: [...convo, { role: 'assistant', content: result.trim() }] });
+      saveChat({
+        ...chat,
+        turns: [...convo, { role: 'assistant', content: result.trim() }],
+      });
     } catch (e) {
       if (controller.signal.aborted) {
-        if (engine === 'local') hasLocal().then(setLocal);
+        if (engine === 'local') hasLocal(model.id).then(setLocal);
         if (partial && task.current === controller)
-          saveChat({ ...chat, turns: [...convo, { role: 'assistant', content: partial }] });
+          saveChat({
+            ...chat,
+            turns: [...convo, { role: 'assistant', content: partial }],
+          });
       } else {
         fail(
           engine === 'native'
@@ -471,7 +560,7 @@ export default function Assistant({
               ? e.message
               : 'Please try again.',
         );
-        if (engine === 'local') hasLocal().then(setLocal);
+        if (engine === 'local') hasLocal(model.id).then(setLocal);
       }
     } finally {
       if (task.current === controller) {
@@ -493,14 +582,14 @@ export default function Assistant({
     .map((p, i) => ({ ...p, i }))
     .filter((p) => (p.name + ' ' + p.text).toLowerCase().includes(query.toLowerCase()));
   const icon = brand.logo || '/favicon.svg';
-  const engineLabel =
-    engine === 'cloud' ? 'Cloud AI' : engine === 'native' ? 'Built-in AI' : 'Compact AI';
-  const engineInfo =
-    engine === 'cloud'
-      ? 'Messages and attached text are sent to the cloud to generate replies.'
+  const engineLabel = connection
+    ? '☁ ' + connection.model
+    : engine === 'cloud'
+      ? 'Cloud AI'
       : engine === 'native'
-        ? 'This browser’s built-in language model runs on your device.'
-        : 'A compact model runs on this device. It’s best for short questions and simple drafts.';
+        ? 'Built-in AI'
+        : model.name;
+
   const drawerView = (
     <aside className={(collapsed ? 'narrow ' : '') + (mobile ? 'show' : '')} aria-label="Sidebar">
       <div className="side-head">
@@ -530,7 +619,11 @@ export default function Assistant({
       <nav>
         <button className="devMode" aria-pressed={!!focus} onClick={() => codeMode(!focus)}>
           <CodeXml />
-          {focus ? 'Switch to chat' : brand.name + ' Code'}
+          {focus ? 'Switch to chat' : brand.name + (paid ? ' Code Pro' : ' Code')}
+        </button>
+        <button className="devMode fxLink" onClick={() => present(paid ? 'markets' : 'plans')}>
+          <GitBranch />
+          Trading <small>{isMax ? 'MAX' : paid ? 'PRO' : 'PRO+'}</small>
         </button>
         <button onClick={() => present('search')}>
           <Search />
@@ -619,27 +712,26 @@ export default function Assistant({
             My tools
           </button>
         )}
-        {portable ? (
-          <a
-            className="studio"
-            style={{ color: '#b9adff', textDecoration: 'none' }}
-            target="_blank"
-            rel="noreferrer"
-            href="https://veyra-ai-studio.viridmap32.chatgpt.site/?plans=compare"
-          >
-            Veyra web plans ↗
-          </a>
-        ) : (
-          <button className="studio plan-link" onClick={() => present('plans')}>
-            <Sparkles />
-            Plans
-            <span>
-              {plans.preview ? 'Preview · ' : ''}
-              {names[plans.tier]}
-            </span>
-          </button>
-        )}
-        {config?.admin && !plans.account.available && (
+        <button
+          className="studio plan-link"
+          onClick={() =>
+            portable
+              ? window.open(
+                  'https://veyra-ai-studio.viridmap32.chatgpt.site/?plans=compare',
+                  '_blank',
+                  'noopener',
+                )
+              : present('plans')
+          }
+        >
+          <Sparkles />
+          Plans
+          <span>
+            {plans.preview ? 'Preview · ' : ''}
+            {names[plans.tier]}
+          </span>
+        </button>
+        {plans.account.stripeSetup && !plans.account.available && (
           <button
             className="studio"
             onClick={() => {
@@ -685,49 +777,15 @@ export default function Assistant({
       <div className="popover model">
         <button
           className="model-picker"
-          aria-expanded={pop === 'engine'}
-          onClick={() => open(pop === 'engine' ? null : 'engine')}
+          aria-label={'Choose model, ' + engineLabel}
+          onClick={() => present('models')}
         >
           <img src={icon} alt="" className="only-phone" />
-          {assistantName(brand.name)}
+          <span>{engineLabel}</span>
           <ChevronDown size={16} />
         </button>
-        {pop === 'engine' && (
-          <div className="menu engine">
-            <h4>AI connection</h4>
-            <button
-              onClick={() => {
-                setPrefs({ ...prefs, automatic: true, compact: false });
-                open(null);
-              }}
-            >
-              <Settings2 />
-              <div>
-                Auto
-                <small>
-                  {config?.cloud ? 'Use cloud AI' : 'Use the best available local model'}
-                </small>
-              </div>
-              {prefs.automatic && <Check />}
-            </button>
-            <button
-              onClick={() => {
-                setPrefs({ ...prefs, automatic: false });
-                open(null);
-              }}
-            >
-              <Monitor />
-              <div>
-                On device<small>Keep messages on this device</small>
-              </div>
-              {!prefs.automatic && <Check />}
-            </button>
-            <button className="menu-foot" onClick={() => present('settings')}>
-              Connection settings
-            </button>
-          </div>
-        )}
       </div>
+      <Health />
       <div className={'temp ' + (temporary ? 'checked' : '')}>
         <button
           aria-label="Temporary chat"
@@ -759,21 +817,26 @@ export default function Assistant({
         {focus && (
           <div className="devTools">
             <CodeXml size={18} />
-            <strong>Code</strong>
+            <strong>{paid ? 'Code Pro' : 'Code'}</strong>
             <select
               aria-label="Coding task"
               value={focus.task}
               onChange={(e) => setFocus({ ...focus, task: e.target.value as Focus['task'] })}
             >
-              {Object.keys(tasks).map((t) => (
-                <option key={t}>{t}</option>
-              ))}
+              {Object.keys(tasks)
+                .filter((k) => paid || !['Review', 'Optimize'].includes(k))
+                .map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
             </select>
             <select
               aria-label="Programming language"
               value={focus.language}
               onChange={(e) =>
-                setFocus({ ...focus, language: e.target.value as Focus['language'] })
+                setFocus({
+                  ...focus,
+                  language: e.target.value as Focus['language'],
+                })
               }
             >
               {languages.map((l) => (
@@ -815,6 +878,8 @@ export default function Assistant({
               ? 'Listening…'
               : focus
                 ? {
+                    Review: 'Paste code for a review…',
+                    Optimize: 'Paste code to optimize…',
                     Build: 'Describe what you want to build…',
                     Debug: 'Paste your code, error and expected result…',
                     Explain: 'Paste a snippet or attach a file to walk through…',
@@ -875,13 +940,26 @@ export default function Assistant({
                   return (
                     <button
                       key={k}
+                      aria-pressed={style === k}
                       onClick={() => {
                         pick(k);
                         open(null);
                       }}
                     >
                       <Icon />
-                      {k}
+                      <span>
+                        {k}
+                        <small>
+                          {
+                            {
+                              Balanced: 'A mix of detail and clarity',
+                              Concise: 'Short and direct',
+                              Detailed: 'Step by step with context',
+                              Creative: 'Explore fresh ideas',
+                            }[k]
+                          }
+                        </small>
+                      </span>
                       {style === k && <Check />}
                     </button>
                   );
@@ -988,13 +1066,45 @@ export default function Assistant({
         <button className="screen" onClick={() => drawer(false)} aria-label="Dismiss sidebar" />
       )}
       {drawerView}
+      {!!transition && (
+        <div
+          key={transition}
+          className={'modeFlash ' + (focus ? 'toCode' : '')}
+          onAnimationEnd={(e) => {
+            if (e.target === e.currentTarget) flash(0);
+          }}
+          aria-hidden="true"
+        >
+          <div>
+            {focus ? <CodeXml /> : <Sparkles />}
+            {brand.name}
+            {focus ? ' Code' : ' Chat'}
+          </div>
+        </div>
+      )}
       <main className={(active ? 'chatting' : 'welcome') + (focus ? ' coding' : '')}>
-        {brand.landscape && <div className="scene" />}
+        {wall.background || (brand.landscape && <div className="scene" />)}
         <div className="stars" aria-hidden="true">
           {starStyles.map((s, i) => (
             <i key={i} style={s} />
           ))}
         </div>
+        <Banner />
+        <Updates
+          blocked={
+            !!(
+              pending ||
+              temporary ||
+              draft ||
+              file ||
+              storageError ||
+              connection ||
+              modal ||
+              recording ||
+              !config
+            )
+          }
+        />
         {top}
         {config?.scope === 'offline' && (
           <button className="offline" onClick={load}>
@@ -1128,7 +1238,10 @@ export default function Assistant({
                             saveTemp(null);
                           } else saveChat({ ...active, turns: turns.slice(0, -1) });
                           if (last.fileText)
-                            attach({ name: last.attachment!, text: last.fileText });
+                            attach({
+                              name: last.attachment!,
+                              text: last.fileText,
+                            });
                           fail('');
                           promptText(last.content);
                         }}
@@ -1165,6 +1278,33 @@ export default function Assistant({
         {footer}
       </main>
 
+      {paid && config && (
+        <Markets
+          suggestion={
+            temporary
+              ? ''
+              : turns
+                  .filter((t) => t.role === 'user')
+                  .at(-1)
+                  ?.content.slice(0, 90) || ''
+          }
+          key={scope + plans.tier}
+          scope={scope}
+          max={isMax}
+          preview={plans.preview || ''}
+          show={modal === 'markets'}
+          close={close}
+          ask={(s) => {
+            if (pending || draft || file) {
+              notify('Finish your draft first');
+              close();
+              return;
+            }
+            setFocus(undefined);
+            promptText(s);
+          }}
+        />
+      )}
       {modal === 'plans' && (
         <Plans state={plans} brand={brand.name} close={close} result={planResult} alert={notify} />
       )}
@@ -1187,7 +1327,10 @@ export default function Assistant({
             }
             const off = plans.profile?.id === item.id;
             plans.choose(off ? '' : item.id);
-            if (!off && engine === 'cloud') setPrefs({ ...prefs, automatic: false });
+            if (!off && engine === 'cloud') {
+              connect(undefined);
+              setPrefs({ ...prefs, automatic: false });
+            }
             close();
             notify(off ? 'Profile off' : item.title + ' · On device');
           }}
@@ -1283,160 +1426,51 @@ export default function Assistant({
           </div>
         </Modal>
       )}
-      {modal === 'settings' && (
-        <Modal title="Settings" close={close}>
-          <div className="form">
-            {portable ? (
-              <a
-                className="studio"
-                style={{ color: '#b9adff', textDecoration: 'none' }}
-                target="_blank"
-                rel="noreferrer"
-                href="https://veyra-ai-studio.viridmap32.chatgpt.site/?plans=compare"
-              >
-                Veyra web plans ↗
-              </a>
-            ) : (
-              <button className="soft" onClick={() => present('plans')}>
-                <Sparkles size={16} />
-                {names[plans.tier]} · View plans
-              </button>
-            )}
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              <a
-                href={
-                  portable
-                    ? 'https://veyra-ai-studio.viridmap32.chatgpt.site/?page=home'
-                    : '/?page=home'
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                Home
-              </a>
-              <a href={brand.discord || '/?page=discord'} target="_blank" rel="noreferrer">
-                Discord
-              </a>
-              <a href="https://github.com/lowtidecoder/Veyra-AI" target="_blank" rel="noreferrer">
-                GitHub
-              </a>
-              <a
-                style={{ textDecoration: 'underline' }}
-                target="_blank"
-                rel="noreferrer"
-                href="https://veyra-ai-studio.viridmap32.chatgpt.site/legal.html"
-              >
-                Legal &amp; privacy
-              </a>
-              <a
-                href={
-                  portable
-                    ? 'https://veyra-ai-studio.viridmap32.chatgpt.site/?page=terms'
-                    : '/?page=terms'
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                Terms
-              </a>
-              <a
-                href={
-                  portable
-                    ? 'https://veyra-ai-studio.viridmap32.chatgpt.site/?page=privacy'
-                    : '/?page=privacy'
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                Privacy
-              </a>
-            </div>
-            <a
-              className="soft"
-              target="_blank"
-              rel="noreferrer"
-              href={
-                portable
-                  ? 'https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download'
-                  : '/?page=download'
-              }
-            >
-              <Download size={16} />
-              Download Veyra Local
-            </a>
-            <label>
-              Display name
-              <input
-                placeholder="My workspace"
-                value={name}
-                maxLength={36}
-                onChange={(e) => identify(e.target.value)}
-                onBlur={() => setPrefs((p) => ({ ...p, name: name.trim() }))}
-              />
-            </label>
-            <div className="info">
-              <strong className="row">
-                {engine === 'cloud' ? <Cloud size={17} /> : <Monitor size={17} />} {engineLabel}
-              </strong>
-              <p>{engineInfo}</p>
-              {engine === 'local' && (
-                <p>
-                  {uncached
-                    ? 'This model is available in this tab only. Your browser could not save it.'
-                    : local
-                      ? 'Local model ready.'
-                      : 'Your next message will ask permission to download the local model (about 550 MB).'}
-                </p>
-              )}
-              {config?.admin && !config.cloud && (
-                <p>Cloud AI is off. Connect a server API key to enable cloud replies.</p>
-              )}
-              {config?.cloud && (
-                <div className="row space">
-                  Prefer cloud AI
-                  <Switch
-                    label="Prefer cloud AI"
-                    checked={prefs.automatic}
-                    toggle={() => setPrefs({ ...prefs, automatic: !prefs.automatic })}
-                  />
-                </div>
-              )}
-              {native && engine !== 'cloud' && (
-                <div className="row space">
-                  Use compact model
-                  <Switch
-                    label="Use compact model"
-                    checked={prefs.compact}
-                    toggle={() => setPrefs({ ...prefs, compact: !prefs.compact })}
-                  />
-                </div>
-              )}
-            </div>
-            <div className="small">
-              Chat history, saved replies and attached text are stored in this browser. Personal
-              prompts and profiles sync to your account. Temporary chats are discarded when you
-              leave them.{voice ? ' Dictation uses your browser’s speech service.' : ''}
-            </div>
-            <div className="row space">
-              <button
-                className="plain danger"
-                disabled={!chats.length}
-                onClick={() => present('clear')}
-              >
-                <Trash2 size={16} />
-                Clear history
-              </button>
-              <button
-                className="solid"
-                onClick={() => {
-                  setPrefs({ ...prefs, name: name.trim() });
-                  close();
-                }}
-              >
-                Done
-              </button>
-            </div>
-          </div>
+      {(modal === 'settings' || modal === 'models' || modal === 'providers') && (
+        <Modal title={modal === 'models' ? 'Model market' : 'Settings'} close={close}>
+          <Preferences
+            startConnect={modal === 'providers'}
+            wanted={wanted}
+            directory={(id = '') => {
+              prefer(id);
+              present('providers');
+            }}
+            key={modal}
+            appearance={wall.panel}
+            only={modal === 'models'}
+            connection={connection}
+            connect={connect}
+            active={activeId}
+            label={engineLabel}
+            local={local}
+            native={native}
+            cloud={!!config?.cloud}
+            busy={pending}
+            extra={extra}
+            select={(id, list) => {
+              connect(undefined);
+              setPrefs((p) => ({
+                ...p,
+                automatic: id === 'cloud',
+                compact: id !== 'cloud' && id !== 'native',
+                model: id === 'cloud' || id === 'native' ? p.model : id,
+                extra: list ?? p.extra,
+              }));
+            }}
+            tier={names[plans.tier]}
+            plans={() => present('plans')}
+            name={name}
+            rename={identify}
+            save={() => {
+              if (modal !== 'models') setPrefs((p) => ({ ...p, name: name.trim() }));
+            }}
+            clear={() => present('clear')}
+            history={!!chats.length}
+            close={close}
+            discord={brand.discord || '/?page=discord'}
+            voice={voice}
+            uncached={uncached}
+          />
         </Modal>
       )}
       {modal === 'download' && (
@@ -1449,10 +1483,10 @@ export default function Assistant({
             <div className="info">
               <strong className="row">
                 <Monitor size={18} />
-                Compact AI · About 550 MB
+                {model.name} · {model.size}
               </strong>
               <p>
-                Qwen2.5 0.5B loads from Hugging Face and runs locally. It works best for short
+                {model.id} loads from Hugging Face and runs locally. It works best for short
                 prompts. Larger requests may be slow on some devices.
               </p>
               <p>

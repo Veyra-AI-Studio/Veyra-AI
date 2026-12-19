@@ -12,6 +12,7 @@ export const defaultsUSD: Prices = { pro: 999, max: 1999 };
 export const dollars = (cents: number) => '$' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
 export type Item = { id: string; title: string; content: string; kind: 'prompt' | 'profile' };
 export type Account = {
+  included?: boolean;
   tier: Tier;
   admin: boolean;
   loggedIn: boolean;
@@ -25,6 +26,8 @@ export type Account = {
   status: string;
   issue: boolean;
   signin: string;
+  stripeSetup?: boolean;
+  accountRef?: string;
   webhook?: boolean;
   canConnect?: boolean;
 };

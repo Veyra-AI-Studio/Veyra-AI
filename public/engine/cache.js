@@ -2,7 +2,7 @@
 // A writable stream commits only after a successful close. Other browsers
 // can use the regular Transformers.js HTTP cache.
 const files = 'qwen-2.5-0.5b-instruct-q8-v1.onnx';
-export async function configureCache(env) {
+export async function configureCache(env, filename = files) {
   let cache, dir;
   try {
     cache = await caches.open('transformers-cache');
@@ -20,9 +20,9 @@ export async function configureCache(env) {
       if (!url.endsWith('model_quantized.onnx')) return cache?.match(url);
       if (dir)
         try {
-          const handle = await dir.getFileHandle(files);
+          const handle = await dir.getFileHandle(filename);
           const file = await handle.getFile();
-          if (file.size > 500000000) {
+          if (file.size > 0) {
             postMessage({ status: 'Opening saved model…' });
             return new Response(file.stream(), {
               headers: { 'Content-Length': String(file.size) },
@@ -36,7 +36,7 @@ export async function configureCache(env) {
       postMessage({ status: 'Saving model on this device…' });
       if (dir)
         try {
-          const handle = await dir.getFileHandle(files, { create: true });
+          const handle = await dir.getFileHandle(filename, { create: true });
           const stream = await handle.createWritable();
           await response.body.pipeTo(stream);
           postMessage({ status: 'Starting local AI…' });

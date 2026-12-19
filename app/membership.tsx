@@ -108,15 +108,17 @@ const features = {
   ],
   pro: [
     'Everything in Free',
-    '25 personal prompts',
-    '1 custom assistant profile',
-    'Tools synced across devices',
-    'Individual chat exports',
+    'GPT, Claude & DeepSeek¹',
+    'Code Pro · Review & optimize',
+    'Trading · FX & topic tracking',
+    '25 prompts · 1 profile',
+    'Sync tools & export chats',
   ],
   max: [
     'Everything in Pro',
-    '100 personal prompts',
-    '10 custom assistant profiles',
+    'Trading Max · 90-day charts',
+    'FX comparison & CSV exports',
+    '100 prompts · 10 profiles',
     'Project folders and exports',
     'Branch from any reply',
     'Export all chats at once',
@@ -124,8 +126,8 @@ const features = {
 };
 const labels = {
   free: 'For everyday questions.',
-  pro: 'For your daily workflow.',
-  max: 'For multiple projects and voices.',
+  pro: 'For coding and research.',
+  max: 'For deeper market analysis.',
 };
 const icons = { free: Layers3, pro: Sparkles, max: Star };
 type State = ReturnType<typeof usePlans>;
@@ -231,7 +233,7 @@ export function Plans({
     if (!edit)
       update({ pro: (a.prices.pro / 100).toFixed(2), max: (a.prices.max / 100).toFixed(2) });
   }, [a.prices.pro, a.prices.max, edit]);
-  async function act(what: Paid | 'portal' | 'pricing') {
+  async function act(what: Paid | 'portal' | 'pricing', target?: Tier) {
     if (loading) return;
     setLoading(what);
     setError('');
@@ -240,7 +242,11 @@ export function Plans({
         what === 'pricing'
           ? { action: what, pro: Math.round(+prices.pro * 100), max: Math.round(+prices.max * 100) }
           : what === 'portal'
-            ? { action: what }
+            ? {
+                action: what,
+                target,
+                amount: target && target !== 'free' ? a.prices[target] : undefined,
+              }
             : { action: 'checkout', tier: what, amount: a.prices[what] };
       const r = await fetch('/api/billing', {
         method: 'POST',
@@ -269,13 +275,52 @@ export function Plans({
     alert(t ? 'Previewing ' + names[t] + ' · No charge' : 'Preview ended');
     close();
   };
+  const [checks, count] = useState(0);
+  useEffect(() => {
+    if (result !== 'success' || a.tier !== 'free' || checks >= 5) return;
+    let live = true;
+    const timer = setTimeout(async () => {
+      await refresh(true);
+      if (live) count((v) => v + 1);
+    }, 3000);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [result, a.tier, checks]);
+  if (result === 'success' && !a.issue && !problem)
+    return (
+      <Modal title="Membership" close={close}>
+        <div className="verify" role="status">
+          {a.tier === 'free' ? (
+            <>
+              {checks < 5 && <LoaderCircle className="verifySpin" />}
+              <h2>{checks < 5 ? 'Confirming with Stripe…' : 'Payment still pending'}</h2>
+              <p>Access starts after payment verification. You can close this window.</p>
+              <button className="soft" onClick={() => refresh(true)}>
+                Check status
+              </button>
+            </>
+          ) : (
+            <>
+              <Check />
+              <h2>{names[a.tier]} is active</h2>
+              <p>Code Pro and Trading are ready. Connect your own AI keys in Settings → Connect.</p>
+              <button className="solid" onClick={close}>
+                Open workspace
+              </button>
+            </>
+          )}
+        </div>
+      </Modal>
+    );
   if (demo)
     return (
       <Modal title={brand + ' plans'} close={close}>
         <Sample tier={demo} back={() => setDemo(null)} />
       </Modal>
     );
-  if (setup && (!a.admin || !a.canConnect || problem))
+  if (setup && (!a.stripeSetup || !a.canConnect || problem))
     return (
       <Modal title="Stripe setup" close={close}>
         <div className="form">
@@ -288,11 +333,30 @@ export function Plans({
             </>
           ) : !a.loggedIn ? (
             <p role="status">Checking your sign-in and owner access…</p>
-          ) : !a.admin ? (
-            <p>
-              Sign in with the admin username for this installation. Close the browser session first
-              if it has saved another login.
-            </p>
+          ) : !a.stripeSetup ? (
+            <>
+              <p>You’re signed in, but this login doesn’t have billing administrator access.</p>
+              {a.accountRef && (
+                <div className="info">
+                  <strong>Account reference</strong>
+                  <p>
+                    <code
+                      style={{
+                        userSelect: 'all',
+                        overflowWrap: 'anywhere',
+                        letterSpacing: '.03em',
+                      }}
+                    >
+                      {a.accountRef}
+                    </code>
+                  </p>
+                  <p className="small">
+                    This identifies your login for the site owner. It doesn’t grant access. Never
+                    share your Stripe key in a message.
+                  </p>
+                </div>
+              )}
+            </>
           ) : (
             <p>
               {a.available
@@ -308,7 +372,7 @@ export function Plans({
         </div>
       </Modal>
     );
-  if (setup && a.admin && a.canConnect)
+  if (setup && a.stripeSetup && a.canConnect)
     return (
       <Modal title="Connect Stripe" close={close}>
         <form
@@ -384,6 +448,12 @@ export function Plans({
       </Modal>
     );
   function button(t: Tier) {
+    if (a.included)
+      return (
+        <button className="tier-action selected" onClick={close}>
+          {t === 'max' ? 'Owner · Max included' : 'Included with Max'}
+        </button>
+      );
     if (t === a.tier)
       return (
         <button type="button" className="tier-action selected" onClick={close}>
@@ -414,10 +484,10 @@ export function Plans({
         type="button"
         disabled={!!loading || a.issue}
         className="tier-action"
-        onClick={() => act(manage ? 'portal' : t)}
+        onClick={() => (manage ? act('portal', t) : act(t))}
       >
         {loading === (manage ? 'portal' : t) && <LoaderCircle size={16} className="spin" />}
-        {manage ? 'Manage in Stripe' : 'Get ' + names[t]}
+        {manage ? (t === 'free' ? 'Cancel to Free' : 'Switch to ' + names[t]) : 'Get ' + names[t]}
       </button>
     );
   }
@@ -462,7 +532,7 @@ export function Plans({
                   : 'Checkout enabled.'
                 : a.canConnect
                   ? 'Connect a restricted live key to activate checkout.'
-                  : 'Checkout is off. Complete Stripe activation and save a restricted key as STRIPE_SECRET_KEY in hosting secrets, then restart.'}
+                  : 'Checkout is off. Complete Stripe activation and save a restricted key as STRIPE_SECRET_KEY in hosting secrets, then redeploy.'}
             </p>
             {a.canConnect && (
               <button
@@ -501,6 +571,20 @@ export function Plans({
         </form>
       ) : (
         <div className="plans-body">
+          {!a.admin && a.stripeSetup && a.canConnect && !a.available && (
+            <div className="billingAdmin plan-owner">
+              <button
+                className="solid"
+                style={{ color: '#17142d' }}
+                onClick={() => {
+                  setError('');
+                  setSetup(true);
+                }}
+              >
+                Connect Stripe
+              </button>
+            </div>
+          )}
           {a.admin && (
             <div className="plan-owner billingAdmin">
               {a.canConnect && !a.available && (
@@ -532,9 +616,7 @@ export function Plans({
           )}
           <div className="plan-intro">
             <h3>Find your fit</h3>
-            <p>
-              Start with free chat. Add saved prompts, custom voices and exports when you need them.
-            </p>
+            <p>Choose your workspace. Switch or cancel anytime.</p>
           </div>
           {(a.issue || problem) && (
             <div className="billing-note">
@@ -542,23 +624,17 @@ export function Plans({
               <button onClick={() => refresh(true)}>Refresh</button>
             </div>
           )}
-          {result === 'success' && !a.issue && (
-            <div className="billing-note">
-              {a.tier !== 'free' ? (
-                names[a.tier] + ' is active.'
-              ) : (
-                <>
-                  Waiting for Stripe to confirm payment.{' '}
-                  <button onClick={() => refresh(true)}>Check status</button>
-                </>
-              )}
-            </div>
-          )}
           {result === 'cancel' && (
             <div className="billing-note">You left checkout. Your plan hasn’t changed.</div>
           )}
           {a.test && (
             <div className="billing-note">Stripe test mode · Only the owner can test checkout.</div>
+          )}
+          {a.included && a.managed && (
+            <p>
+              Complimentary Max is active. Manage any separate paid subscription below to stop
+              renewals.
+            </p>
           )}
           {a.managed && (
             <div className="billing-note row space">
@@ -602,6 +678,24 @@ export function Plans({
               );
             })}
           </div>
+          <details className="planGuide">
+            <summary>Compare tools &amp; understand plan changes</summary>
+            <p>
+              <b>Pro</b> · Review a pasted file for edge cases, plan a refactor, optimize a slow
+              function or generate tests. Save reusable prompts and a coding profile. Follow a
+              research topic and chart 30 days of daily currency rates.
+            </p>
+            <p>
+              <b>Max</b> · Group chats by project, branch a conversation to compare two
+              implementations, and export all chats. Compare six currencies over 7, 30 or 90 days
+              and download CSV data.
+            </p>
+            <p>
+              Stripe shows any prorated amount before you confirm a paid switch. Cancel to Free at
+              the end of your billing period. Export paid work first. Provider usage is separate
+              from Veyra membership.
+            </p>
+          </details>
           {error && (
             <p className="error" role="alert">
               {error}
@@ -612,7 +706,7 @@ export function Plans({
               style={{ textDecoration: 'underline' }}
               target="_blank"
               rel="noreferrer"
-              href="https://veyra-ai-studio.viridmap32.chatgpt.site/legal.html"
+              href="/legal.html"
             >
               Legal &amp; privacy
             </a>{' '}
@@ -627,7 +721,7 @@ export function Plans({
               {a.available
                 ? 'Paid plans renew monthly in USD. View invoices, switch plans or cancel in Stripe.'
                 : 'Preview paid features for free while checkout is paused.'}{' '}
-              All plans use the same on-device AI.
+              ¹ Bring your own provider keys. Usage billed separately.
             </span>
           </div>
           {!a.loggedIn && !a.available && a.signin && (

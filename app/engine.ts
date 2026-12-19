@@ -1,3 +1,5 @@
+import { request, type Connection } from './connect';
+import { cacheFile, standard } from './models';
 import {
   codeGuide,
   context,
@@ -32,32 +34,59 @@ export async function hasNative() {
 
 let worker: Worker | null = null;
 let ready = false;
-export async function hasLocal() {
-  if (ready) return true;
+let current = '';
+export function releaseModel() {
+  worker?.terminate();
+  worker = null;
+  ready = false;
+}
+export async function hasLocal(id = standard.id) {
+  if (ready && current === id) return true;
   try {
     const dir = await navigator.storage.getDirectory();
-    const h = await dir.getFileHandle('qwen-2.5-0.5b-instruct-q8-v1.onnx');
-    if ((await h.getFile()).size > 500000000) return true;
+    const h = await dir.getFileHandle(cacheFile(id));
+    if ((await h.getFile()).size > 0) return true;
   } catch {}
   try {
     if (!('caches' in window)) return false;
     const cache = await caches.open('transformers-cache');
     return (await cache.keys()).some(
-      (k) => k.url.includes('/Qwen2.5-0.5B-Instruct/') && k.url.endsWith('/model_quantized.onnx'),
+      (k) => k.url.includes('/' + id + '/') && k.url.endsWith('/model_quantized.onnx'),
     );
   } catch {
     return false;
   }
 }
 type Update = (status: string, text: string) => void;
-function local(messages: unknown, creative: boolean, signal: AbortSignal, update: Update) {
+export function local(
+  messages: unknown,
+  creative: boolean,
+  signal: AbortSignal,
+  update: Update,
+  id = standard.id,
+) {
   return new Promise<string>((resolve, reject) => {
     if (signal.aborted) {
       reject(signal.reason);
       return;
     }
-    worker ??= new Worker('/engine/local.js', { type: 'module' });
+    if (current !== id) {
+      worker?.terminate();
+      worker = null;
+      ready = false;
+      current = id;
+    }
+    worker ??= new Worker('/engine/local.js?v=2', { type: 'module' });
+    let timer: ReturnType<typeof setTimeout>;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => fail('Model stopped responding. Try SmolLM2 Mini from Models.'),
+        180000,
+      );
+    };
     const terminate = () => {
+      clearTimeout(timer);
       worker?.terminate();
       worker = null;
       ready = false;
@@ -72,11 +101,13 @@ function local(messages: unknown, creative: boolean, signal: AbortSignal, update
       terminate();
       reject(new Error(why));
     };
+    arm();
     worker.onerror = () =>
       fail(
         'This browser could not start local AI. Try a current desktop browser with WebAssembly enabled.',
       );
     worker.onmessage = ({ data }) => {
+      arm();
       if (data.error) {
         fail(data.error);
         return;
@@ -89,11 +120,19 @@ function local(messages: unknown, creative: boolean, signal: AbortSignal, update
       if (data.status || data.reply) update(data.status || '', data.reply || '');
       if (data.done) {
         signal.removeEventListener('abort', abort);
+        clearTimeout(timer);
         resolve(data.reply || '');
       }
     };
-    hasLocal().then((cached) => {
-      if (!signal.aborted) worker?.postMessage({ messages, creative, cached });
+    hasLocal(id).then((cached) => {
+      if (!signal.aborted)
+        worker?.postMessage({
+          messages,
+          creative,
+          cached,
+          id,
+          file: cacheFile(id),
+        });
     });
   });
 }
@@ -105,6 +144,8 @@ export async function answer(
   turns: Turn[],
   signal: AbortSignal,
   update: Update,
+  id = standard.id,
+  connection?: Connection,
 ) {
   const messages = context(turns, engine === 'cloud' ? 32000 : 6500);
   if (!messages.length)
@@ -123,6 +164,10 @@ export async function answer(
   };
   const focus = turns.at(-1)?.focus;
   if (focus) system.content += ' ' + codeGuide(focus);
+  if (connection)
+    return (await request(connection, [system, ...messages], signal, (text) =>
+      update('', text),
+    )) as string;
   if (engine === 'cloud') {
     const r = await fetch('/api/chat', {
       method: 'POST',
@@ -154,5 +199,5 @@ export async function answer(
       session.destroy();
     }
   }
-  return local([system, ...messages], style === 'Creative', signal, update);
+  return local([system, ...messages], style === 'Creative', signal, update, id);
 }

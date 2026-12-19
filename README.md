@@ -4,6 +4,29 @@
 
 Self-host a customizable AI chat assistant with browser-based inference, saved chats, prompts, profiles and optional Stripe subscriptions. No ChatGPT hosting account or API key is required for local chat.
 
+## Veyra 1.2 · Model market
+
+[Service status](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=status) · [Cerberus Music partner](https://cerberusmusic.org/) · [Community support](https://discord.gg/d9pKS3YaQ)
+
+- **Library** lets you preview a prompt and download compatible Q8 models into your browser. Model weights stay outside Git.
+- **Discover** uses the Hugging Face catalog. **Hosted** lists OpenRouter models and features direct OpenAI options including GPT-6.3 Astra. Availability depends on your provider account and API billing.
+- Open **Settings → Connect** to use a temporary, low-limit provider key. Requests go from your browser to the selected provider. Never share a key or put it in a public build.
+- **Service status** uses official reports and catalog checks. The page refreshes every 90 seconds while visible. A successful check cannot guarantee that a particular account can generate replies.
+- The self-hosted server exposes GET endpoints at `/api/models`, `/api/models?source=cloud`, `/api/status` and `/api/markets`. Discovery requires login and currency data requires a paid plan.
+
+## Updating an installation
+
+Visible browser tabs compare public/release.json against the installed build and GitHub main every 15 minutes. A newer GitHub version opens a review link. The browser never runs downloaded repository code. After a server upgrade, reload when prompted. Finish drafts and temporary chats first. Session-only keys must be reconnected.
+
+Back up the data directory or Docker volume and keep the same origin, account identities and billing secrets. Review the changes, then run these commands from a clean checkout on main.
+
+```sh
+git pull --ff-only
+docker compose up -d --build
+```
+
+Keep the named volume. Changing the site origin or clearing browser storage can make saved chats, downloads and preferences unavailable. The portable build supports local chat without the hosted API routes.
+
 ## Start with Docker Compose
 
 Clone this repository, then run the following in its root.

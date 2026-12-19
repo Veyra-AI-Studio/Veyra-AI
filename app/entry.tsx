@@ -9,6 +9,7 @@ import {
   GitFork,
   ArrowLeft,
 } from 'lucide-react';
+import { Status, Banner } from './signals';
 import Assistant from './assistant';
 import type { Brand } from './shared';
 const repo = 'https://github.com/lowtidecoder/Veyra-AI';
@@ -61,6 +62,21 @@ export default function Entry({
   const signin =
     (hosted ? '/signin-with-chatgpt?return_to=' : '/login?return_to=') +
     encodeURIComponent(plans === 'stripe' ? '/?plans=stripe' : plans ? '/?plans=compare' : '/');
+  if (page === 'status') return <Status />;
+  if (phase === 'opening' || phase === 'checking')
+    return (
+      <div className="ignition" role="status">
+        <div className="coreHalo">
+          <i />
+          <i />
+          <i />
+          <img alt="" src={logo} />
+        </div>
+        <h1>{name}</h1>
+        <small>{phase === 'checking' ? 'Checking workspace' : 'Opening your workspace'}</small>
+        <div className="ray" />
+      </div>
+    );
   if (phase === 'chat')
     return (
       <div className="revealChat">
@@ -77,25 +93,29 @@ export default function Entry({
     <div className={'gateway ' + phase} style={{ '--accent': brand.color } as CSSProperties}>
       <div className="skyline" />
       <div className="starfield" />
-      <div className="mast">
-        <a className="homeMark" href="/?page=home">
-          <img src={brand.logo || '/favicon.svg'} alt="" />
-          {name}
-        </a>
-        <div className="community">
-          <a
-            href={discord || '/?page=discord'}
-            target={discord ? '_blank' : undefined}
-            rel="noreferrer"
-          >
-            <MessagesSquare size={17} />
-            Discord
+      <div>
+        {!page || page === 'home' ? <Banner /> : null}
+        <div className="mast">
+          <a className="homeMark" href="/?page=home">
+            <img src={brand.logo || '/favicon.svg'} alt="" />
+            {name}
           </a>
-          <a href={repo} target="_blank" rel="noreferrer">
-            <GitFork size={17} />
-            GitHub
-            <ArrowUpRight size={14} />
-          </a>
+          <div className="community">
+            <a href="/?page=status">Status</a>
+            <a
+              href={discord || '/?page=discord'}
+              target={discord ? '_blank' : undefined}
+              rel="noreferrer"
+            >
+              <MessagesSquare size={17} />
+              Discord
+            </a>
+            <a href={repo} target="_blank" rel="noreferrer">
+              <GitFork size={17} />
+              GitHub
+              <ArrowUpRight size={14} />
+            </a>
+          </div>
         </div>
       </div>
       {page === 'download' ? (
@@ -329,9 +349,7 @@ export default function Entry({
               <span className="orbFace" aria-hidden="true" />
             )}
           </div>
-          {phase === 'opening' ? (
-            <p role="status">Opening {name}…</p>
-          ) : (
+          {
             <>
               <h1>
                 What will you <em>create?</em>
@@ -357,7 +375,7 @@ export default function Entry({
                 </small>
               )}
             </>
-          )}
+          }
         </div>
       )}
       {page !== 'download' && (

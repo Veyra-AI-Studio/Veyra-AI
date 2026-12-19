@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     : { row: null, issue: false };
   return json({
     admin,
+    stripeSetup: admin,
     loggedIn: !!uid,
     tier: effective(row),
     prices: await pricing(),
@@ -46,7 +47,11 @@ const schema = z.discriminatedUnion('action', [
     amount: z.number().int(),
   }),
   z.object({ action: z.literal('connect'), key: z.string().trim().max(300) }),
-  z.object({ action: z.literal('portal') }),
+  z.object({
+    action: z.literal('portal'),
+    target: z.enum(['free', 'pro', 'max']).optional(),
+    amount: z.number().int().optional(),
+  }),
   z.object({
     action: z.literal('pricing'),
     pro: z.number().int().min(50).max(99999),
@@ -100,7 +105,7 @@ export async function POST(req: Request) {
   try {
     const url =
       v.action === 'portal'
-        ? await checkout(uid, origin, 'portal')
+        ? await checkout(uid, origin, 'portal', v.amount, v.target)
         : await checkout(uid, origin, v.tier, v.amount);
     if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) throw Error();
     return json({ url });

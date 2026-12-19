@@ -306,6 +306,7 @@ export async function checkout(
   origin: string,
   tier: Paid | 'portal',
   quoted?: number,
+  target?: Tier,
 ) {
   const member = memberId(uid),
     time = now(),
@@ -347,6 +348,36 @@ export async function checkout(
           return_url: origin + '/?plans=billing',
         })
       ).url;
+    if (tier === 'portal' && target && row.subscription) {
+      const sub = await stripe.subscriptions.retrieve(row.subscription);
+      if (
+        sub.customer !== customer ||
+        sub.metadata.app !== app ||
+        sub.metadata.account !== ref ||
+        sub.items.data.length !== 1
+      )
+        throw Error();
+      const item = sub.items.data[0];
+      if (sub.status !== 'active' || sub.cancel_at_period_end) return await portal();
+      if (target !== 'free' && quoted !== prices[target])
+        throw new BillingError('Prices changed. Refresh Plans and try again.');
+      const session = await stripe.billingPortal.sessions.create({
+        customer,
+        configuration: products.portal,
+        return_url: origin + '/?plans=billing',
+        flow_data:
+          target === 'free'
+            ? { type: 'subscription_cancel', subscription_cancel: { subscription: sub.id } }
+            : {
+                type: 'subscription_update_confirm',
+                subscription_update_confirm: {
+                  subscription: sub.id,
+                  items: [{ id: item.id, price: products[target].id, quantity: 1 }],
+                },
+              },
+      });
+      return session.url;
+    }
     if (tier === 'portal') return await portal();
     if (row.session) {
       const prev = await stripe.checkout.sessions.retrieve(row.session);
