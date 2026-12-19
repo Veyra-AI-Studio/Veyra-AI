@@ -7,7 +7,7 @@
 **Self-hosted AI chat with on-device inference, optional cloud integrations, and a built-in code assistant.**
 
 [![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![License](https://img.shields.io/badge/License-[LICENSE]-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-[LICENSE]-blue.svg)](MIT-LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![Build](https://img.shields.io/github/actions/workflow/status/lowtidecoder/Veyra-AI/[workflow].yml?label=build)](https://github.com/lowtidecoder/Veyra-AI/actions)
 
