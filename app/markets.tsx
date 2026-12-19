@@ -35,7 +35,7 @@ export function Markets({
     [term, edit] = useState(topic),
     [hits, results] = useState<Hit[]>([]),
     [status, report] = useState("");
-  const [view, select] = useState("Stocks");
+  const [view, select] = useState("Analysis");
   const [days, range] = useState(30);
   useEffect(() => {
     if (!show) return;
@@ -127,13 +127,13 @@ export function Markets({
     <Modal title={max ? "Trading · Max" : "Trading · Pro"} close={close}>
       <div className="markets">
         <div className="fxbar switchDesk">
-          {["Stocks", "Currencies", "Research"].map((v) => (
+          {["Analysis", "Currencies", "Research"].map((v) => (
             <button aria-pressed={view === v} key={v} onClick={() => select(v)}>
               {v}
             </button>
           ))}
         </div>
-        {view === "Stocks" ? (
+        {view === "Analysis" ? (
           <Equities max={max} ask={ask} />
         ) : view === "Currencies" ? (
           <>

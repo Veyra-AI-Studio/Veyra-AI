@@ -1,8 +1,16 @@
 import { useState } from "react";
-type Bar = { date: string; close: number };
+import { TradeDesk, type Bar } from "./trade-desk";
 export function normalize(input: Bar[]) {
-  const rows = new Map<string, number>();
-  for (const { date, close } of input) {
+  const rows = new Map<string, Bar>();
+  for (const bar of input) {
+    const { date, close, open, high, low } = bar;
+    if (
+      [open, high, low].some((x) => x !== undefined) &&
+      (![open, high, low].every((x) => Number.isFinite(x) && x! > 0) ||
+        low! > Math.min(open!, close) ||
+        high! < Math.max(open!, close))
+    )
+      throw Error("Check the open, high and low for each date.");
     if (
       !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
       !Number.isFinite(Date.parse(date)) ||
@@ -12,12 +20,10 @@ export function normalize(input: Bar[]) {
       rows.has(date)
     )
       throw Error("Expected unique daily dates and positive closing prices.");
-    rows.set(date, close);
+    rows.set(date, bar);
   }
   if (rows.size < 2) throw Error("At least two daily closes are required.");
-  return [...rows]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, close]) => ({ date, close }));
+  return [...rows].sort(([a], [b]) => a.localeCompare(b)).map(([, bar]) => bar);
 }
 export function metrics(bars: Bar[]) {
   const v = bars.map((x) => x.close),
@@ -56,7 +62,7 @@ export function Equities({
     wait(true);
     set(undefined);
     try {
-      if (!/^[A-Z0-9.-]{1,15}$/.test(ticker))
+      if (!/^[A-Z0-9./-]{1,15}$/.test(ticker))
         throw Error("Enter a ticker such as AAPL.");
       let input: Bar[];
       if (file) {
@@ -78,7 +84,17 @@ export function Equities({
             const fields = line.split(",");
             if (fields.length !== cols.length)
               throw Error("Use a simple comma-separated export.");
-            return { date: fields[d].trim(), close: Number(fields[p]) };
+            const value = (name: string) =>
+              cols.includes(name)
+                ? Number(fields[cols.indexOf(name)])
+                : undefined;
+            return {
+              date: fields[d].trim(),
+              close: Number(fields[p]),
+              open: value("open"),
+              high: value("high"),
+              low: value("low"),
+            };
           });
       } else {
         const r = await fetch(
@@ -104,6 +120,9 @@ export function Equities({
         input = result.values.map((x: any) => ({
           date: x.datetime,
           close: Number(x.close),
+          open: Number(x.open),
+          high: Number(x.high),
+          low: Number(x.low),
         }));
       }
       set({
@@ -164,7 +183,14 @@ export function Equities({
   }
   return (
     <div className="equity">
-      <b>Stock research</b>
+      <TradeDesk
+        key={data?.ticker || "demo"}
+        ask={ask}
+        rows={data?.rows}
+        ticker={data?.ticker}
+        source={data ? data.source + " · Daily" : undefined}
+      />
+      <b>Load your market</b>
       <p>
         Set the ticker before importing daily prices. Only summary figures go
         into a draft. Review it before sending to your AI.
@@ -220,7 +246,8 @@ export function Equities({
       <p role="status">
         {busy
           ? "Reading prices…"
-          : error || "CSV format · Date (YYYY-MM-DD), Close"}
+          : error ||
+            "CSV · Date (YYYY-MM-DD), Close. Add Open, High and Low for candles."}
       </p>
       {data && m && end && (
         <>

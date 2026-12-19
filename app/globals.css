@@ -736,3 +736,34 @@ button:focus-visible,a:focus-visible{outline:2px solid #9edffa;outline-offset:3p
 .coming{justify-content:center;font-size:12px;margin-top:16px}
 .gateway:has(.firstLight) .localLink,.gateway:has(.firstLight) .echoLink{position:static;margin:4px auto;transform:none}
 }
+
+/* Trading workspace */
+dialog:has(.td){width:1060px;max-width:96vw;max-height:95dvh;background:radial-gradient(ellipse at top left,#192843,transparent 48%),#0b0f1e;scrollbar-width:thin}
+dialog:has(.td) .panel{padding:18px 22px}
+dialog:has(.td) .bar{margin-bottom:10px}
+dialog:has(.td) .markets{grid-template-columns:minmax(0,1fr)}
+.td{background:#101627;border:1px solid #303b54;border-radius:17px;padding:16px;display:grid;gap:14px;color:#bbc8df;font-size:13px;font-variant-numeric:tabular-nums;grid-template-columns:minmax(0,1fr)}
+.tdhead,.tdmeta,.td strong,.td button{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tdhead,.tdmeta{justify-content:space-between}
+.td strong,.td b{color:#eff5ff;font-size:16px}
+.td em,.td strong svg{color:#7acfff;font-style:normal}
+.tdmeta{border-top:1px solid #ffffff14;padding-top:12px}
+.tdmeta b{font-size:21px;margin-right:8px}
+.td button{padding:8px 12px;background:#202c42;border:1px solid #32435d;color:#e3ecff;border-radius:8px;justify-content:center;font-size:13px}
+.td button:hover,.td button[aria-pressed=true],.td>.tdhead:last-child button{background:#174266;color:#9bdaff;border-color:#367caa}
+.tdlayout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}
+.tdchart,.tdplan{display:grid;background:#0b1020;border:1px solid #273147;border-radius:12px;padding:12px;gap:10px;min-width:0}
+.tdchart{grid-template-columns:minmax(0,1fr);align-content:space-between}
+.tdchart svg{width:100%;display:block;min-height:0}
+.tdchart text{fill:#aab9d3;font-size:12px}
+.tdchart .tdhead{justify-content:flex-start}
+.tdchart .tdhead span{margin-right:auto}
+.tdline{font:12px/1.6 monospace;color:#9db5d8}
+.tdpair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tdpair button:first-child[aria-pressed=true]{background:#104138;color:#62edc6;border-color:#247964}
+.tdpair button:last-child[aria-pressed=true]{background:#482032;color:#ff93ac;border-color:#8b4250}
+.tdpair label{padding:0;display:grid;justify-items:start;gap:5px;min-width:0}
+.tdpair input{min-width:0;padding:8px;background:#131e31;color:white;border:1px solid #293c59;border-radius:7px;font-size:14px;appearance:textfield}
+.tdpair input::-webkit-inner-spin-button{display:none}
+.tdlog p{padding:12px;background:#151e32;margin:8px 0}
+@media(max-width:800px){.tdlayout{grid-template-columns:minmax(0,1fr)}dialog:has(.td) .panel{padding:12px}.td,.tdchart{padding:9px}.tdchart text{font-size:17px}.td button{padding:7px}.equity>.fxbar{flex-wrap:wrap}.tdmeta span{display:block}.tdline{font-size:11px}}
