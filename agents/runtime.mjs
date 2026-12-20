@@ -18,7 +18,7 @@ export async function runAgent({ next, tools, input, signal, maxSteps = 8, onEve
     signal?.throwIfAborted();
     const content = JSON.stringify(result);
     if (typeof content !== "string" || content.length > 32000) throw new Error("Invalid or oversized tool result");
-    history.push({ role: "assistant", action: { type: "tool", name: tool.name, args } }, { role: "tool", name: tool.name, content });
+    history.push({ role: "assistant", action: { type: "tool", name: tool.name, args }, providerOutput: action.providerOutput }, { role: "tool", name: tool.name, callId: action.callId, content });
     emit({ type: "tool-end", name: tool.name, step });
   }
   return { status: "step-limit", history };
