@@ -4,7 +4,12 @@ import { z } from 'zod';
 import { credentials, identity, json, studio, body } from '../service';
 import { instruction, codeGuide, languages, looksSensitive } from '../../shared';
 
+import { runAgent } from '../../../agents/runtime.mjs';
+import { openAINext } from '../../../agents/openai.mjs';
+import { basicTools } from '../../../agents/tools.mjs';
+
 const schema = z.object({
+  agent: z.boolean().optional(),
   messages: z
     .array(
       z.object({
@@ -58,6 +63,19 @@ export async function POST(req: Request) {
     return json({ error: 'Cloud message limit reached. Try On device or come back later.' }, 429);
   const { brand } = await studio(uid);
   try {
+    if (valid.data.agent) {
+      const events = [];
+      const result = await runAgent({
+        input: JSON.stringify(valid.data.messages),
+        next: openAINext({ key, model, instructions: instruction(brand, valid.data.style) }),
+        tools: basicTools(),
+        maxSteps: 3,
+        signal: AbortSignal.timeout(60000),
+        onEvent: event => events.push(event),
+      });
+      if (result.status !== 'completed') return json({ error: 'Agent stopped: ' + result.status, events }, 422);
+      return json({ text: result.content, events });
+    }
     const upstream = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
