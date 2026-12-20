@@ -42,6 +42,18 @@ await app.answer(
   () => {},
 );
 assert.equal(sent.focus, undefined);
+const docs = { task: 'Document', language: 'TypeScript' };
+assert.match(app.codeGuide(docs), /TypeScript/);
+assert.match(app.codeGuide(docs), /documentation/);
+await app.answer(
+  'cloud',
+  app.defaults,
+  'Balanced',
+  [{ role: 'user', content: 'Document this file.', focus: docs }],
+  new AbortController().signal,
+  () => {},
+);
+assert.deepEqual(sent.focus, docs);
 console.log(
-  'Coding guidance, file context, cloud request, normal mode and credential checks passed.',
+  'Coding guidance, document mode, file context, cloud request, normal mode and credential checks passed.',
 );

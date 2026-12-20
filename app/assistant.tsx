@@ -879,6 +879,7 @@ export default function Assistant({
                 ? {
                     Review: 'Paste code for a review…',
                     Optimize: 'Paste code to optimize…',
+                    Document: 'Paste code to document, or attach a file…',
                     Build: 'Describe what you want to build…',
                     Debug: 'Paste your code, error and expected result…',
                     Explain: 'Paste a snippet or attach a file to walk through…',

@@ -74,6 +74,8 @@ Prebuilt artifacts for Windows, macOS, and Linux produced by `npm run package:lo
 
 Prompt templates plus a mode selector. Each mode changes the system prompt and the expected output shape (e.g. Debug emphasizes root-cause analysis; Test emits runnable test cases). Modes are intentionally thin — they should reuse the same inference path as chat.
 
+Modes are `Build`, `Debug`, `Explain`, `Refactor` and `Test` on the free tier, plus `Review`, `Optimize` and `Document` for Code Pro. `Document` writes reference documentation for a pasted snippet or attached file: purpose, parameters, return value, errors and a usage example. Its prompt lives in `tasks` in `app/shared.ts`, and the cloud route's `focus.task` enum must list every mode.
+
 ### Trading research
 
 Read-only research terminal. Input comes from Twelve Data or a CSV upload. Commands:
