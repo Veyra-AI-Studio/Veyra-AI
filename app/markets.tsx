@@ -124,7 +124,7 @@ export function Markets({
   const avg =
     values.slice(-7).reduce((s, n) => s + n, 0) / Math.min(7, values.length);
   return (
-    <Modal title={max ? "Trading · Max" : "Trading · Pro"} close={close}>
+    <Modal title={max ? "Trading · Plus" : "Trading · Standard"} close={close}>
       <div className="markets">
         <div className="fxbar switchDesk">
           {["Analysis", "Currencies", "Research"].map((v) => (

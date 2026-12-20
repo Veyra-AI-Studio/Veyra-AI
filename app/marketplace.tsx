@@ -163,16 +163,16 @@ export function Discover({
     <div className="trial">
       {cloud && !chosen && !query && (
         <div className="astra">
-          <small>OPENAI · PRO &amp; MAX</small>
+          <small>OPENAI · STANDARD &amp; PLUS</small>
           <h2>GPT-6.3 Astra</h2>
-          <p>Complex code, research and design. Requires OpenAI API access and separate billing.</p>
+          <p>Complex code, research and design. Cloud replies use the site’s OpenAI key on paid plans.</p>
           <button onClick={() => connect('gpt-6.3-astra')}>Connect Astra ↗</button>
           <button onClick={() => connect('gpt-6.2-sol')}>Try GPT-6.2 Sol ↗</button>
         </div>
       )}
       <p>
         {cloud
-          ? 'Hosted by OpenRouter. Requires your own API access and may incur fees. Chat subscriptions do not supply API credits.'
+          ? 'Cloud AI runs through the site’s OpenAI connection on Standard and Plus. Other providers use your own keys.'
           : 'Public Hugging Face models. Open a listing to check format, size and browser compatibility.'}
       </p>
       <input

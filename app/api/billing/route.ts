@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { signInPath } from '../../auth';
-import { identity, studio, json, body } from '../service';
+import { credentials, identity, studio, json, body } from '../service';
 import {
   db,
   pricing,
@@ -28,6 +28,7 @@ export async function GET(req: Request) {
     loggedIn: !!uid,
     tier: effective(row),
     prices: await pricing(),
+    cloud: !!credentials().key,
     available: configured && (!test || admin) && (await accepting()),
     test: admin && test,
     hasCustomer: !!row?.customer,
@@ -43,19 +44,19 @@ export async function GET(req: Request) {
 const schema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('checkout'),
-    tier: z.enum(['pro', 'max']),
+    tier: z.enum(['standard', 'plus']),
     amount: z.number().int(),
   }),
   z.object({ action: z.literal('connect'), key: z.string().trim().max(300) }),
   z.object({
     action: z.literal('portal'),
-    target: z.enum(['free', 'pro', 'max']).optional(),
+    target: z.enum(['free', 'standard', 'plus']).optional(),
     amount: z.number().int().optional(),
   }),
   z.object({
     action: z.literal('pricing'),
-    pro: z.number().int().min(50).max(99999),
-    max: z.number().int().min(50).max(99999),
+    standard: z.number().int().min(50).max(99999),
+    plus: z.number().int().min(50).max(99999),
   }),
 ]);
 export async function POST(req: Request) {
@@ -79,12 +80,12 @@ export async function POST(req: Request) {
   }
   if (v.action === 'pricing') {
     if (!admin) return json({ error: 'Only the owner can set prices.' }, 403);
-    if (v.max <= v.pro) return json({ error: 'Set Max above the Pro price.' }, 400);
+    if (v.plus <= v.standard) return json({ error: 'Set Plus above the Standard price.' }, 400);
     await db()
       .prepare(
-        'INSERT INTO prices(id,pro,max) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET pro=excluded.pro,max=excluded.max',
+        'INSERT INTO prices(id,standard,plus) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET standard=excluded.standard,plus=excluded.plus',
       )
-      .bind(v.pro, v.max)
+      .bind(v.standard, v.plus)
       .run();
     return json({ prices: await pricing() });
   }
