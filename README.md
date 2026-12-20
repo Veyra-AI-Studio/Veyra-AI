@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/veyra-ai.png" alt="" width="104">
+<img src="docs/veyra-ai.png" alt="Veyra AI logo" width="104">
 
 # Veyra AI
 
