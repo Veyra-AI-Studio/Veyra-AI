@@ -10,6 +10,10 @@
 
 </div>
 
+## Search your conversations
+
+Open **Search chats** and choose **Questions**, **Replies** or **Saved**. Type a phrase to see matching passages. Search runs in your browser and sends no requests to a model. [Try the sample](https://lowtidecoder.github.io/Veyra-AI/).
+
 ## Choose where your model runs
 
 | Mode | Best for | What you need |

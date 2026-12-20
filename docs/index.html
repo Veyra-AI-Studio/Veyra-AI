@@ -313,14 +313,50 @@
           grid-template-columns: 1fr;
         }
       }
-    </style>
+
+    :root{color-scheme:dark}
+    .hero{position:relative;isolation:isolate}
+    .hero:before{content:"";position:absolute;inset:0 -3%;z-index:-1;background:radial-gradient(ellipse at 72% 48%,#6554ec30,transparent 65%);pointer-events:none}
+    .hero h1 em,.hero h1 span{background:linear-gradient(110deg,#cdb7ff,#89edff);background-clip:text;color:transparent}
+    :focus-visible{outline:3px solid #9feaff;outline-offset:4px}
+    .discord-tabs,.nav-links,nav{flex-wrap:wrap}
+    .discord-card,.card,.finder{box-shadow:0 16px 60px #03031545}
+    .finder{min-width:0;background:linear-gradient(145deg,#201e40,#111127);border:1px solid #ffffff26;border-radius:22px;padding:22px;text-align:left}
+    .finder label{display:flex;align-items:center;gap:10px;font-weight:700}
+    .finder label small{margin-left:auto;font-size:11px;letter-spacing:1px;color:#a1eaff}
+    .finder input{background:#09091a;border:1px solid #ffffff32;border-radius:10px;color:white;padding:13px;width:100%;font:inherit;margin:16px 0 6px}
+    .finder li{padding:11px 0;list-style:none;border-bottom:1px solid #ffffff16;font-size:14px}
+    .finder li:last-child{border:0}
+    .finder li span{display:block;color:#c4c2df;margin-top:3px}
+    .mark-wrap{background:repeating-radial-gradient(circle,#0000 0 32px,#ad9eff23 33px 34px);border-radius:50%;padding:24px}
+    .mark{filter:drop-shadow(0 0 35px #9070ff66)}
+    .tab-btn.active{box-shadow:inset 0 -2px #a1eaff}
+    @media(max-width:700px){
+      nav{justify-content:center;gap:10px;padding:14px 0;height:auto}
+      .nav-links{justify-content:center;gap:12px;font-size:13px}
+      .card,.finder,.discord-card,.grid-2>*{min-width:0;overflow-wrap:anywhere}
+      .discord-tabs{padding:10px;gap:5px}
+      .tab-btn{padding:9px}
+      .compare{overflow:auto}
+      .hero{padding:36px 0}
+      .hero:before{inset:0}
+    }
+
+    @media(min-width:821px){
+      .hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:48px;text-align:left;padding:64px 0}
+      .hero h1{font-size:clamp(48px,5vw,72px)}
+    }
+    @media(max-width:820px){.finder{margin-top:24px}}
+    .card{border-top:2px solid #90e4ff}
+    .card+.card{border-top-color:#bd9bff}
+</style>
   </head>
   <body>
     <header>
       <div class="container">
         <nav>
           <a class="brand" href="./">
-            <span class="brand-dot">V</span>
+            <img src="orb.webp" alt="" width="38" height="38">
             <span>Veyra</span>
           </a>
           <div class="nav-links">
@@ -334,12 +370,33 @@
 
     <main class="container">
       <section class="hero">
-        <span class="eyebrow">OPEN SOURCE · MIT LICENSE</span>
-        <h1>Where will you <em>run Veyra?</em></h1>
-        <p>Chat privately on your computer or bring an AI assistant to your Discord server.</p>
+        <div>
+          <span class="eyebrow">VEYRA AI · 1.5</span>
+          <h1>Chat locally.<br><em>Find it later.</em></h1>
+          <p>Search your questions, replies and saved messages on your device. Run Veyra in your browser or bring Echo to Discord.</p>
+          <div class="cta-row"><a class="cta" href="#editions">Choose your edition ↓</a>
+          <a class="btn-secondary" href="https://github.com/lowtidecoder/Veyra-AI/releases/tag/v1.5.0">Release notes ↗</a></div>
+        </div>
+        <div class="finder">
+          <label for="sample"><img src="orb.webp" alt="" width="34" height="34">Search chats <small>LOCAL DEMO</small></label>
+          <input id="sample" type="search" placeholder="Try “Friday” or “design”" autocomplete="off" maxlength="100">
+          <ul aria-live="polite">
+            <li>Launch checklist<span>You · What needs to ship by Friday?</span></li>
+            <li>Design review<span>Veyra · Test the new palette in daylight.</span></li>
+            <li>Weekend plans<span>You · Save the coastal trail for Sunday.</span></li>
+          </ul>
+          <small id="none" hidden>No matches. Try another word.</small>
+        </div>
       </section>
-
-      <div class="grid-2">
+      <script>
+        const samples = [...document.querySelectorAll('.finder li')];
+        document.getElementById('sample').addEventListener('input', event => {
+          const term = event.target.value.trim().toLowerCase();
+          for (const item of samples) item.hidden = !item.textContent.toLowerCase().includes(term);
+          document.getElementById('none').hidden = samples.some(item => !item.hidden);
+        });
+      </script>
+      <div class="grid-2" id="editions">
         <!-- Veyra Local -->
         <article class="card">
           <span class="card-tag">Windows · macOS · Linux</span>

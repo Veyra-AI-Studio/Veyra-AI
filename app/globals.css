@@ -794,3 +794,8 @@ dialog:has(.lab){width:1260px;background:radial-gradient(ellipse at 0 0,#142f3b,
 .td:has(.lab){background:linear-gradient(140deg,#101f2c,#0c1322);border-color:#273c4a}
 @media(max-width:860px){.labnav{grid-template-columns:repeat(5,1fr)}.labnav button{font-size:10px}.labbody{gap:5px;padding:8px}.labbody button{font-size:11px}.feedbar .fxbar{flex-wrap:wrap}.feedbar details[open] input{max-width:100%}}
 @media(prefers-reduced-motion:reduce){.labbody{animation:none}}
+
+.chat-scopes{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chat-scopes button{font-size:.85rem;padding:6px 10px;border:1px solid #9086aa66;border-radius:20px}
+.chat-scopes button[aria-pressed=true]{color:#191331;background:#c7baff}
+.chat-scopes small{margin-left:auto}

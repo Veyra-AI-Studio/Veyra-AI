@@ -1,4 +1,5 @@
 'use client';
+import {findChats, scopes, type Scope} from './chat-search';
 import { Banner, Updates, Health } from './signals';
 import { restore, type Connection } from './connect';
 import { Markets } from './markets';
@@ -199,6 +200,7 @@ export default function Assistant({
   const [status, busy] = useState(''),
     [output, stream] = useState(''),
     [error, fail] = useState('');
+  const [chatScope, setScope] = useState<Scope>('All');
   const [query, search] = useState(''),
     [target, edit] = useState<Chat | null>(null);
   const [renamed, rename] = useState(''),
@@ -335,6 +337,7 @@ export default function Assistant({
     drawer(false);
     open(null);
     search('');
+    if (m === 'search') setScope('All');
     show(m);
     if (m === 'settings' || m === 'providers') identify(prefs.name);
     if (m === 'plans') {
@@ -573,11 +576,7 @@ export default function Assistant({
   const saved = chats.flatMap((c) =>
     c.turns.flatMap((t, i) => (t.saved ? [{ chat: c, turn: t, i }] : [])),
   );
-  const matches = chats.filter((c) =>
-    [c.title, ...c.turns.map((t) => t.content)].some((t) =>
-      t.toLowerCase().includes(query.toLowerCase()),
-    ),
-  );
+  const matches = modal === 'search' ? findChats(chats, query, chatScope) : [];
   const showPrompts = prompts
     .map((p, i) => ({ ...p, i }))
     .filter((p) => (p.name + ' ' + p.text).toLowerCase().includes(query.toLowerCase()));
@@ -1368,15 +1367,20 @@ export default function Assistant({
       )}
       {modal === 'search' && (
         <Modal title="Search chats" close={close}>
-          {findBox('Search titles and messages')}
+          {findBox(chatScope === 'All' ? 'Search titles and messages' : 'Search ' + chatScope.toLowerCase())}
+          <div className="chat-scopes" role="group" aria-label="Search in">
+            {scopes.map(option => <button key={option} aria-pressed={chatScope === option}
+              onClick={() => setScope(option)}>{option}</button>)}
+            <small role="status">{matches.length} {matches.length === 1 ? 'chat' : 'chats'}</small>
+          </div>
           <div className="list">
-            {matches.map((c) => (
+            {matches.map(({chat:c, preview}) => (
               <div className="list-row" key={c.id}>
                 <button className="entry" onClick={() => reset(c.id)}>
                   <MessageSquare size={17} />
                   <div>
                     {c.title}
-                    <small>{new Date(c.updated).toLocaleString()}</small>
+                    <small title={preview}>{preview || new Date(c.updated).toLocaleString()}</small>
                   </div>
                 </button>
                 <button className="icon" aria-label={'Manage ' + c.title} onClick={() => manage(c)}>

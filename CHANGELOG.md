@@ -1,3 +1,13 @@
+# Veyra AI 1.5.0
+
+## Search inside your conversations
+
+Open Search chats and narrow results to questions, replies or saved messages. A preview shows the first matching passage from each chat, with a result count as you type. Searches run on your device.
+
+[Try the sample search](https://lowtidecoder.github.io/Veyra-AI/) · [Docker setup](https://github.com/lowtidecoder/Veyra-AI#run-with-docker)
+
+This release includes the coding workspace, desktop model support and market research tools from the 1.4 codebase. Use the source archive or rebuild your existing Compose deployment with `docker compose up --build -d`. The separately hosted standalone download has its own update cycle.
+
 # Veyra AI 1.3.0
 
 - Open Models → Desktop to choose among five local models from 1.4 to 43 GB. Install Ollama first. Allow your trusted Veyra origin in Ollama if needed. The terminal command can download weights when browser downloads are blocked. Connecting still requires local API access. Check available memory and each model’s license.
