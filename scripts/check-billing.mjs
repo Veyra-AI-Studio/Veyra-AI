@@ -90,7 +90,7 @@ let ready = false,
 const price = (tier) => ({
   id: 'price_' + tier,
   product: 'prod_' + tier,
-  unit_amount: tier === 'pro' ? 999 : 1999,
+  unit_amount: tier === 'standard' ? 1499 : 2499,
   metadata: { app, tier },
   currency: 'usd',
   recurring: { interval: 'month', interval_count: 1 },
@@ -106,7 +106,7 @@ globalThis.fetch = async (input, init) => {
     case '/v1/account':
       return response({ id: 'acct_fixture', charges_enabled: ready, details_submitted: ready });
     case '/v1/prices':
-      return response({ data: [price(url.search.includes('_pro_') ? 'pro' : 'max')] });
+      return response({ data: [price(url.search.includes('_standard_') ? 'standard' : 'plus')] });
     case '/v1/billing_portal/configurations':
       portal++;
       portalParams = body;
@@ -125,7 +125,7 @@ globalThis.fetch = async (input, init) => {
         customer,
         url: 'https://checkout.stripe.com/fixture',
         status: 'open',
-        metadata: { tier: 'pro', amount: '999' },
+        metadata: { tier: 'standard', amount: '1499' },
       };
       return response(session);
     case '/v1/checkout/sessions/cs_fixture':
@@ -148,7 +148,7 @@ const req = (data, headers = {}) =>
     body: data ? JSON.stringify(data) : undefined,
   });
 const state = async () => await (await billing.GET(req())).json();
-const order = { action: 'checkout', amount: 999, tier: 'pro' };
+const order = { action: 'checkout', amount: 1499, tier: 'standard' };
 const post = async (data = order) => await billing.POST(req(data));
 const signed = async (id, type = 'invoice.paid', customerId = customer) => {
   const event = {
@@ -168,8 +168,8 @@ assert.equal((await post()).status, 401);
 assert.equal((await state()).available, false);
 globalThis.uid = 'visitor';
 assert.equal((await post()).status, 503);
-assert.equal((await post({ action: 'pricing', pro: 200, max: 500 })).status, 403);
-assert.equal((await lib.GET(req(null, { 'x-plan-preview': 'max' }))).status, 403);
+assert.equal((await post({ action: 'pricing', standard: 200, plus: 500 })).status, 403);
+assert.equal((await lib.GET(req(null, { 'x-plan-preview': 'plus' }))).status, 403);
 assert.equal((await wh.POST(req({ id: 'unverified' }))).status, 400);
 assert.equal(calls, 0);
 fixture.STRIPE_SECRET_KEY = ['rk', 'live', 'fixture'].join('_');
@@ -183,7 +183,7 @@ assert.equal(
 );
 globalThis.uid = 'owner';
 assert.equal((await state()).available, true);
-assert.equal((await lib.GET(req(null, { 'x-plan-preview': 'max' }))).status, 200);
+assert.equal((await lib.GET(req(null, { 'x-plan-preview': 'plus' }))).status, 200);
 assert.equal((await post({ ...order, amount: 1 })).status, 502);
 assert.equal(sessions, 0);
 for (let i = 0; i < 2; i++)
@@ -193,7 +193,7 @@ assert.equal(portal, 1);
 assert.equal(portalParams.get('features[invoice_history][enabled]'), 'true');
 assert.equal(portalParams.get('features[subscription_cancel][mode]'), 'at_period_end');
 assert.equal(params.get('mode'), 'subscription');
-assert.equal(params.get('line_items[0][price]'), 'price_pro');
+assert.equal(params.get('line_items[0][price]'), 'price_standard');
 assert.equal(params.get('customer'), customer);
 assert.equal((await state()).tier, 'free');
 session.status = 'complete';
@@ -204,7 +204,7 @@ sub = {
   metadata: { app, account: params.get('subscription_data[metadata][account]') },
   status: 'active',
   latest_invoice: { status: 'open', customer },
-  items: { data: [{ quantity: 1, current_period_end: end, price: price('pro') }] },
+  items: { data: [{ quantity: 1, current_period_end: end, price: price('standard') }] },
 };
 async function check(id, tier, type) {
   assert.equal((await signed('evt_' + id, type)).status, 200);
@@ -212,9 +212,9 @@ async function check(id, tier, type) {
 }
 await check('unpaid', 'free', 'customer.subscription.created');
 sub.latest_invoice.status = 'paid';
-await check('paid', 'pro');
+await check('paid', 'standard');
 const before = calls;
-await check('paid', 'pro');
+await check('paid', 'standard');
 assert.equal(calls, before);
 const save = async () =>
   lib.POST(req({ action: 'save', kind: 'profile', title: 'Editor', content: 'Edit for clarity.' }));
@@ -222,11 +222,11 @@ assert.equal((await save()).status, 200);
 assert.equal((await save()).status, 409);
 assert.equal((await (await post()).json()).url, 'https://billing.stripe.com/fixture');
 assert.equal(sessions, 1);
-sub.items.data[0].price = price('max');
-await check('upgrade', 'max', 'customer.subscription.updated');
+sub.items.data[0].price = price('plus');
+await check('upgrade', 'plus', 'customer.subscription.updated');
 assert.equal((await save()).status, 200);
 sub.cancel_at_period_end = true;
-await check('scheduled', 'max', 'customer.subscription.updated');
+await check('scheduled', 'plus', 'customer.subscription.updated');
 assert.equal((await state()).cancel, true);
 sub.status = 'past_due';
 await check('failed', 'free', 'invoice.payment_failed');
@@ -234,7 +234,7 @@ sub.status = 'active';
 sub.items.data[0].current_period_end = end - 6000;
 await check('expired', 'free');
 sub.items.data[0].current_period_end = end;
-await check('recovered', 'max');
+await check('recovered', 'plus');
 sub.status = 'canceled';
 await check('ended', 'free', 'customer.subscription.deleted');
 await check('oldpaid', 'free');

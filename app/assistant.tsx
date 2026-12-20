@@ -168,7 +168,7 @@ export default function Assistant({
   const [folder, filterFolder] = useState('');
   const [project, assignProject] = useState('');
   const paid = plans.tier !== 'free';
-  const isMax = plans.tier === 'max';
+  const isMax = plans.tier === 'plus';
   const projects = Array.from(
     new Set(chats.map((c) => c.project).filter((v): v is string => !!v)),
   ).sort();
@@ -622,7 +622,7 @@ export default function Assistant({
         </button>
         <button className="devMode fxLink" onClick={() => present(paid ? 'markets' : 'plans')}>
           <GitBranch />
-          Trading <small>{isMax ? 'MAX' : paid ? 'PRO' : 'PRO+'}</small>
+          Trading <small>{isMax ? 'PLUS' : paid ? 'STANDARD' : 'PRO+'}</small>
         </button>
         <button onClick={() => present('search')}>
           <Search />

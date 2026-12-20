@@ -6,10 +6,10 @@ export async function GET(req: Request) {
   if (!uid) return json({ error: 'Sign in first.' }, 401);
   const tier = await access(uid, req.headers.get('x-plan-preview'));
   const q = new URL(req.url).searchParams;
-  if (tier === 'free' || (q.get('max') === '1' && tier !== 'max'))
+  if (tier === 'free' || (q.get('max') === '1' && tier !== 'plus'))
     return json({ error: 'Upgrade required.' }, 403);
   if (q.has('check')) return json({ tier });
-  const days = tier === 'max' ? 90 : 30;
+  const days = tier === 'plus' ? 90 : 30;
   const from = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   try {
     const r = await fetch(

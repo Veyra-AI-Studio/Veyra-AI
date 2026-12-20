@@ -1,14 +1,14 @@
-export const tiers = ['free', 'pro', 'max'] as const;
+export const tiers = ['free', 'standard', 'plus'] as const;
 export type Tier = (typeof tiers)[number];
 export type Paid = Exclude<Tier, 'free'>;
-export const names = { free: 'Free', pro: 'Pro', max: 'Max' };
+export const names = { free: 'Free', standard: 'Standard', plus: 'Plus' };
 export const limits = {
   free: { prompt: 0, profile: 0 },
-  pro: { prompt: 25, profile: 1 },
-  max: { prompt: 100, profile: 10 },
+  standard: { prompt: 25, profile: 1 },
+  plus: { prompt: 100, profile: 10 },
 };
-export type Prices = { pro: number; max: number };
-export const defaultsUSD: Prices = { pro: 999, max: 1999 };
+export type Prices = { standard: number; plus: number };
+export const defaultsUSD: Prices = { standard: 1499, plus: 2499 };
 export const dollars = (cents: number) => '$' + (cents / 100).toFixed(cents % 100 ? 2 : 0);
 export type Item = { id: string; title: string; content: string; kind: 'prompt' | 'profile' };
 export type Account = {
@@ -30,6 +30,7 @@ export type Account = {
   accountRef?: string;
   webhook?: boolean;
   canConnect?: boolean;
+  cloud?: boolean;
 };
 export const initial: Account = {
   tier: 'free',

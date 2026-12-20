@@ -190,9 +190,9 @@ export function Collection({
                 <Plus size={15} />
                 New {label}
               </button>
-            ) : tier === 'pro' ? (
+            ) : tier === 'standard' ? (
               <button className="soft" onClick={compare}>
-                View Max
+                View Plus
               </button>
             ) : null}
           </div>
@@ -232,7 +232,7 @@ export function Collection({
             </div>
           )}
           <p className="small">To download one chat, open its menu in Recent chats.</p>
-          {tier === 'max' && (
+          {tier === 'plus' && (
             <button className="soft" disabled={!hasChats} onClick={bulk}>
               <Download size={16} />
               Export all chats from this browser

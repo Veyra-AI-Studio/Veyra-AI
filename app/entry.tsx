@@ -278,7 +278,7 @@ export default function Entry({
               </p>
               <h2>Paid plans</h2>
               <p>
-                Where available, Pro and Max renew monthly in USD at the price
+                Where available, Standard and Plus renew monthly in USD at the price
                 shown at checkout until canceled. Stripe processes payments. Use
                 Plans → Manage billing to view invoices or cancel before
                 renewal. Cancellation takes effect at the end of the paid

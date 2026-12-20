@@ -282,13 +282,13 @@ export function Connect({
             {providers.map((p, i) => (
               <option value={i} key={p.name}>
                 {p.name}
-                {premium(i) ? " · Pro" : ""}
+                {premium(i) ? " · Standard" : ""}
               </option>
             ))}
           </select>
           {!paid && premium(index) ? (
             <button className="solid" onClick={plans}>
-              Unlock with Pro or Max
+              Unlock with Standard or Plus
             </button>
           ) : (
             <>

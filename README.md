@@ -38,8 +38,8 @@ For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt
 
 ## Explore the workspace
 
-- **Veyra Code** · Paste code or attach a file, then choose Build, Debug, Explain, Refactor or Test. Pro adds Review, Optimize and Document, which writes reference docs for the snippet.
-- **Projects** · Max members can group chats, branch a conversation and export it as Markdown.
+- **Veyra Code** · Paste code or attach a file, then choose Build, Debug, Explain, Refactor or Test. Standard and Plus add Review, Optimize and Document, which writes reference docs for the snippet.
+- **Projects** · Plus members can group chats, branch a conversation and export it as Markdown.
 - **[Trading terminal](TRADING.md)** · Study charts and backtest ideas with read-only Alpaca data.
 - **[Veyra Echo](https://github.com/lowtidecoder/Veyra-Echo)** · Run a separate Discord assistant for your community.
 

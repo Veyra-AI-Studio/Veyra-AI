@@ -124,7 +124,7 @@ export async function accepting() {
 }
 export async function pricing() {
   return (
-    (await db().prepare('SELECT pro,max FROM prices WHERE id=1').first<Prices>()) || defaultsUSD
+    (await db().prepare('SELECT standard,plus FROM prices WHERE id=1').first<Prices>()) || defaultsUSD
   );
 }
 export const memberId = (uid: string) => uid + (isTest() ? '/test' : '/live');
@@ -177,7 +177,7 @@ export async function refresh(row: Member, eventId?: string) {
     saved &&
     saved.tier === tier &&
     saved.cents === p.unit_amount &&
-    (tier === 'pro' || tier === 'max') &&
+    (tier === 'standard' || tier === 'plus') &&
     p.metadata?.app === app &&
     p.recurring?.interval === 'month' &&
     p.recurring.interval_count === 1 &&
@@ -234,7 +234,7 @@ export async function membership(uid: string, force = false) {
   return { row, issue: false };
 }
 export async function access(uid: string, preview: string | null) {
-  if ((preview === 'pro' || preview === 'max') && (await studio(uid)).admin) return preview;
+  if ((preview === 'standard' || preview === 'plus') && (await studio(uid)).admin) return preview;
   return effective((await membership(uid)).row);
 }
 async function price(stripe: Stripe, tier: Paid, cents: number, name: string) {
@@ -267,16 +267,16 @@ async function price(stripe: Stripe, tier: Paid, cents: number, name: string) {
   return { id: p.id, product: p.product };
 }
 async function catalog(stripe: Stripe, name: string, prices: Prices) {
-  const [pro, max] = await Promise.all([
-    price(stripe, 'pro', prices.pro, name),
-    price(stripe, 'max', prices.max, name),
+  const [standard, plus] = await Promise.all([
+    price(stripe, 'standard', prices.standard, name),
+    price(stripe, 'plus', prices.plus, name),
   ]);
-  const key = await digest(pro.id + '|' + max.id);
+  const key = await digest(standard.id + '|' + plus.id);
   const saved = await db()
     .prepare('SELECT stripe_id FROM billing_catalog WHERE ref=?')
     .bind('portal/' + key)
     .first<{ stripe_id: string }>();
-  if (saved) return { pro, max, portal: saved.stripe_id };
+  if (saved) return { standard, plus, portal: saved.stripe_id };
   const portal = await stripe.billingPortal.configurations.create(
     {
       business_profile: { headline: 'Manage your ' + name + ' membership' },
@@ -289,8 +289,8 @@ async function catalog(stripe: Stripe, name: string, prices: Prices) {
           default_allowed_updates: ['price'],
           proration_behavior: 'always_invoice',
           products: [
-            { product: pro.product, prices: [pro.id] },
-            { product: max.product, prices: [max.id] },
+            { product: standard.product, prices: [standard.id] },
+            { product: plus.product, prices: [plus.id] },
           ],
         },
       },
@@ -299,7 +299,7 @@ async function catalog(stripe: Stripe, name: string, prices: Prices) {
     { idempotencyKey: 'portal-' + key },
   );
   await remember('portal/' + key, portal.id, 0, 'portal');
-  return { pro, max, portal: portal.id };
+  return { standard, plus, portal: portal.id };
 }
 export async function checkout(
   uid: string,

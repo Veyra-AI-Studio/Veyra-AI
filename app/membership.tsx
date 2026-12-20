@@ -33,7 +33,7 @@ export function usePlans() {
   const [profileId, choose] = useState('');
   const profile = items
     .filter((v) => v.kind === 'profile')
-    .slice(0, tier === 'pro' ? 1 : tier === 'max' ? 10 : 0)
+    .slice(0, tier === 'standard' ? 1 : tier === 'plus' ? 10 : 0)
     .find((v) => v.id === profileId);
   async function refresh(sync = false) {
     try {
@@ -105,18 +105,20 @@ const features = {
     '9 built-in prompts',
     'Saved replies and chat history',
     'Text and code attachments',
+    'Cloud AI · included OpenAI key',
   ],
-  pro: [
+  standard: [
     'Everything in Free',
-    'GPT, Claude & DeepSeek¹',
+    'Cloud AI · GPT via OpenAI',
     'Code Pro · Review, optimize & document',
     'Trading · FX & topic tracking',
     '25 prompts · 1 profile',
     'Sync tools & export chats',
   ],
-  max: [
-    'Everything in Pro',
-    'Trading Max · 90-day charts',
+  plus: [
+    'Everything in Standard',
+    'Longer cloud replies · 4× daily messages',
+    'Trading Plus · 90-day charts',
     'FX comparison & CSV exports',
     '100 prompts · 10 profiles',
     'Project folders and exports',
@@ -126,13 +128,13 @@ const features = {
 };
 const labels = {
   free: 'For everyday questions.',
-  pro: 'For coding and research.',
-  max: 'For deeper market analysis.',
+  standard: 'For coding and research.',
+  plus: 'For deeper market analysis.',
 };
-const icons = { free: Layers3, pro: Sparkles, max: Star };
+const icons = { free: Layers3, standard: Sparkles, plus: Star };
 type State = ReturnType<typeof usePlans>;
 function Ridge({ tier }: { tier: Tier }) {
-  const peak = tier === 'max' ? 83 : tier === 'pro' ? 65 : 44;
+  const peak = tier === 'plus' ? 83 : tier === 'standard' ? 65 : 44;
   return (
     <svg className="ridge" aria-hidden="true" viewBox="0 0 300 105" preserveAspectRatio="none">
       <circle cx="229" cy={102 - peak} r="16" fill="currentColor" opacity=".38" />
@@ -180,7 +182,7 @@ function Sample({ tier, back }: { tier: Paid; back: () => void }) {
         <input maxLength={80} value={topic} onChange={(e) => setTopic(e.target.value)} />
       </label>
       <div className="row" style={{ flexWrap: 'wrap' }}>
-        {['Direct', 'Polished', 'Playful'].slice(0, tier === 'max' ? 3 : 1).map((v, i) => (
+        {['Direct', 'Polished', 'Playful'].slice(0, tier === 'plus' ? 3 : 1).map((v, i) => (
           <button
             key={v}
             className={i === voice ? 'solid' : 'soft'}
@@ -195,9 +197,9 @@ function Sample({ tier, back }: { tier: Paid; back: () => void }) {
         {lines[voice]}
       </p>
       <p className="small">
-        {tier === 'max'
-          ? 'Max adds ten profiles, project folders, chat branches and project exports.'
-          : 'Pro lets you save one custom voice and 25 reusable prompts.'}{' '}
+        {tier === 'plus'
+          ? 'Plus adds ten profiles, project folders, chat branches and project exports.'
+          : 'Standard lets you save one custom voice and 25 reusable prompts.'}{' '}
         Checkout is paused.
       </p>
       <button className="soft" onClick={back}>
@@ -224,15 +226,18 @@ export function Plans({
   const [setup, setSetup] = useState(result === 'stripe');
   const [edit, setEdit] = useState(false),
     [prices, update] = useState({
-      pro: (a.prices.pro / 100).toFixed(2),
-      max: (a.prices.max / 100).toFixed(2),
+      standard: (a.prices.standard / 100).toFixed(2),
+      plus: (a.prices.plus / 100).toFixed(2),
     });
   const [loading, setLoading] = useState(''),
     [error, setError] = useState('');
   useEffect(() => {
     if (!edit)
-      update({ pro: (a.prices.pro / 100).toFixed(2), max: (a.prices.max / 100).toFixed(2) });
-  }, [a.prices.pro, a.prices.max, edit]);
+      update({
+        standard: (a.prices.standard / 100).toFixed(2),
+        plus: (a.prices.plus / 100).toFixed(2),
+      });
+  }, [a.prices.standard, a.prices.plus, edit]);
   async function act(what: Paid | 'portal' | 'pricing', target?: Tier) {
     if (loading) return;
     setLoading(what);
@@ -240,7 +245,11 @@ export function Plans({
     try {
       const action =
         what === 'pricing'
-          ? { action: what, pro: Math.round(+prices.pro * 100), max: Math.round(+prices.max * 100) }
+          ? {
+              action: what,
+              standard: Math.round(+prices.standard * 100),
+              plus: Math.round(+prices.plus * 100),
+            }
           : what === 'portal'
             ? {
                 action: what,
@@ -451,7 +460,7 @@ export function Plans({
     if (a.included)
       return (
         <button className="tier-action selected" onClick={close}>
-          {t === 'max' ? 'Owner · Max included' : 'Included with Max'}
+          {t === 'plus' ? 'Owner · Plus included' : 'Included with Plus'}
         </button>
       );
     if (t === a.tier)
@@ -503,7 +512,7 @@ export function Plans({
         >
           <h3>Monthly prices in USD</h3>
           <div className="price-inputs">
-            {(['pro', 'max'] as const).map((t) => (
+            {(['standard', 'plus'] as const).map((t) => (
               <label key={t}>
                 {names[t]}
                 <input
@@ -608,8 +617,8 @@ export function Plans({
               )}
               {a.available && !preview && (
                 <>
-                  <button onClick={() => previewPlan('pro')}>Preview Pro</button>
-                  <button onClick={() => previewPlan('max')}>Preview Max</button>
+                  <button onClick={() => previewPlan('standard')}>Preview Standard</button>
+                  <button onClick={() => previewPlan('plus')}>Preview Plus</button>
                 </>
               )}
             </div>
@@ -632,7 +641,7 @@ export function Plans({
           )}
           {a.included && a.managed && (
             <p>
-              Complimentary Max is active. Manage any separate paid subscription below to stop
+              Complimentary Plus is active. Manage any separate paid subscription below to stop
               renewals.
             </p>
           )}
@@ -658,7 +667,7 @@ export function Plans({
                   <div className="tier-title">
                     <Icon size={21} />
                     <h3>{names[t]}</h3>
-                    {t === 'pro' && <span>Recommended</span>}
+                    {t === 'standard' && <span>Recommended</span>}
                   </div>
                   <p className="tier-desc">{labels[t]}</p>
                   <div className="price">
@@ -681,14 +690,15 @@ export function Plans({
           <details className="planGuide">
             <summary>Compare tools &amp; understand plan changes</summary>
             <p>
-              <b>Pro</b> · Review a pasted file for edge cases, plan a refactor, optimize a slow
-              function, generate tests or write reference docs for it. Save reusable prompts and a
-              coding profile. Follow a research topic and chart 30 days of daily currency rates.
+              <b>Standard</b> · Cloud AI with GPT via OpenAI, plus Code Pro: review a pasted file
+              for edge cases, plan a refactor, optimize a slow function, generate tests or write
+              reference docs for it. Save reusable prompts and a coding profile. Follow a research
+              topic and chart 30 days of daily currency rates.
             </p>
             <p>
-              <b>Max</b> · Group chats by project, branch a conversation to compare two
-              implementations, and export all chats. Compare six currencies over 7, 30 or 90 days
-              and download CSV data.
+              <b>Plus</b> · Everything in Standard with longer cloud replies, more daily messages,
+              project folders, chat branches, project exports and 90-day currency charts with CSV
+              downloads.
             </p>
             <p>
               Stripe shows any prorated amount before you confirm a paid switch. Cancel to Free at
@@ -719,9 +729,9 @@ export function Plans({
             {a.available ? <ShieldCheck size={17} /> : <Eye size={17} />}
             <span>
               {a.available
-                ? 'Paid plans renew monthly in USD. View invoices, switch plans or cancel in Stripe.'
+                ? 'Paid plans renew monthly in USD. Standard or Plus can be switched in Stripe.'
                 : 'Preview paid features for free while checkout is paused.'}{' '}
-              ¹ Bring your own provider keys. Usage billed separately.
+              ¹ Cloud AI uses the site’s OpenAI key. Other providers use your own keys.
             </span>
           </div>
           {!a.loggedIn && !a.available && a.signin && (
