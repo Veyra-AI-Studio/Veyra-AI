@@ -3,7 +3,7 @@ export const defaults = {
   name: 'Veyra',
   greeting: 'How can I help today?',
   color: colors[0],
-  discord: 'https://discord.gg/d9pKS3YaQ',
+  discord: 'https://discord.gg/SpGRKHrmAe',
   support: 'lowtidecoder@proton.me',
   logo: '',
   landscape: true,

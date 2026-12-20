@@ -47,6 +47,7 @@ export async function studio(userId: string | null, initialize = false) {
     .prepare('SELECT owner,brand FROM studio WHERE id=1')
     .first<{ owner: string; brand: string }>();
   const brand: Brand = row ? brandSchema.parse(JSON.parse(row.brand)) : defaults;
+  if (brand.discord === 'https://discord.gg/d9pKS3YaQ') brand.discord = defaults.discord;
   return { admin: !!userId && row?.owner === userId, brand };
 }
 export async function body(req: Request, limit: number) {

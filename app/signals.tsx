@@ -215,14 +215,14 @@ export function Status() {
         </p>
         <a
           className="supportLink"
-          href="https://discord.gg/d9pKS3YaQ"
+          href="https://discord.gg/SpGRKHrmAe"
           target="_blank"
           rel="noreferrer"
         >
           <MessagesSquare />
           Veyra AI Discord <ArrowUpRight />
         </a>
-        <a className="supportLink" href="https://discord.gg/pt2Z6Qaa8" target="_blank" rel="noreferrer">
+        <a className="supportLink" href="https://discord.gg/bttVsumf8E" target="_blank" rel="noreferrer">
           <MessagesSquare /> Veyra Echo Discord <ArrowUpRight />
         </a>
       </section>
