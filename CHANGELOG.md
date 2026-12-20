@@ -1,3 +1,7 @@
+# Veyra AI 1.6.0
+
+A new desktop download page pairs an illustrated landscape with a local search demo. Admins can review and approve pinned Render updates. The standalone download keeps installation under your control.
+
 # Veyra AI 1.5.0
 
 ## Search inside your conversations

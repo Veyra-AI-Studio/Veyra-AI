@@ -1089,7 +1089,7 @@ export default function Assistant({
           ))}
         </div>
         <Banner />
-        <Updates
+        <Updates portable={!!portable} admin={!!config?.admin}
           blocked={
             !!(
               pending ||

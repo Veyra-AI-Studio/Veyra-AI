@@ -20,6 +20,8 @@ try {
   }
   const get = (path, headers = {}) => fetch(base + path, { headers, redirect: 'manual' });
   assert.equal((await get('/')).status, 200);
+  assert.equal((await get('/api/releases')).status,403);
+  assert.equal((await fetch(base+'/api/releases',{method:'POST'})).status,403);
   assert.equal((await (await get('/api/config')).json()).scope, 'guest');
   assert.equal((await get('/api/library')).status, 401);
   assert.equal((await get('/api/billing')).status, 401);
@@ -27,6 +29,7 @@ try {
   assert.equal((await get('/login')).status, 401);
   const password = readFileSync(join(dir, 'data/admin-password'), 'utf8');
   const headers = { Authorization: 'Basic ' + Buffer.from('admin:' + password).toString('base64') };
+  assert.equal((await fetch(base+"/api/releases",{method:"POST",headers})).status,403);
   assert.equal(
     (await get('/login?return_to=https://example.org', headers)).headers.get('location'),
     '/',

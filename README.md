@@ -6,7 +6,7 @@
 
 **Self-hosted chat, coding help and market research**
 
-[Project site](https://lowtidecoder.github.io/Veyra-AI/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download) · [Discord](https://discord.gg/d9pKS3YaQ)
+[Project site](https://lowtidecoder.github.io/Veyra-AI/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://lowtidecoder.github.io/Veyra-AI/#setup) · [Discord](https://discord.gg/d9pKS3YaQ)
 
 </div>
 
@@ -48,3 +48,13 @@ For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt
 Use Node.js 24 or later. Run `npm ci`, `npm run build` and `npm test` before submitting a change. Keep provider credentials and optional Stripe billing secrets out of Git.
 
 [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/lowtidecoder/Veyra-AI/issues) · [MIT license](LICENSE)
+
+## Updates
+
+Sign in as `admin` at `/login`. While the app is visible, it checks for stable GitHub releases on startup and every 15 minutes. Review the release, finish drafts, disconnect session keys, then choose **Deploy on Render** and confirm. The **Later** button dismisses the notice for this tab.
+
+[Veyra Local ZIP](https://lowtidecoder.github.io/Veyra-AI/Veyra-Local.zip) checks GitHub directly and offers a manual update. Extract into a fresh folder and restart. For Docker without Render, check out the reviewed release and run `docker compose up --build -d`.
+
+For one-click deployment, link this repository to its own Render service and set **Auto-Deploy** to **Off**. Copy that service's [deploy hook](https://render.com/docs/deploy-hooks) into its private environment as `RENDER_DEPLOY_HOOK_URL`. Keep the URL secret and use a different hook for each service. Deploy this version manually once.
+
+Without the hook, updates are advisory. Approval rechecks the latest stable tag and commit before asking Render to deploy that exact SHA. Check Render logs for completion. Back up persistent data before upgrading. Release checks send version lookup requests to GitHub without chat content.

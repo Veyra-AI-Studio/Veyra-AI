@@ -1,3 +1,5 @@
+import {updater} from './updater.mjs';
+const releases = updater();
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, createReadStream, readdirSync } from 'node:fs';
@@ -93,6 +95,16 @@ createServer(async (req, res) => {
     if (url.origin !== origin) return fail(400);
     const route = routes.get(url.pathname);
     const id = user(req);
+    if (url.pathname === '/api/releases') {
+      if (id !== 'admin') return fail(403);
+      res.setHeader('Content-Type','application/json');
+      if (req.method === 'GET') return res.end(JSON.stringify(await releases.check()));
+      if (req.method !== 'POST') return fail(405);
+      if (req.headers.origin !== origin || req.headers['x-veyra-approve'] !== 'deploy') return fail(403);
+      const ok = await releases.apply(url.searchParams.get('tag'),url.searchParams.get('sha'));
+      if (!ok) return fail(409);
+      return res.end('{"requested":true}');
+    }
     const login = url.pathname === '/login';
     if (
       !id &&

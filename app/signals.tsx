@@ -233,78 +233,69 @@ const newer = (v: string) => {
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
   return false;
 };
-export function Updates({ blocked }: { blocked: boolean }) {
-  const [release, set] = useState<{
-      version: string;
-      ready: boolean;
-      notes: string;
-    }>(),
-    [hidden, hide] = useState('');
-  useEffect(() => {
-    let live = true;
-    async function poll() {
-      if (document.hidden) return;
-      for (const ready of [true, false]) {
-        try {
-          const response = await fetch(
-            ready
-              ? '/release.json'
-              : 'https://raw.githubusercontent.com/lowtidecoder/Veyra-AI/main/public/release.json',
-            {
-              cache: 'no-store',
-              credentials: 'omit',
-              referrerPolicy: 'no-referrer',
-              signal: AbortSignal.timeout(7000),
-            },
-          );
-          if (!response.ok) continue;
-          const d: any = await response.json();
-          if (live && newer(d.version)) {
-            set({
-              version: d.version,
-              ready,
-              notes: String(d.notes || '').slice(0, 170),
-            });
+type Release = {version:string; notes:string; sha?:string; enabled?:boolean; submitted?:boolean};
+export function Updates({blocked,admin,portable}:{blocked:boolean;admin:boolean;portable:boolean}) {
+  const [release,set] = useState<Release>();
+  const [hidden,hide] = useState('');
+  const [status,report] = useState('');
+  useEffect(()=>{
+    let live=true;
+    async function poll(){
+      if(document.hidden) return;
+      try {
+        const local=await fetch('/release.json',{cache:'no-store',signal:AbortSignal.timeout(7000)});
+        if(local.ok){
+          const data=await local.json();
+          if(newer(data.version)){
+            if(live) set({version:data.version,notes:data.notes});
             return;
           }
-        } catch {}
-      }
+        }
+        if(portable){
+          const result=await fetch('https://api.github.com/repos/lowtidecoder/Veyra-AI/releases/latest',
+            {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+          if(result.ok){
+            const d=await result.json();
+            if(live && !d.prerelease && !d.draft && /^v[0-9]+\.[0-9]+\.[0-9]+$/.test(d.tag_name) && newer(d.tag_name.slice(1)))
+              set({version:d.tag_name.slice(1),sha:'portable',notes:'Download the latest Veyra Local package and extract it to a new folder.'});
+          }
+          return;
+        }
+        if(!admin) return;
+        const response=await fetch('/api/releases',{cache:'no-store',signal:AbortSignal.timeout(24000)});
+        if(!response.ok || !live) return;
+        const latest=await response.json();
+        if(!live) return;
+        if(!latest || !newer(latest.tag.slice(1))) return set(undefined);
+        set({...latest,version:latest.tag.slice(1),notes:'A stable GitHub release is available.'});
+      } catch { /* Offline sessions can continue without an update check. */ }
     }
     poll();
-    const timer = setInterval(poll, 900000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, []);
-  if (!release || hidden === release.version + release.ready) return null;
-  return (
-    <div className="updateBox" role="status">
-      <b>
-        Veyra {release.version} · {release.ready ? 'Ready to reload' : 'On GitHub'}
-      </b>
-      <p>{release.notes}</p>
-      {release.ready ? (
-        <>
-          <p>
-            {blocked
-              ? 'Finish your draft, close temporary work, disconnect session keys and let changes save first.'
-              : 'Reload to use the new version. Saved data stays in this browser.'}
-          </p>
-          <button className="solid" disabled={blocked} onClick={() => location.reload()}>
-            Reload update
-          </button>
-        </>
-      ) : (
-        <a href={repo} target="_blank" rel="noreferrer">
-          Review source update ↗
-        </a>
-      )}
-      <button className="plain" onClick={() => hide(release.version + release.ready)}>
-        Later
-      </button>
-    </div>
-  );
+    const timer=setInterval(poll,900000);
+    return ()=>{live=false;clearInterval(timer)};
+  },[admin,portable]);
+  if(!release || (release.sha && !admin && !portable) || hidden===(release.sha || release.version)) return null;
+  async function deploy(){
+    if(!admin || !release?.enabled || blocked || !confirm('Deploy v'+release.version+' on Render? This restarts the service for everyone.')) return;
+    report('Requesting deployment…');
+    try {
+      const params=new URLSearchParams({tag:'v'+release.version,sha:release.sha!});
+      const res=await fetch('/api/releases?'+params,{method:'POST',headers:{'X-Veyra-Approve':'deploy'},signal:AbortSignal.timeout(36000)});
+      if(!res.ok) throw Error();
+      report('Render accepted the request. Check your deployment logs before reloading.');
+    } catch {report('Deployment unconfirmed. Check Render and refresh before retrying.')}
+  }
+  return <div className="updateBox" role="status">
+    <b>Veyra {release.version}</b><p>{release.notes}</p>
+    {blocked && <p>Finish your draft, close temporary work and disconnect session keys first.</p>}
+    {release.sha ? <>
+      <a href={repo+'/releases/tag/v'+release.version} target="_blank" rel="noreferrer">Review release ↗</a>
+      {release.enabled && !release.submitted && !status &&
+        <button className="solid" disabled={blocked} onClick={deploy}>Deploy on Render</button>}
+      <p>{release.submitted?'Deployment requested. Check Render for progress.':status || (!portable && !release.enabled?'Update manually or configure a Render deploy hook.':'')}</p>
+    </> : <button className="solid" disabled={blocked} onClick={()=>location.reload()}>Reload update</button>}
+    <button className="plain" onClick={()=>hide(release.sha || release.version)}>Later</button>
+  </div>;
 }
 export function Health() {
   const [state, mark] = useState('Checking');
