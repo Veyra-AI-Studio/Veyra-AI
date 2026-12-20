@@ -23,6 +23,8 @@ export const tasks = {
     'Review the code for correctness, edge cases and maintainability. Rank findings, cite the affected lines and suggest regression tests.',
   Optimize:
     'Identify bottlenecks, explain complexity, propose a behavior-preserving change and give a reproducible benchmark. Do not invent results.',
+  Document:
+    'Write reference documentation for the code. Cover its purpose, parameters, return value, errors and at least one usage example. Match the documentation style already used in the file and name anything you could not infer.',
   Build: 'Write a minimal working solution and show how to use it.',
   Debug:
     'Identify the likely cause, provide a minimal fix and a verification step. Ask for missing error details.',

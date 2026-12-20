@@ -16,7 +16,16 @@ const schema = z.object({
     .max(15),
   focus: z
     .object({
-      task: z.enum(['Build', 'Debug', 'Explain', 'Refactor', 'Test', 'Review', 'Optimize']),
+      task: z.enum([
+        'Build',
+        'Debug',
+        'Explain',
+        'Refactor',
+        'Test',
+        'Review',
+        'Optimize',
+        'Document',
+      ]),
       language: z.enum(languages),
     })
     .optional(),

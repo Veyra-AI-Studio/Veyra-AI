@@ -1,3 +1,7 @@
+# Unreleased
+
+- Veyra Code Pro gains a **Document** task. Paste a snippet or attach a file and it writes reference documentation: purpose, parameters, return value, errors and a usage example. Like Review and Optimize it needs an active Pro or Max membership on hosted replies.
+
 # Veyra AI 1.6.0
 
 A new desktop download page pairs an illustrated landscape with a local search demo. Admins can review and approve pinned Render updates. The standalone download keeps installation under your control.

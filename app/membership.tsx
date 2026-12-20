@@ -109,7 +109,7 @@ const features = {
   pro: [
     'Everything in Free',
     'GPT, Claude & DeepSeek¹',
-    'Code Pro · Review & optimize',
+    'Code Pro · Review, optimize & document',
     'Trading · FX & topic tracking',
     '25 prompts · 1 profile',
     'Sync tools & export chats',
@@ -682,8 +682,8 @@ export function Plans({
             <summary>Compare tools &amp; understand plan changes</summary>
             <p>
               <b>Pro</b> · Review a pasted file for edge cases, plan a refactor, optimize a slow
-              function or generate tests. Save reusable prompts and a coding profile. Follow a
-              research topic and chart 30 days of daily currency rates.
+              function, generate tests or write reference docs for it. Save reusable prompts and a
+              coding profile. Follow a research topic and chart 30 days of daily currency rates.
             </p>
             <p>
               <b>Max</b> · Group chats by project, branch a conversation to compare two
