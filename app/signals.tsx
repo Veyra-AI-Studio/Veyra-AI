@@ -220,7 +220,10 @@ export function Status() {
           rel="noreferrer"
         >
           <MessagesSquare />
-          Join Discord for support <ArrowUpRight />
+          Veyra AI Discord <ArrowUpRight />
+        </a>
+        <a className="supportLink" href="https://discord.gg/pt2Z6Qaa8" target="_blank" rel="noreferrer">
+          <MessagesSquare /> Veyra Echo Discord <ArrowUpRight />
         </a>
       </section>
     </div>

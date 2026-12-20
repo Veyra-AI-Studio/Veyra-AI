@@ -6,7 +6,7 @@
 
 **Self-hosted chat, coding help and market research**
 
-[Project site](https://lowtidecoder.github.io/Veyra-AI/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://lowtidecoder.github.io/Veyra-AI/#setup) · [Discord](https://discord.gg/d9pKS3YaQ)
+[Project site](https://lowtidecoder.github.io/Veyra-AI/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://lowtidecoder.github.io/Veyra-AI/#setup) · [AI Discord](https://discord.gg/d9pKS3YaQ) · [Echo Discord](https://discord.gg/pt2Z6Qaa8)
 
 </div>
 
