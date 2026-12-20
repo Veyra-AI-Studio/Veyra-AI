@@ -1,6 +1,9 @@
 import {updater} from './updater.mjs';
 const releases = updater();
 import { createServer } from 'node:http';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { agentMediaType } from './agents/protocol.mjs';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, createReadStream, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -143,14 +146,21 @@ createServer(async (req, res) => {
       if ((bytes += chunk.length) > 1000000) return fail(413);
       chunks.push(chunk);
     }
+    const disconnect = new AbortController();
+    res.once('close', () => {
+      if (!res.writableFinished) disconnect.abort();
+    });
     const request = new Request(url, {
+      signal: disconnect.signal,
       method: req.method,
       headers: req.headers,
       body: bytes ? Buffer.concat(chunks) : undefined,
     });
     const answer = await current.run(id, () => route[req.method](request));
     res.writeHead(answer.status, Object.fromEntries(answer.headers));
-    res.end(Buffer.from(await answer.arrayBuffer()));
+    if (answer.body && answer.headers.get('content-type') === agentMediaType)
+      await pipeline(Readable.fromWeb(answer.body), res);
+    else res.end(Buffer.from(await answer.arrayBuffer()));
   } catch {
     if (!res.headersSent) fail(500);
     else res.end();

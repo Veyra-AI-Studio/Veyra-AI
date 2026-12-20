@@ -5,13 +5,16 @@ import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
+import { agentMediaType, readAgentStream } from '../agents/protocol.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
 for (const file of ['dist', 'public', 'drizzle'])
   symlinkSync(resolve(file), join(dir, file), 'dir');
 const base = 'http://127.0.0.1:38971';
-const child = spawn(process.execPath, [resolve('server.mjs')], {
+const child = spawn(process.execPath, [
+  '--import', resolve('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
+], {
   cwd: dir,
-  env: { PORT: '38971', PUBLIC_URL: base },
+  env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 try {
@@ -45,6 +48,40 @@ try {
   const config = await (await get('/api/config', headers)).json();
   assert.equal(config.admin, true);
   assert.notEqual(config.scope, 'guest');
+  assert.equal(config.cloud, true);
+  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined) =>
+    fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: {
+        ...auth,
+        Origin: base,
+        'Content-Type': 'application/json',
+        ...(stream ? { Accept: agentMediaType } : {}),
+      },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'Calculate six times seven.' }],
+        style: 'Balanced',
+        ...(agent ? { agent: true } : {}),
+      }),
+      signal,
+    });
+  assert.equal((await sendChat(true, true, {})).status, 401);
+  assert.deepEqual(await (await sendChat()).json(), { text: 'Plain chat works.' });
+  const streamed = await sendChat(true, true);
+  assert.equal(streamed.headers.get('content-type'), agentMediaType);
+  const events = [];
+  const activity = await readAgentStream(streamed.body, (event) => events.push(event));
+  assert.equal(activity, 'The result is 42.');
+  assert.deepEqual(events.map(({ type, name }) => [type, name]), [
+    ['tool-start', 'calculate'], ['tool-end', 'calculate'],
+  ]);
+  const cancel = new AbortController();
+  const interrupted = await sendChat(true, true, headers, cancel.signal);
+  await assert.rejects(readAgentStream(interrupted.body, () => cancel.abort()), {
+    name: 'AbortError',
+  });
+  assert.deepEqual((await (await sendChat(true)).json()).text, 'The result is 42.');
+  console.log('Authenticated Agent Mode stream, calculator round trip, cancellation and normal chat passed.');
   console.log('Public landing, protected endpoints, local login and redirects passed.');
 } finally {
   child.kill();
