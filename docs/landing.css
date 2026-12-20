@@ -69,3 +69,7 @@ section:not(.hero){padding:36px 0}
 .primary{padding:13px 16px;gap:9px}
 .kicker{font-size:11px}
 }
+
+.brand img,.finder label img{border-radius:50%;flex:none}
+.finder label{display:flex;align-items:center;gap:10px;font-weight:800;flex-wrap:wrap}
+.finder label small{margin-left:auto;color:var(--accent);font-size:11px;letter-spacing:.07em;text-transform:uppercase}

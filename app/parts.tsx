@@ -175,7 +175,7 @@ export function BrandForm({
       >
         <div className="preview-brand" style={{ '--accent': b.color } as CSSProperties}>
           <div className="brand">
-            <img src={b.logo || '/favicon.svg'} alt="" />
+            <img src={b.logo || '/veyra-ai.png'} alt="" />
             <strong>{b.name}</strong>
           </div>
           <button className="soft" type="button" onClick={() => file.current?.click()}>

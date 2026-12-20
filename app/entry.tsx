@@ -62,7 +62,7 @@ export default function Entry({
     return () => clearTimeout(timer);
   }, [phase]);
   const name = /\bai$/i.test(brand.name) ? brand.name : brand.name + " AI";
-  const logo = brand.logo || "/orb.png";
+  const logo = brand.logo || "/veyra-ai.png";
   const signin =
     (hosted ? "/signin-with-chatgpt?return_to=" : "/login?return_to=") +
     encodeURIComponent(
@@ -111,7 +111,7 @@ export default function Entry({
         {!page || page === "home" ? <Banner /> : null}
         <div className="mast">
           <a className="homeMark" href="/?page=home">
-            <img src={brand.logo || "/favicon.svg"} alt="" />
+            <img src={brand.logo || "/veyra-ai.png"} alt="" />
             {name}
           </a>
           <div className="community">
@@ -212,7 +212,7 @@ export default function Entry({
             </a>
           </div>
           <aside className="echoCloud">
-            <img src="/echo.webp" width="80" height="80" alt="" />
+            <img src="/veyra-echo.png" width="80" height="80" alt="" />
             <div>
               <h2>
                 <a href="/echo.html">Veyra Echo for Discord ↗</a>

@@ -285,7 +285,7 @@ export default function Assistant({
   useEffect(() => {
     document.title = assistantName(brand.name);
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (icon) icon.href = brand.logo || '/favicon.svg';
+    if (icon) icon.href = brand.logo || '/veyra-ai.png';
   }, [brand]);
   useEffect(() => {
     if (!config) return;
@@ -580,7 +580,7 @@ export default function Assistant({
   const showPrompts = prompts
     .map((p, i) => ({ ...p, i }))
     .filter((p) => (p.name + ' ' + p.text).toLowerCase().includes(query.toLowerCase()));
-  const icon = brand.logo || '/favicon.svg';
+  const icon = brand.logo || '/veyra-ai.png';
   const engineLabel = connection
     ? '☁ ' + connection.model
     : engine === 'cloud'
@@ -1265,7 +1265,7 @@ export default function Assistant({
               ) : (
                 <img
                   className={brand.logo ? 'custom-hero' : 'orb'}
-                  src={brand.logo || '/orb.png'}
+                  src={brand.logo || '/veyra-ai.png'}
                   alt=""
                 />
               )}
