@@ -75,3 +75,26 @@ export function readmePatch(path, original, proposed) {
   }
   return { patch, added, removed };
 }
+
+// Preserve exact raw patch separately for downloads. This is only a display projection.
+export function reviewRows(patch) {
+  if (!patch) return [];
+  let old = 0;
+  let next = 0;
+  let hunk = false;
+  return patch.split('\n').slice(0, -1).map((text) => {
+    const range = /^@@ -(\d+),\d+ \+(\d+),\d+ @@$/.exec(text);
+    if (range) {
+      old = Number(range[1]);
+      next = Number(range[2]);
+      hunk = true;
+      return { kind: 'hunk', text };
+    }
+    if (!hunk) return { kind: 'file', text };
+    const code = text.slice(1).replace(/\r$/, '');
+    if (text[0] === '+') return { kind: 'add', text: code, old: null, next: next++ };
+    if (text[0] === '-') return { kind: 'remove', text: code, old: old++, next: null };
+    if (text[0] === ' ') return { kind: 'context', text: code, old: old++, next: next++ };
+    return { kind: 'note', text };
+  });
+}
