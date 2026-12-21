@@ -191,3 +191,17 @@ The scheduler uses only the public README reader. It does not call a model,
 send credentials, execute repository code, publish changes or send alerts.
 It stores the last successful blob ID and up to 20 outcomes per schedule,
 independent of chat history. README text is discarded.
+
+#### Named agents
+
+Under **Agent settings and history → Create an agent**, choose a unique name
+and optionally one allowed public GitHub repository. Each account can add eight
+agents. Calculator, clock and history start off. Each agent has a separate
+note and history. Select a repository again in the composer to allow a read
+for one message. Repository scope is fixed at creation.
+
+The selected agent resets to the default on reload. Named agents receive
+only the current request and their own note. Chats are still visible to the
+account. Deleting an agent clears its settings, note and history while keeping
+chat messages. Account schedules and publication activity remain under the
+default agent. Usage limits apply across all agents on the same account.

@@ -201,6 +201,8 @@ export default function Assistant({
     present(null);
     requestAnimationFrame(() => input.current?.focus());
   }
+  const [activeAgent, selectAgent] = useState({ id: '', name: '', repo: '' });
+  const availableRepos = (config?.githubRepos || []).filter(repo => !activeAgent.id || repo === activeAgent.repo);
   const [agentMode, setAgentMode] = useState(false);
   const [githubRepo, chooseGithubRepo] = useState('');
   const [style, pick] = useState<Style>('Balanced');
@@ -493,6 +495,7 @@ export default function Assistant({
     }
     const previous = turns.at(turns.at(-1)?.role === 'assistant' ? -2 : -1);
     const agent = retry ? previous?.agent === true : agentEnabled;
+    const agentId = agent ? (retry ? previous?.agentId : activeAgent.id) : undefined;
     const repo = !retry && agent && config.githubRepos?.includes(githubRepo) ? githubRepo : undefined;
     if (agent && !agentAvailable) {
       fail('Switch to Veyra Cloud to rerun this agent task.');
@@ -505,7 +508,7 @@ export default function Assistant({
     }
     const user: Turn = {
       role: 'user',
-      ...(agent ? { agent: true as const } : {}),
+      ...(agent ? { agent: true as const, agentId } : {}),
       focus,
       content:
         draft.trim() ||
@@ -555,7 +558,7 @@ export default function Assistant({
         engine,
         persona,
         style,
-        convo,
+        convo.filter(turn => (turn.agentId || "") === (agentId || "")),
         controller.signal,
         (s, t) => {
           if (controller.signal.aborted) return;
@@ -579,6 +582,7 @@ export default function Assistant({
         } : undefined,
         temporary,
         repo,
+        agentId,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -587,7 +591,7 @@ export default function Assistant({
         turns: [...convo, {
           role: 'assistant',
           content: result.trim(),
-          ...(agent ? { agent: true as const, agentTools: completedTools } : {}),
+          ...(agent ? { agent: true as const, agentId, agentTools: completedTools } : {}),
         }],
       });
     } catch (e) {
@@ -596,7 +600,7 @@ export default function Assistant({
         if (partial && task.current === controller)
           saveChat({
             ...chat,
-            turns: [...convo, { role: 'assistant', content: partial }],
+            turns: [...convo, { role: 'assistant', content: partial, agentId }],
           });
       } else {
         fail(
@@ -1021,15 +1025,15 @@ export default function Assistant({
               onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); }}
             >
               <Sparkles size={15} />
-              Agent Mode
+              {activeAgent.id ? 'Agent · ' + activeAgent.name : 'Agent Mode'}
             </button>
           )}
-          {agentEnabled && !!config?.githubRepos?.length && (
+          {agentEnabled && availableRepos.length > 0 && (
             <select className="agentRepo" aria-label="Public GitHub repository for the next message"
               title="Optional read-only GitHub access for one message"
               disabled={pending} value={githubRepo} onChange={(event) => chooseGithubRepo(event.target.value)}>
               <option value="">GitHub off</option>
-              {config.githubRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
+              {availableRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
             </select>
           )}
           {agentEnabled && githubRepo && (
@@ -1390,7 +1394,10 @@ export default function Assistant({
           }}
         />
       )}
-      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close} repos={config?.githubRepos}
+      {modal === 'agentSettings' && agentAvailable && <AgentSettings key={activeAgent.id} id={activeAgent.id} select={agent => {
+          chooseGithubRepo('');
+          selectAgent(agent);
+        }} close={close} repos={config?.githubRepos}
         openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}
       {modal === 'publicationLog' && config?.githubPublishHistory && <PublicationLog close={() => present('agentSettings')} />}
       {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&
