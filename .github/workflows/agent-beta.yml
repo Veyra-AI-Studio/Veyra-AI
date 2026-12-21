@@ -1,15 +1,15 @@
-name: Publish Veyra agent beta 13
+name: Publish Veyra agent beta 14
 on:
   push:
-    branches: [release/agent-1.7.0-beta.13]
+    branches: [release/agent-1.7.0-beta.14]
 permissions:
   contents: read
-concurrency: veyra-agent-beta-13
+concurrency: veyra-agent-beta-14
 jobs:
   check:
     if: github.repository == 'lowtidecoder/Veyra-AI'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,17 +18,31 @@ jobs:
         with:
           node-version: 24
       - run: npm ci && npm run check
+      - run: bash scripts/archive-beta.sh beta-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-beta-assets
+          path: beta-assets/
+          if-no-files-found: error
   publish:
     needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - name: Publish tested source as a prerelease
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-beta-assets
+          path: beta-assets
+      - name: Publish verified archive as a prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cd beta-assets
+          sha256sum -c veyra-ai-1.7.0-beta.14.tar.gz.sha256
           gh api "repos/$GITHUB_REPOSITORY/contents/docs/agent-beta.md?ref=$GITHUB_SHA" --jq .content | base64 -d > notes.md
           test -s notes.md
-          gh release create v1.7.0-beta.13 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "Veyra AI v1.7.0-beta.13" --notes-file notes.md
+          gh release create v1.7.0-beta.14 veyra-ai-1.7.0-beta.14.tar.gz veyra-ai-1.7.0-beta.14.tar.gz.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "Veyra AI v1.7.0-beta.14" --notes-file notes.md

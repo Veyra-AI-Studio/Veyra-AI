@@ -53,6 +53,10 @@ npm install @lowtidecoder/veyra-support@1.0.0
 
 [API docs](https://veyra-ai.wisp.uno/api/) · [GitHub release](https://github.com/lowtidecoder/veyra-api/releases/tag/v1.0.0) · [npm package](https://www.npmjs.com/package/@lowtidecoder/veyra-support/v/1.0.0)
 
+## Agent Mode beta downloads
+
+Download the server bundle and checksum from [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases). Use the [beta rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
+
 ## For developers
 
 Use Node.js 24 or later. Run `npm ci`, `npm run build` and `npm test` before submitting a change. Keep provider credentials and optional Stripe billing secrets out of Git.
