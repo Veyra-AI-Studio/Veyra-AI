@@ -215,3 +215,18 @@ with the title only, rejects redirects and passes a bounded plain-text extract
 as untrusted tool output. The selection clears after sending. The runtime adds
 missing source URLs for successful Wikipedia and public GitHub reads. A source
 link indicates a retrieved reference and does not verify every generated claim.
+
+#### Desktop companion over MCP
+
+Run the companion from a local source checkout with Node 24. In your desktop
+MCP client, create a stdio server with command `node` and arguments
+`/absolute/path/to/companion/stdio.mjs` and `/absolute/path/to/README.md`.
+Choose only a file you are willing to share with the client and its model.
+The client can read that startup snapshot, preview a replacement and run
+isolated README checks. Restart the companion to load new file contents.
+
+Optionally set `VEYRA_COMPANION_REPO=owner/repo` in that client's server
+environment for two public GitHub reads. Omit the file argument to expose
+only those reads. This is a local MCP server for desktop clients. It has no
+HTTP listener, no shell tool, no write operations and no hosted connection.
+It runs one operation at a time and never executes repository code.
