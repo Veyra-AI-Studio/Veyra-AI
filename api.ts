@@ -18,3 +18,4 @@ export * as readmePublish from './app/api/agent/readme-publish/route';
 
 export * as publicationLog from './app/api/agent/readme-publication-log/route';
 export * as watches from './app/api/agent/watches';
+export * as githubAccount from './app/api/agent/account';
