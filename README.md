@@ -158,3 +158,13 @@ Ordinary chat and temporary runs skip the note. Saving a profile does not
 change memory. Choose **Clear** and then **Delete saved memory** to remove the
 active note. This does not erase earlier conversations, backups or data already
 sent to a provider. Memory does not grant tools or change GitHub permissions.
+
+#### Download a single agent report
+
+Choose **Download agent report** beside the copy button under a completed
+Agent Mode reply. Plain text is suitable for reading and JSON for importing
+into other tools. Both include the answer with any inline citations, completed
+tool labels in order and the UTC export time. The browser builds the file
+locally. It adds no prompt, memory, attachment or raw tool fields. Answers can
+repeat sensitive information, so review them before sharing. Downloads from
+temporary chats remain on your device.

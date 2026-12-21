@@ -64,6 +64,7 @@ import {
 } from './shared';
 import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine';
 import { toolLabel } from '../agents/protocol.mjs';
+import { AgentReport } from './agent-report';
 import { AgentSettings } from './agent-settings';
 import { ReadmePreview } from './readme-preview';
 import { PublicationLog } from './publication-log';
@@ -1231,6 +1232,7 @@ export default function Assistant({
                       <Message text={t.content} />
                       <div className="actions">
                         <Clipboard text={t.content} />
+                        {t.agent && <AgentReport turn={t} temporary={temporary} />}
                         {!temporary && (
                           <button
                             className="icon"
