@@ -469,7 +469,7 @@ export default function Assistant({
     if (
       !paid &&
       ((connection && premium(connection.index)) ||
-        (focus && ['Review', 'Optimize'].includes(focus.task)))
+        (focus && ['Review', 'Optimize', 'Document'].includes(focus.task)))
     ) {
       present('plans');
       return;
@@ -850,7 +850,7 @@ export default function Assistant({
               onChange={(e) => setFocus({ ...focus, task: e.target.value as Focus['task'] })}
             >
               {Object.keys(tasks)
-                .filter((k) => paid || !['Review', 'Optimize'].includes(k))
+                .filter((k) => paid || !['Review', 'Optimize', 'Document'].includes(k))
                 .map((t) => (
                   <option key={t}>{t}</option>
                 ))}

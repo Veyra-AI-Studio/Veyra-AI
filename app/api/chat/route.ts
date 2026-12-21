@@ -59,7 +59,7 @@ export async function POST(req: Request) {
   )
     return json({ error: 'Shorten your message and try again.' }, 400);
   if (
-    ['Review', 'Optimize'].includes(valid.data.focus?.task || '') &&
+    ['Review', 'Optimize', 'Document'].includes(valid.data.focus?.task || '') &&
     (await access(uid, null)) === 'free'
   )
     return json({ error: 'Code Pro requires an active membership.' }, 403);
