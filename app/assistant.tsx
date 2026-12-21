@@ -94,7 +94,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; fallbackModel?: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -204,6 +204,7 @@ export default function Assistant({
   const [activeAgent, selectAgent] = useState({ id: '', name: '', repo: '' });
   const availableRepos = (config?.githubRepos || []).filter(repo => !activeAgent.id || repo === activeAgent.repo);
   const [agentMode, setAgentMode] = useState(false);
+  const [fallback, allowFallback] = useState(false);
   const [article, setArticle] = useState('');
   const [githubRepo, chooseGithubRepo] = useState('');
   const [style, pick] = useState<Style>('Balanced');
@@ -250,7 +251,7 @@ export default function Assistant({
   useEffect(() => {
     if (!agentAvailable) {
       setAgentMode(false);
-      chooseGithubRepo(''); setArticle('');
+      chooseGithubRepo(''); setArticle(''); allowFallback(false);
     }
   }, [agentAvailable]);
   const activeId = connection ? 'external' : engine === 'local' ? model.id : engine;
@@ -377,7 +378,7 @@ export default function Assistant({
   function reset(next: string | null = null, t = false) {
     setFocus(chats.find((c) => c.id === next)?.focus);
     setAgentMode(false);
-    chooseGithubRepo(''); setArticle('');
+    chooseGithubRepo(''); setArticle(''); allowFallback(false);
     cancel();
     temp(t);
     saveTemp(null);
@@ -541,7 +542,7 @@ export default function Assistant({
     busy(agent ? 'Agent is planning…' : engine === 'local' ? 'Loading local AI…' : 'Thinking…');
     stream('');
     if (!retry) {
-      chooseGithubRepo(''); setArticle('');
+      chooseGithubRepo(''); setArticle(''); allowFallback(false);
       type('');
       attach(null);
     }
@@ -586,6 +587,7 @@ export default function Assistant({
         repo,
         agentId,
         research,
+        fallback && !temporary && !retry,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -915,6 +917,10 @@ export default function Assistant({
             </button>
           </div>
         )}
+        {agentEnabled && !temporary && config?.fallbackModel && <label className="articleLookup">
+          <input type="checkbox" checked={fallback} disabled={pending} onChange={event => allowFallback(event.target.checked)} />
+          Allow OpenRouter ({config.fallbackModel}) for this run if OpenAI is busy. Includes context, memory and tool results.
+        </label>}
         {agentEnabled && <details className="articleLookup">
           <summary>{article.trim() ? 'Wikipedia · ' + article.trim() : 'Add a research source'}</summary>
           <label>English Wikipedia article title
@@ -1033,7 +1039,7 @@ export default function Assistant({
               aria-pressed={agentEnabled}
               disabled={pending}
               title="Use approved read-only tools in Agent Mode"
-              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); setArticle(''); }}
+              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); setArticle(''); allowFallback(false); }}
             >
               <Sparkles size={15} />
               {activeAgent.id ? 'Agent · ' + activeAgent.name : 'Agent Mode'}
@@ -1406,7 +1412,7 @@ export default function Assistant({
         />
       )}
       {modal === 'agentSettings' && agentAvailable && <AgentSettings key={activeAgent.id} id={activeAgent.id} select={agent => {
-          chooseGithubRepo(''); setArticle('');
+          chooseGithubRepo(''); setArticle(''); allowFallback(false);
           selectAgent(agent);
         }} close={close} repos={config?.githubRepos}
         openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}

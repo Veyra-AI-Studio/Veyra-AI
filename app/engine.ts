@@ -153,6 +153,7 @@ export async function answer(
   githubRepo?: string,
   agentId?: string,
   article?: string,
+  fallback = false,
 ) {
   const messages = context(turns, engine === 'cloud' ? 32000 : 6500);
   if (!messages.length)
@@ -184,7 +185,7 @@ export async function answer(
         'Content-Type': 'application/json',
         ...(onActivity ? { Accept: agentMediaType } : {}),
       },
-      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun, agentId: agentId || undefined, article, ...(githubRepo ? { githubRepo } : {}) } : {}) }),
+      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun, agentId: agentId || undefined, article, fallback, ...(githubRepo ? { githubRepo } : {}) } : {}) }),
       signal,
     });
     if (r.ok && onActivity && r.body && r.headers.get('content-type') === agentMediaType)

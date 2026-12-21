@@ -261,3 +261,20 @@ assert any mapped sender, so protect this value and rotate it on both ends.
 On Echo, configure `VEYRA_AI_ORIGIN` as the HTTPS server origin and
 `VEYRA_ECHO_SENDERS` as comma-separated allowed Discord IDs. The API permits
 six reads per sender per minute. Remove the secret to disable access.
+
+#### Optional Agent Mode fallback and spending estimates
+
+The first model is OpenAI. To offer a fallback, set `OPENROUTER_API_KEY`,
+`VEYRA_AGENT_FALLBACK_MODEL` (vendor/model) and `VEYRA_AGENT_FALLBACK_TOOLS=true`
+after checking tool support. The user must opt in for each new request. A
+first-call 429, 502, 503 or 504 can switch that run to OpenRouter. The new
+provider receives the task context, saved preferences and subsequent tool
+results. No switch happens mid-run, in temporary mode or on credential errors.
+
+For an estimated per-run budget, set `VEYRA_AGENT_MAX_USD` and both positive
+input/output prices for each provider in .env.example. Veyra reserves the
+serialized request size in UTF-8 bytes plus 1,024 as estimated input tokens
+and 1,400 output tokens per attempt, including failed attempts. Missing prices
+block that provider when budgeting is enabled. The estimate is not an invoice
+or guaranteed billing cap. Set provider-side limits too. Without a dollar
+budget, the existing message quotas, timeouts and step limits still apply.

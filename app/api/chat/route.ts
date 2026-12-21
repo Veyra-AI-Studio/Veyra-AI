@@ -7,12 +7,13 @@ import { workspace, readMemory, profile, runWithProfile } from '../agent/store';
 
 import { articleTitle, articleTool } from '../../../agents/research.mjs';
 import { runAgent } from '../../../agents/runtime.mjs';
-import { openAINext } from '../../../agents/openai.mjs';
+import { routedNext } from '../../../agents/routing.mjs';
 import { basicTools } from '../../../agents/tools.mjs';
 import { githubAllowlist, githubTools, scopedRepo } from '../../../agents/github.mjs';
 import { agentMediaType, streamAgent } from '../../../agents/protocol.mjs';
 
 const schema = z.object({
+  fallback: z.boolean().optional(),
   article: z.string().max(100).optional(),
   agentId: z.string().uuid().optional(),
   agent: z.boolean().optional(),
@@ -115,7 +116,7 @@ export async function POST(req: Request) {
       const run = (onEvent: Parameters<typeof runAgent>[0]['onEvent'], runSignal: AbortSignal) =>
         runWithProfile(selected.key, settings.saveHistory && !valid.data.privateAgentRun, (noteTool) => runAgent({
           input: JSON.stringify(messages),
-          next: openAINext({ key, model, instructions: agentInstructions }),
+          next: routedNext({ key, model, instructions: agentInstructions, env, consent: valid.data.fallback === true && !valid.data.privateAgentRun }),
           tools,
           maxSteps: valid.data.article ? 4 : 3,
           signal: runSignal,
