@@ -81,3 +81,17 @@ Temporary chats skip history, and this log stores no prompt, answer, tool
 arguments or tool output. Turning history off stops new entries, not existing
 ones. History and settings use the deployment's SQLite data volume, so keep
 that volume between restarts.
+
+#### Read-only GitHub tools
+
+Set `VEYRA_GITHUB_READ_REPOS` in the self-hosted server environment to allow
+specific public repositories (for example `lowtidecoder/Veyra-AI,lowtidecoder/veyra-api`).
+Leave it unset to disable the GitHub tools. In Agent Mode, choose a repository
+in the composer for the next message only. It resets after sending; regenerate
+does not reuse the previous GitHub selection.
+
+The agent can read repository metadata or a short README excerpt, with a source
+link. The server sends only fixed GET requests to GitHub, not your prompt, and
+uses no GitHub token. Repository text it reads may be passed to the cloud model
+as untrusted source data. Private repos, arbitrary files and refs, shell commands,
+issues, commits, and pull-request writes are not supported.

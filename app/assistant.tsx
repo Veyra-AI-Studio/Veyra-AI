@@ -89,7 +89,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[] };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -197,6 +197,7 @@ export default function Assistant({
     requestAnimationFrame(() => input.current?.focus());
   }
   const [agentMode, setAgentMode] = useState(false);
+  const [githubRepo, chooseGithubRepo] = useState('');
   const [style, pick] = useState<Style>('Balanced');
   const [native, setNative] = useState(false),
     [local, setLocal] = useState(false);
@@ -239,7 +240,10 @@ export default function Assistant({
   const agentAvailable = !portable && engine === 'cloud' && !connection;
   const agentEnabled = agentAvailable && agentMode;
   useEffect(() => {
-    if (!agentAvailable) setAgentMode(false);
+    if (!agentAvailable) {
+      setAgentMode(false);
+      chooseGithubRepo('');
+    }
   }, [agentAvailable]);
   const activeId = connection ? 'external' : engine === 'local' ? model.id : engine;
   useEffect(() => {
@@ -365,6 +369,7 @@ export default function Assistant({
   function reset(next: string | null = null, t = false) {
     setFocus(chats.find((c) => c.id === next)?.focus);
     setAgentMode(false);
+    chooseGithubRepo('');
     cancel();
     temp(t);
     saveTemp(null);
@@ -483,6 +488,7 @@ export default function Assistant({
     }
     const previous = turns.at(turns.at(-1)?.role === 'assistant' ? -2 : -1);
     const agent = retry ? previous?.agent === true : agentEnabled;
+    const repo = !retry && agent && config.githubRepos?.includes(githubRepo) ? githubRepo : undefined;
     if (agent && !agentAvailable) {
       fail('Switch to Veyra Cloud to rerun this agent task.');
       return;
@@ -525,6 +531,7 @@ export default function Assistant({
     busy(agent ? 'Agent is planning…' : engine === 'local' ? 'Loading local AI…' : 'Thinking…');
     stream('');
     if (!retry) {
+      chooseGithubRepo('');
       type('');
       attach(null);
     }
@@ -566,6 +573,7 @@ export default function Assistant({
             : 'Finished ' + toolLabel(event.name) + '. Continuing…');
         } : undefined,
         temporary,
+        repo,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -1004,12 +1012,20 @@ export default function Assistant({
               className="tone agentToggle"
               aria-pressed={agentEnabled}
               disabled={pending}
-              title="Agent Mode can use the calculator and UTC clock"
-              onClick={() => setAgentMode(!agentEnabled)}
+              title="Use approved read-only tools in Agent Mode"
+              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); }}
             >
               <Sparkles size={15} />
               Agent Mode
             </button>
+          )}
+          {agentEnabled && !!config?.githubRepos?.length && (
+            <select className="agentRepo" aria-label="Public GitHub repository for the next message"
+              title="Optional read-only GitHub access for one message"
+              disabled={pending} value={githubRepo} onChange={(event) => chooseGithubRepo(event.target.value)}>
+              <option value="">GitHub off</option>
+              {config.githubRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
+            </select>
           )}
           {agentAvailable && (
             <button type="button" className="icon" title="Agent settings and history"
