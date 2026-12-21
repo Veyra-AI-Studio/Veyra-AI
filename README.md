@@ -100,7 +100,7 @@ issues, commits, and pull-request writes are not supported.
 document button next to the repository picker. Veyra loads the current public
 root README and shows its source revision. Edit or paste a replacement, review
 the unified diff, and download it as a `.patch` file. The edit and diff stay in
-your browser; no model or GitHub write is involved. Closing the dialog discards
+your browser; ordinary manual edits use no model or GitHub write. Closing the dialog discards
 the unsaved draft. The preview accepts plain UTF-8 READMEs up to 45 KB and 1,000
 lines. Refresh the preview if the source changes before you apply the patch.
 
@@ -278,3 +278,15 @@ and 1,400 output tokens per attempt, including failed attempts. Missing prices
 block that provider when budgeting is enabled. The estimate is not an invoice
 or guaranteed billing cap. Set provider-side limits too. Without a dollar
 budget, the existing message quotas, timeouts and step limits still apply.
+
+#### AI-assisted README proposals
+
+Choose an allowed repository in Agent Mode and open patch review. Under
+**Suggest an edit with AI**, describe one small change and choose **Generate
+and check**. This sends your instruction and the current public README to
+OpenAI using the shared cloud quota. It omits chat history, memory and GitHub
+credentials. The model can propose one unique text replacement. Veyra checks
+the source revision, creates the diff and runs the isolated README checks
+before showing the proposal. Cancel to stop generation. Review the diff and
+check the baseline before export or the separate owner approval step. The
+proposal route has no publishing capability.
