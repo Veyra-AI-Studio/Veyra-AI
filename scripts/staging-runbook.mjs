@@ -124,7 +124,7 @@ const sections = [
     // blocks the section: the checks are the read-only and arithmetic ones.
     needs: [],
     notes: [
-      'The Twelve Data key is entered in the page (Connect Twelve Data) and sent directly to the provider; it is not a server variable.',
+      'The Twelve Data key is entered in the page (Connect Twelve Data) and sent directly to the provider; TWELVE_DATA_API_KEY in .env.example is not read by the server.',
       'The workspace is read-only: no order-placement control and no endpoint that would place one.',
       'Fees and slippage are basis points per side, 0 to 500.',
     ],

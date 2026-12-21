@@ -124,7 +124,10 @@ Environment: `OPENROUTER_API_KEY`, `VEYRA_AGENT_FALLBACK_MODEL` (vendor/model),
 
 ## 6. Trade workspace
 
-Environment: `TWELVE_DATA_API_KEY` for market data.
+Environment: none on the server. The Twelve Data key is typed into the page itself
+(**Connect Twelve Data**, `app/equities.tsx`) and sent directly to Twelve Data; it is not read from
+the server environment, so `TWELVE_DATA_API_KEY` in `.env.example` is not what switches this
+workspace on. Leave it blank and enter a personal key in the panel.
 
 - [ ] Open the trade workspace and confirm quotes load and are labelled read-only.
 - [ ] Compare two paper scenarios with fees and slippage and confirm the arithmetic matches the
