@@ -43,6 +43,16 @@ For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt
 - **[Trading terminal](TRADING.md)** · Study charts and backtest ideas with read-only Alpaca data.
 - **[Veyra Echo](https://github.com/lowtidecoder/Veyra-Echo)** · Run a separate Discord assistant for your community.
 
+## Veyra Support API
+
+Use the [public FAQ demo](https://veyra-ai.wisp.uno/api/#live-demo) to try preset answers about Veyra AI, Veyra Echo, Cerberus Tickets, and Cerberus Music. The support API serves published FAQs with source links; it is separate from Veyra chat and does not read Discord conversations.
+
+```sh
+npm install @lowtidecoder/veyra-support@1.0.0
+```
+
+[API docs](https://veyra-ai.wisp.uno/api/) · [GitHub release](https://github.com/lowtidecoder/veyra-api/releases/tag/v1.0.0) · [npm package](https://www.npmjs.com/package/@lowtidecoder/veyra-support/v/1.0.0)
+
 ## For developers
 
 Use Node.js 24 or later. Run `npm ci`, `npm run build` and `npm test` before submitting a change. Keep provider credentials and optional Stripe billing secrets out of Git.
