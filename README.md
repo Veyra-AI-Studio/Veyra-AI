@@ -36,6 +36,16 @@ Open **[localhost:3000](http://localhost:3000)**. The [Compose file](compose.yam
 
 For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt). Local packages omit cloud features.
 
+## Find models online
+
+Open **Models → Discover** to search public Hugging Face models by name or publisher.
+You can also paste a canonical Hugging Face model page or an `owner/model` ID.
+Results are candidates, not compatibility promises: Preview checks for supported
+single-file Q8 ONNX chat weights under 800 MB. Nothing downloads automatically.
+The **Hosted** tab filters OpenRouter’s text-model catalog. Searching for a model
+does not send chats or provider keys; using a hosted model can require its own key
+and can incur charges.
+
 ## Explore the workspace
 
 - **Veyra Code** · Paste code or attach a file, then choose Build, Debug, Explain, Refactor or Test. Standard and Plus add Review, Optimize and Document, which writes reference docs for the snippet.
