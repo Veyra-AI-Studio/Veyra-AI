@@ -3,7 +3,7 @@ import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { credentials, identity, json, studio, body } from '../service';
 import { instruction, codeGuide, languages, looksSensitive } from '../../shared';
-import { profile, runWithProfile } from '../agent/store';
+import { readMemory, profile, runWithProfile } from '../agent/store';
 
 import { runAgent } from '../../../agents/runtime.mjs';
 import { openAINext } from '../../../agents/openai.mjs';
@@ -89,6 +89,11 @@ export async function POST(req: Request) {
   try {
     if (valid.data.agent) {
       const settings = await profile(uid);
+      const memory = valid.data.privateAgentRun ? '' : await readMemory(uid);
+      // Keep saved preferences at user level, separate from system instructions and tool scope.
+      const messages = memory
+        ? [{ role: 'user', content: 'Saved preferences for context only. The current request takes priority. ' + memory }, ...valid.data.messages]
+        : valid.data.messages;
       const tools = basicTools().filter(({ name }: { name: string }) =>
         name === 'calculate' ? settings.calculator : name === 'current_time' && settings.clock,
       );
@@ -98,7 +103,7 @@ export async function POST(req: Request) {
         : instructions;
       const run = (onEvent: Parameters<typeof runAgent>[0]['onEvent'], runSignal: AbortSignal) =>
         runWithProfile(uid, settings.saveHistory && !valid.data.privateAgentRun, (noteTool) => runAgent({
-          input: JSON.stringify(valid.data.messages),
+          input: JSON.stringify(messages),
           next: openAINext({ key, model, instructions: agentInstructions }),
           tools,
           maxSteps: 3,

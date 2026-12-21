@@ -89,3 +89,19 @@ export async function runWithProfile<T extends { status: string }>(
     if (finish) await finish(status, names).catch(() => {});
   }
 }
+
+export async function readMemory(owner: string) {
+  const row = await env.DB!.prepare('SELECT note FROM agent_memory WHERE owner=?')
+    .bind(owner).first<{ note: string }>();
+  return row?.note ?? '';
+}
+
+export async function writeMemory(owner: string, note: string) {
+  if (!note) {
+    await env.DB!.prepare('DELETE FROM agent_memory WHERE owner=?').bind(owner).run();
+    return;
+  }
+  await env.DB!.prepare(
+    'INSERT INTO agent_memory (owner,note) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET note=excluded.note',
+  ).bind(owner, note).run();
+}

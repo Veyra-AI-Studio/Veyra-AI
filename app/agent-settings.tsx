@@ -16,6 +16,10 @@ const labels: Record<string, string> = {
 
 export function AgentSettings({ close, openPublicationLog }: { close: () => void; openPublicationLog?: () => void }) {
   const [settings, edit] = useState<Settings | null>(null);
+  const [memory, setMemory] = useState('');
+  const [savedMemory, setSavedMemory] = useState('');
+  const [memoryNotice, setMemoryNotice] = useState('');
+  const [savingMemory, setSavingMemory] = useState(false);
   const [runs, setRuns] = useState<Run[]>([]);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -25,8 +29,10 @@ export function AgentSettings({ close, openPublicationLog }: { close: () => void
     void fetch('/api/agent', { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw Error();
-        const data = await response.json() as { settings: Settings; runs: Run[] };
+        const data = await response.json() as { settings: Settings; memory: string; runs: Run[] };
         if (!controller.signal.aborted) {
+          setMemory(data.memory);
+          setSavedMemory(data.memory);
           edit(data.settings);
           setRuns(data.runs);
         }
@@ -36,6 +42,28 @@ export function AgentSettings({ close, openPublicationLog }: { close: () => void
       });
     return () => controller.abort();
   }, []);
+  async function saveMemory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (savingMemory || memory === savedMemory) return;
+    setSavingMemory(true);
+    setMemoryNotice('');
+    try {
+      const response = await fetch('/api/agent', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ memory }),
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.memory !== 'string') throw Error(data.error || 'Could not save memory.');
+      setMemory(data.memory);
+      setSavedMemory(data.memory);
+      setMemoryNotice(data.memory ? 'Memory saved.' : 'Memory cleared.');
+    } catch (problem) {
+      setMemoryNotice(problem instanceof Error ? problem.message : 'Could not save memory.');
+    } finally {
+      setSavingMemory(false);
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!settings || saving) return;
@@ -84,6 +112,28 @@ export function AgentSettings({ close, openPublicationLog }: { close: () => void
               <button type="submit" className="tone">{saving ? 'Saving…' : 'Save agent settings'}</button>
             </fieldset>
             <p role="status">{notice}</p>
+          </form>
+          <form className="agentProfile" onSubmit={saveMemory}>
+            <fieldset disabled={savingMemory}>
+              <legend>Agent memory</legend>
+              <p id="memoryHint">Your note is stored on this server and sent to the cloud model in Agent Mode. Temporary chats skip it. Leave out secrets.</p>
+              <label>Saved preferences
+                <textarea rows={4} maxLength={1000} value={memory} aria-describedby="memoryHint"
+                  placeholder="Use TypeScript examples and keep answers short."
+                  onChange={event => { setMemory(event.target.value); setMemoryNotice(''); }} />
+              </label>
+              <span>{memory.length} / 1,000</span>
+              <div className="memoryActions">
+                <button type="submit" className="tone" disabled={memory === savedMemory}>
+                  {savingMemory ? 'Saving…' : memory.trim() ? 'Save memory' : 'Delete saved memory'}
+                </button>
+                <button type="button" className="tone" disabled={!memory}
+                  onClick={() => { setMemory(''); setMemoryNotice(savedMemory ? 'Confirm deletion to remove your saved note.' : ''); }}>Clear</button>
+                {memory !== savedMemory && <button type="button" className="tone"
+                  onClick={() => { setMemory(savedMemory); setMemoryNotice(''); }}>Undo edits</button>}
+              </div>
+              <p role="status">{memoryNotice}</p>
+            </fieldset>
           </form>
           <h3>Recent runs</h3>
           {runs.length === 0 ? <p>No recorded runs yet.</p> : (

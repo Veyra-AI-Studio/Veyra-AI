@@ -62,6 +62,16 @@ globalThis.fetch = async (url, options) => {
   assert.equal(options.headers.Authorization, 'Bearer fake-agent-test-key');
   const { input, tools, store } = JSON.parse(options.body);
   assert.equal(store, false);
+  if (options.body.includes('#memory-test')) {
+    assert.ok(tools);
+    assert.equal(input[0].role, 'user');
+    const messages = JSON.parse(input[0].content);
+    assert.equal(messages[0].role, 'user');
+    assert.match(messages[0].content, /Prefer concise examples #memory-test$/);
+    assert.equal(messages.at(-1).content, 'Calculate six times seven.');
+    assert.doesNotMatch(JSON.parse(options.body).instructions, /memory-test/);
+    return Response.json({ status: 'completed', output: [{ content: [{ type: 'output_text', text: 'Preference received.' }] }] });
+  }
   if (!tools) return Response.json({ output: [{ content: [{ text: 'Plain chat works.' }] }] });
   const result = input.at(-1);
   if (tools.some((tool) => tool.name === 'github_readme')) {

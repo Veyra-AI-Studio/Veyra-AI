@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
 for (const file of ['dist', 'public', 'drizzle'])
   symlinkSync(resolve(file), join(dir, file), 'dir');
 const base = 'http://127.0.0.1:38971';
-const users = { admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2', reviewer: 'only-for-agent-tests-3' };
+const users = { notes: 'test-only-notes-123', admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2', reviewer: 'only-for-agent-tests-3' };
 const start = async (publishing = false) => {
   const server = spawn(process.execPath, [
     '--import', resolve('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
@@ -110,6 +110,22 @@ try {
   });
   assert.equal((await get('/api/agent')).status, 401);
   assert.deepEqual((await agentState()).runs, [], 'history is off by default');
+  const notes = auth('notes');
+  const memory = 'Prefer concise examples #memory-test';
+  assert.equal((await agentState(notes)).memory, '');
+  assert.equal((await put({ memory }, {})).status, 401);
+  assert.equal((await put({ memory }, notes, 'https://wrong.example')).status, 403);
+  for (const bad of [{ memory, owner: 'admin' }, { memory: 'x'.repeat(1001) },
+    { memory: 'ghp_' + 'X'.repeat(24) }, { memory: 'hidden\u202e' }, { memory: null }])
+    assert.equal((await put(bad, notes)).status, 400);
+  assert.equal((await put({ memory: 'old preference' }, notes)).status, 200);
+  assert.equal((await put({ memory }, notes)).status, 200);
+  assert.equal((await agentState()).memory, '');
+  const askNotes = async (agent, temporary = false) =>
+    (await (await sendChat(agent, false, notes, undefined, temporary)).json()).text;
+  assert.equal(await askNotes(false), 'Plain chat works.');
+  assert.equal(await askNotes(true, true), 'The result is 42.');
+  assert.equal(await askNotes(true), 'Preference received.');
   const settings = { name: 'Math helper', calculator: true, clock: false, saveHistory: true };
   assert.equal((await put(settings, headers, 'https://wrong.example')).status, 403);
   assert.equal((await put({ ...settings, owner: 'other' })).status, 400);
@@ -122,6 +138,9 @@ try {
   assert.equal((await sendChat(true, false, headers, undefined, true)).status, 200);
   assert.deepEqual((await agentState()).runs, [], 'temporary chat is excluded');
 
+  assert.equal((await put(settings, notes)).status, 200);
+  assert.equal(await askNotes(true), 'Preference received.');
+  assert.doesNotMatch(JSON.stringify((await agentState(notes)).runs), /memory-test/);
   const cancel = new AbortController();
   const interrupted = await sendChat(true, true, headers, cancel.signal);
   await assert.rejects(readAgentStream(interrupted.body, () => cancel.abort()), {
@@ -142,6 +161,12 @@ try {
   child = await start();
   assert.deepEqual(await agentState(), recorded, 'profile and runs survive server restart');
   assert.equal((await agentState(other)).runs.length, 1);
+
+  assert.equal((await agentState(notes)).memory, memory);
+  assert.equal((await put({ memory: '' }, notes)).status, 200);
+  assert.equal((await agentState(notes)).memory, '');
+  assert.equal(await askNotes(true), 'The result is 42.');
+  console.log('Editable memory, isolation, provider scope, restart, validation and deletion passed.');
 
   // Seed a full history and prove a new run prunes only the current account.
   const sqlite = new DatabaseSync(join(dir, 'data/veyra.sqlite'));

@@ -867,3 +867,5 @@ dialog:has(.publishJournal){max-width:min(590px,calc(100% - 28px))}
 .publishJournalHead span{font-size:.75rem;padding:2px 8px;border-radius:999px}
 .publishJournal time{font-size:.8rem}.publishJournal a{display:inline-flex;gap:3px;align-items:center;color:#ded0ff}
 .publishJournal .publishWaiting{background:#412822;color:#ffdfd1}.publishJournal .publishConfirmed{background:#193b2c;color:#d3ffe4}
+.agentProfile textarea{width:100%;min-width:0;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#777);border-radius:.6rem;padding:.7rem}
+.agentProfile .memoryActions{display:flex;flex-wrap:wrap;gap:.5rem}

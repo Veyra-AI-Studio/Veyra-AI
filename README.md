@@ -144,3 +144,17 @@ The runner gets README data over stdin, an empty environment, a three-second
 timeout and read permission for three fixed modules. Deploy the agents directory
 alongside dist. This tests the README edit only. It never runs repository code,
 installs dependencies or starts a shell, and is unsuitable for untrusted scripts.
+
+#### Editable agent memory
+
+Under **Agent settings and history → Agent memory**, enter up to 1,000
+characters and choose **Save memory**. For example, “Use TypeScript for code
+samples.” Each signed-in account has one optional note. The server stores it
+as plain text in SQLite and sends it as user context to the hosted agent model
+on subsequent non-temporary runs. Keep credentials and sensitive details out.
+Neither the model nor a tool can edit this note.
+
+Ordinary chat and temporary runs skip the note. Saving a profile does not
+change memory. Choose **Clear** and then **Delete saved memory** to remove the
+active note. This does not erase earlier conversations, backups or data already
+sent to a provider. Memory does not grant tools or change GitHub permissions.
