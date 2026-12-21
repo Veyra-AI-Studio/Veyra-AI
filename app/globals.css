@@ -804,3 +804,12 @@ dialog:has(.lab){width:1260px;background:radial-gradient(ellipse at 0 0,#142f3b,
 .agentToggle[aria-pressed=true]{background:#b392ff22;color:#e4d6ff}
 .agentLabel{display:block;color:#cebcfa;font-size:.8rem;margin:0 0 .45rem}
 @media(max-width:380px){.composer-bar .agentToggle{gap:4px;padding-inline:6px;font-size:.75rem}}
+
+.agentProfile fieldset{display:grid;gap:.65rem;min-width:0;margin:0;padding:.85rem;border:1px solid var(--line,#777);border-radius:.65rem}
+.agentProfile label{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.agentProfile input[type="checkbox"]{width:1rem;height:1rem;margin:0}
+.agentProfile input:not([type]){max-width:100%;width:100%;font:inherit}
+.agentProfile fieldset p{margin:0;max-width:52ch}
+.agentProfile button{justify-self:start}
+.agentRunList{list-style:none;display:grid;gap:.5rem;padding:0;max-height:18rem;overflow:auto}
+.agentRunList li{display:grid;gap:.2rem;padding:.5rem;border:1px solid var(--line,#777);border-radius:.5rem}

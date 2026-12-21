@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
+import { setTimeout } from 'node:timers/promises';
+import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { agentMediaType, readAgentStream } from '../agents/protocol.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
@@ -21,17 +23,29 @@ const base = 'http://127.0.0.1:38971';
 // on Windows a bare absolute path is read as the "c:" URL scheme, so give it a
 // file URL there. The entry script stays relative: it is resolved from cwd.
 const preload = (f) => (process.platform === 'win32' ? pathToFileURL(resolve(f)).href : resolve(f));
-const child = spawn(process.execPath, [
-  '--import', preload('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
-], {
-  cwd: dir,
-  env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key' },
-  stdio: ['ignore', 'pipe', 'inherit'],
-});
-try {
-  for await (const chunk of child.stdout) {
-    if (chunk.toString().includes('Veyra at')) break;
+const users = { admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2' };
+const start = async () => {
+  const server = spawn(process.execPath, [
+    '--import', preload('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
+  ], {
+    cwd: dir,
+    env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users) },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  for await (const chunk of server.stdout) {
+    if (chunk.toString().includes('Veyra at')) return server;
   }
+  throw new Error('Test server failed to start');
+};
+const stop = async (server) => {
+  if (server.exitCode !== null || server.signalCode !== null) return;
+  const exit = once(server, 'exit');
+  server.kill();
+  await exit;
+};
+let child;
+try {
+  child = await start();
   const get = (path, headers = {}) => fetch(base + path, { headers, redirect: 'manual' });
   assert.equal((await get('/')).status, 200);
   assert.equal((await get('/api/releases')).status,403);
@@ -41,8 +55,9 @@ try {
   assert.equal((await get('/api/billing')).status, 401);
   assert.equal((await get('/data/admin-password')).status, 404);
   assert.equal((await get('/login')).status, 401);
-  const password = readFileSync(join(dir, 'data/admin-password'), 'utf8');
-  const headers = { Authorization: 'Basic ' + Buffer.from('admin:' + password).toString('base64') };
+  const auth = (name) => ({ Authorization: 'Basic ' + Buffer.from(name + ':' + users[name]).toString('base64') });
+  const headers = auth('admin');
+  const other = auth('other');
   assert.equal((await fetch(base+"/api/releases",{method:"POST",headers})).status,403);
   assert.equal(
     (await get('/login?return_to=https://example.org', headers)).headers.get('location'),
@@ -60,7 +75,7 @@ try {
   assert.equal(config.admin, true);
   assert.notEqual(config.scope, 'guest');
   assert.equal(config.cloud, true);
-  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined) =>
+  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined, privateRun = false) =>
     fetch(base + '/api/chat', {
       method: 'POST',
       headers: {
@@ -72,7 +87,7 @@ try {
       body: JSON.stringify({
         messages: [{ role: 'user', content: 'Calculate six times seven.' }],
         style: 'Balanced',
-        ...(agent ? { agent: true } : {}),
+        ...(agent ? { agent: true, privateAgentRun: privateRun } : {}),
       }),
       signal,
     });
@@ -86,16 +101,68 @@ try {
   assert.deepEqual(events.map(({ type, name }) => [type, name]), [
     ['tool-start', 'calculate'], ['tool-end', 'calculate'],
   ]);
+  const agentState = async (authorization = headers) => {
+    const response = await get('/api/agent', authorization);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    return response.json();
+  };
+  const put = (settings, authorization = headers, origin = base) => fetch(base + '/api/agent', {
+    method: 'PUT',
+    headers: { ...authorization, Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+  assert.equal((await get('/api/agent')).status, 401);
+  assert.deepEqual((await agentState()).runs, [], 'history is off by default');
+  const settings = { name: 'Math helper', calculator: true, clock: false, saveHistory: true };
+  assert.equal((await put(settings, headers, 'https://wrong.example')).status, 403);
+  assert.equal((await put({ ...settings, owner: 'other' })).status, 400);
+  assert.equal((await put(settings)).status, 200);
+  assert.equal((await agentState(other)).settings.name, 'Veyra agent');
+  assert.equal((await put({ ...settings, calculator: false }, other)).status, 200);
+  assert.equal((await sendChat(true, false, other)).status, 200);
+  assert.deepEqual((await agentState(other)).runs[0].tools, []);
+  assert.deepEqual((await agentState()).runs, [], 'another user’s run is never returned');
+  assert.equal((await sendChat(true, false, headers, undefined, true)).status, 200);
+  assert.deepEqual((await agentState()).runs, [], 'temporary chat is excluded');
+
   const cancel = new AbortController();
   const interrupted = await sendChat(true, true, headers, cancel.signal);
   await assert.rejects(readAgentStream(interrupted.body, () => cancel.abort()), {
     name: 'AbortError',
   });
   assert.deepEqual((await (await sendChat(true)).json()).text, 'The result is 42.');
+  for (let retries = 0; retries < 30; retries++) {
+    if ((await agentState()).runs.some((run) => run.status === 'cancelled')) break;
+    await setTimeout(25);
+  }
+  const recorded = await agentState();
+  assert.ok(recorded.runs.some((run) => run.status === 'cancelled'));
+  assert.ok(recorded.runs.some((run) => run.status === 'completed' && run.tools.join() === 'calculate'));
+  for (const run of recorded.runs)
+    assert.deepEqual(Object.keys(run).sort(), ['finished', 'id', 'started', 'status', 'tools']);
+  assert.doesNotMatch(JSON.stringify(recorded.runs), /Calculate six|The result is/);
+  await stop(child);
+  child = await start();
+  assert.deepEqual(await agentState(), recorded, 'profile and runs survive server restart');
+  assert.equal((await agentState(other)).runs.length, 1);
+
+  // Seed a full history and prove a new run prunes only the current account.
+  const sqlite = new DatabaseSync(join(dir, 'data/veyra.sqlite'));
+  try {
+    const seed = sqlite.prepare("INSERT INTO agent_runs (owner,id,started,status) VALUES ('admin',?,?,'completed')");
+    for (let i = 0; i < 50; i++) seed.run('seed-' + i, i);
+  } finally { sqlite.close(); }
+  assert.equal((await sendChat(true)).status, 200);
+  const readDb = new DatabaseSync(join(dir, 'data/veyra.sqlite'));
+  try {
+    assert.equal(readDb.prepare("SELECT count(*) n FROM agent_runs WHERE owner='admin'").get().n, 50);
+    assert.equal(readDb.prepare("SELECT count(*) n FROM agent_runs WHERE owner='other'").get().n, 1);
+  } finally { readDb.close(); }
+  console.log('Agent profile and metadata retention, restart, isolation, stop, and temporary chats passed.');
   console.log('Authenticated Agent Mode stream, calculator round trip, cancellation and normal chat passed.');
   console.log('Public landing, protected endpoints, local login and redirects passed.');
 } finally {
-  child.kill();
-  if (child.exitCode === null && child.signalCode === null) await once(child, 'exit');
+  if (child) await stop(child);
   rmSync(dir, { recursive: true, force: true });
 }

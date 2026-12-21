@@ -149,6 +149,7 @@ export async function answer(
   id = standard.id,
   connection?: Connection,
   onActivity?: (event: AgentActivity) => void,
+  privateAgentRun = false,
 ) {
   const messages = context(turns, engine === 'cloud' ? 32000 : 6500);
   if (!messages.length)
@@ -180,7 +181,7 @@ export async function answer(
         'Content-Type': 'application/json',
         ...(onActivity ? { Accept: agentMediaType } : {}),
       },
-      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true } : {}) }),
+      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun } : {}) }),
       signal,
     });
     if (r.ok && onActivity && r.body && r.headers.get('content-type') === agentMediaType)

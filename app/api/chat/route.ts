@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { z } from 'zod';
 import { credentials, identity, json, studio, body } from '../service';
 import { instruction, codeGuide, languages, looksSensitive } from '../../shared';
+import { profile, runWithProfile } from '../agent/store';
 
 import { runAgent } from '../../../agents/runtime.mjs';
 import { openAINext } from '../../../agents/openai.mjs';
@@ -11,6 +12,7 @@ import { agentMediaType, streamAgent } from '../../../agents/protocol.mjs';
 
 const schema = z.object({
   agent: z.boolean().optional(),
+  privateAgentRun: z.boolean().optional(),
   messages: z
     .array(
       z.object({
@@ -78,15 +80,22 @@ export async function POST(req: Request) {
   const signal = AbortSignal.any([req.signal, AbortSignal.timeout(60000)]);
   try {
     if (valid.data.agent) {
+      const settings = await profile(uid);
+      const tools = basicTools().filter(({ name }: { name: string }) =>
+        name === 'calculate' ? settings.calculator : name === 'current_time' && settings.clock,
+      );
       const run = (onEvent: Parameters<typeof runAgent>[0]['onEvent'], runSignal: AbortSignal) =>
-        runAgent({
+        runWithProfile(uid, settings.saveHistory && !valid.data.privateAgentRun, (noteTool) => runAgent({
           input: JSON.stringify(valid.data.messages),
           next: openAINext({ key, model, instructions }),
-          tools: basicTools(),
+          tools,
           maxSteps: 3,
           signal: runSignal,
-          onEvent,
-        });
+          onEvent(event: {type: string; name: string}) {
+            if (event.type === 'tool-end') noteTool(event.name);
+            onEvent?.(event);
+          },
+        }), runSignal);
       if (req.headers.get('accept') === agentMediaType) return streamAgent(run, signal);
       const events: unknown[] = [];
       const result = await run((event: unknown) => events.push(event), signal);
