@@ -3,7 +3,7 @@ import { identity, json, body } from '../service';
 import { looksSensitive } from '../../shared';
 import { env } from 'cloudflare:workers';
 import { githubAllowlist, scopedRepo } from '../../../agents/github.mjs';
-import { workspace, workspaces, createWorkspace, deleteWorkspace, readMemory, writeMemory, profile, recentRuns, saveProfile } from './store';
+import { recentPermissions, workspace, workspaces, createWorkspace, deleteWorkspace, readMemory, writeMemory, profile, recentRuns, saveProfile } from './store';
 
 const memorySchema = z.strictObject({
   memory: z.string().max(1000).trim()
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   const selected = workspace(owner, new URL(req.url).searchParams.get('id') || '');
   if (!selected) return json({ error: 'Unknown agent.' }, 404);
   const [settings, runs, memory] = await Promise.all([profile(selected.key), recentRuns(selected.key), readMemory(selected.key)]);
-  return json({ settings, runs, memory, agents: workspaces(owner) });
+  return json({ settings, runs, memory, permissions: recentPermissions(selected.key), agents: workspaces(owner) });
 }
 
 export async function PUT(req: Request) {

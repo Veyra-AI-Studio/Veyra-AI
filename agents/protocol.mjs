@@ -57,7 +57,7 @@ export async function readAgentStream(body, onActivity) {
         const event = record.event;
         if (
           record.type === 'activity' &&
-          (event?.type === 'tool-start' || event?.type === 'tool-end') &&
+          (event?.type === 'tool-start' || event?.type === 'tool-end' || event?.type === 'tool-failed') &&
           typeof event.name === 'string'
         ) onActivity(event);
       }

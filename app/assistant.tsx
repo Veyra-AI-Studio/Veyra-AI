@@ -549,6 +549,7 @@ export default function Assistant({
     if (!retry || turns.at(-1)?.role !== 'assistant') saveChat(chat);
     let partial = '';
     const completedTools: string[] = [];
+    const results: string[] = [];
     try {
       const persona =
         plans.profile && engine !== 'cloud'
@@ -578,7 +579,11 @@ export default function Assistant({
         connection,
         agent ? (event) => {
           if (controller.signal.aborted) return;
-          if (event.type === 'tool-end') completedTools.push(event.name);
+          if (event.type === 'tool-end') {
+            completedTools.push(event.name);
+            if (event.summary) results.push(toolLabel(event.name) + ' · ' + event.summary);
+          }
+          if (event.type === 'tool-failed') { busy(toolLabel(event.name) + ' failed.'); return; }
           busy(event.type === 'tool-start'
             ? 'Using ' + toolLabel(event.name) + '…'
             : 'Finished ' + toolLabel(event.name) + '. Continuing…');
@@ -596,7 +601,7 @@ export default function Assistant({
         turns: [...convo, {
           role: 'assistant',
           content: result.trim(),
-          ...(agent ? { agent: true as const, agentId, agentTools: completedTools } : {}),
+          ...(agent ? { agent: true as const, agentId, agentTools: completedTools, agentResults: results } : {}),
         }],
       });
     } catch (e) {
@@ -1250,6 +1255,10 @@ export default function Assistant({
                           Agent Mode · {t.agentTools?.length ? t.agentTools.map(toolLabel).join(', ') : 'No tools used'}
                         </small>
                       )}
+                      {!!t.agentResults?.length && <details className="articleLookup">
+                        <summary>Tool results ({t.agentResults.length})</summary>
+                        <ol>{t.agentResults.map((result, index) => <li key={index}>{result}</li>)}</ol>
+                      </details>}
                       <Message text={t.content} />
                       <div className="actions">
                         <Clipboard text={t.content} />

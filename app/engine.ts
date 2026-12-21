@@ -58,7 +58,7 @@ export async function hasLocal(id = standard.id) {
     return false;
   }
 }
-export type AgentActivity = { type: 'tool-start' | 'tool-end'; name: string; step: number };
+export type AgentActivity = { type: 'tool-start' | 'tool-end' | 'tool-failed'; name: string; summary?: string; step: number };
 type Update = (status: string, text: string) => void;
 export function local(
   messages: unknown,

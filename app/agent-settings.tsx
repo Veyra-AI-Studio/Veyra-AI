@@ -6,6 +6,7 @@ import { toolLabel } from '../agents/protocol.mjs';
 import { Modal } from './parts';
 
 type Settings = { name: string; calculator: boolean; clock: boolean; saveHistory: boolean };
+type Permission = { seq: number; at: number; action: string };
 type Run = { id: string; started: number; finished: number | null; status: string; tools: string[] };
 const labels: Record<string, string> = {
   running: 'Running',
@@ -21,6 +22,7 @@ type Agent = { id: string; name: string; repo: string };
 const primary = { id: '', name: '', repo: '' };
 export function AgentSettings({ id, select, close, openPublicationLog, repos = [] }: { id: string; select: (agent: Agent) => void; repos?: string[]; close: () => void; openPublicationLog?: () => void }) {
   const url = '/api/agent' + (id ? '?id=' + encodeURIComponent(id) : '');
+  const [permissions, setPermissions] = useState<Permission[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [removing, remove] = useState(false);
   const [settings, edit] = useState<Settings | null>(null);
@@ -37,8 +39,9 @@ export function AgentSettings({ id, select, close, openPublicationLog, repos = [
     void fetch(url, { cache: 'no-store', signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw Error();
-        const data = await response.json() as { agents: Agent[]; settings: Settings; memory: string; runs: Run[] };
+        const data = await response.json() as { permissions: Permission[]; agents: Agent[]; settings: Settings; memory: string; runs: Run[] };
         if (!controller.signal.aborted) {
+          setPermissions(data.permissions);
           setAgents(data.agents);
           setMemory(data.memory);
           setSavedMemory(data.memory);
@@ -154,7 +157,7 @@ export function AgentSettings({ id, select, close, openPublicationLog, repos = [
           </div>
           <form className="agentProfile" onSubmit={save}>
             <fieldset disabled={saving}>
-              <legend>Agent profile</legend>
+              <legend>Profile and permissions</legend>
               <label>
                 Profile name
                 <input required maxLength={40} value={settings.name}
@@ -195,6 +198,13 @@ export function AgentSettings({ id, select, close, openPublicationLog, repos = [
           </form>
           <DailyTasks id={id} />
           {!id && <ReadmeWatches repos={repos} />}
+          <details className="watchList">
+            <summary>Permission history</summary>
+            <p>Last 50 permission, schedule and publishing events as of opening this panel. Reopen to refresh. This log is separate from chat history.</p>
+            {!permissions.length ? <p>No recorded changes.</p> : <ol>
+              {permissions.map(event => <li key={event.seq}>{event.action} · {new Date(event.at).toLocaleString()}</li>)}
+            </ol>}
+          </details>
           <h3>Recent runs</h3>
           {runs.length === 0 ? <p>No recorded runs yet.</p> : (
             <ol className="agentRunList">

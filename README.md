@@ -310,3 +310,17 @@ Deleting a task or its named agent removes the stored task and results.
 Missed runs do not accumulate. To avoid repeated charges after interruption,
 the next run is reserved before calling the provider. Failed paid requests
 are not automatically retried.
+
+#### Permission history
+
+Open **Agent settings and history → Permission history** for the selected
+agent's last 50 recorded profile permission, schedule and draft approval
+events. Reopen to refresh. This metadata log is separate from optional run
+history and does not include prompts, tool arguments, tokens or draft text.
+Deleting a named agent deletes its log. Changes before the upgrade are not
+backfilled. Credential detection is best effort. Check all content manually
+before publishing or sharing.
+
+Expand **Tool results** below a finished chat reply for calculator results,
+UTC timestamps, archive status and the number of source characters read.
+These summaries belong to the chat, not the separate server run log.
