@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
 for (const file of ['dist', 'public', 'drizzle'])
   symlinkSync(resolve(file), join(dir, file), 'dir');
 const base = 'http://127.0.0.1:38971';
-const users = { notes: 'test-only-notes-123', admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2', reviewer: 'only-for-agent-tests-3' };
+const users = { team: "test-only-team-123456", notes: 'test-only-notes-123', admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2', reviewer: 'only-for-agent-tests-3' };
 const start = async (publishing = false) => {
   const server = spawn(process.execPath, [
     '--import', resolve('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
@@ -70,7 +70,7 @@ try {
   assert.equal(config.cloud, true);
   assert.deepEqual(config.githubRepos, ['example/docs']);
   assert.deepEqual((await (await get('/api/config')).json()).githubRepos, []);
-  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined, privateRun = false, githubRepo = undefined) =>
+  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined, privateRun = false, githubRepo = undefined, agentId = undefined) =>
     fetch(base + '/api/chat', {
       method: 'POST',
       headers: {
@@ -83,7 +83,7 @@ try {
         messages: [{ role: 'user', content: 'Calculate six times seven.' }],
         style: 'Balanced',
         ...(agent ? { agent: true, privateAgentRun: privateRun } : {}),
-        githubRepo,
+        githubRepo, agentId,
       }),
       signal,
     });
@@ -126,6 +126,27 @@ try {
   const pause = { action: 'pause', id: scheduled.id };
   assert.equal((await watch(pause, other)).status, 409);
   assert.equal((await watch(pause)).status, 200);
+  const team = auth('team');
+  const create = { create: 'Analyst', repo: '' };
+  const { id: workspace } = await (await put(create, team)).json();
+  assert.ok(workspace);
+  assert.equal((await put(create, team)).status, 409);
+  assert.equal((await put({ create: 'Other', repo: 'other/docs' }, team)).status, 403);
+  const workspacePath = '/api/agent?id=' + workspace;
+  const change = data => fetch(base + workspacePath, { method: 'PUT',
+    headers: { ...team, Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  assert.equal((await get(workspacePath, headers)).status, 404);
+  const state = async () => (await get(workspacePath, team)).json();
+  assert.equal((await state()).settings.calculator, false);
+  assert.equal((await sendChat(true, false, team, undefined, false, 'example/docs', workspace)).status, 403);
+  assert.equal((await sendChat(true, false, other, undefined, false, undefined, workspace)).status, 403);
+  const ask = async () => (await (await sendChat(true, false, team, undefined, false, undefined, workspace)).json()).text;
+  assert.equal(await ask(), 'Calculator is unavailable.');
+  assert.equal((await change({ ...(await state()).settings, calculator: true, saveHistory: true })).status, 200);
+  assert.equal(await ask(), 'The result is 42.');
+  assert.equal((await change({ memory: 'Workspace only' })).status, 200);
+  assert.equal((await agentState(team)).memory, '');
+  assert.deepEqual((await agentState(team)).runs, []);
   const notes = auth('notes');
   const memory = 'Prefer concise examples #memory-test';
   assert.equal((await agentState(notes)).memory, '');
@@ -178,6 +199,12 @@ try {
   assert.deepEqual(await agentState(), recorded, 'profile and runs survive server restart');
   assert.equal((await agentState(other)).runs.length, 1);
 
+  assert.equal((await state()).memory, 'Workspace only');
+  assert.equal((await state()).runs.length, 1);
+  assert.equal((await change({ remove: true })).status, 200);
+  assert.equal((await get(workspacePath, team)).status, 404);
+  assert.deepEqual((await agentState(team)).agents, []);
+  console.log('Named agents, per-agent permissions, memory and history isolation passed.');
   assert.equal((await (await get(path, headers)).json()).watches[0].paused, true);
   assert.equal((await watch({ ...pause, action: 'resume' })).status, 200);
   assert.deepEqual((await (await watch({ ...pause, action: 'delete' })).json()).watches, []);

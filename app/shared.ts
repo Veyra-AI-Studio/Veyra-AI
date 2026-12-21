@@ -68,6 +68,7 @@ export function looksSensitive(value: string) {
 }
 export type Turn = {
   agent?: true;
+  agentId?: string;
   agentTools?: string[];
   focus?: Focus;
   role: 'user' | 'assistant';

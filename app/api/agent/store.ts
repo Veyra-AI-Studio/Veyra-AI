@@ -105,3 +105,31 @@ export async function writeMemory(owner: string, note: string) {
     'INSERT INTO agent_memory (owner,note) VALUES (?,?) ON CONFLICT(owner) DO UPDATE SET note=excluded.note',
   ).bind(owner, note).run();
 }
+
+// Account IDs cannot contain a slash. Keep original profile keys for existing installations.
+export function workspaces(owner: string) {
+  return env.DB!.prepare('SELECT substr(owner, length(workspace_user)+2) id,name,repo FROM agent_profiles WHERE workspace_user=? ORDER BY name')
+    .bind(owner).all().results;
+}
+
+export function workspace(owner: string, id: string) {
+  if (!id) return { key: owner, repo: null };
+  const key = owner + '/' + id;
+  return env.DB!.prepare('SELECT owner AS key,repo FROM agent_profiles WHERE workspace_user=? AND owner=?')
+    .bind(owner, key).first<{ key: string; repo: string | null }>();
+}
+
+export function createWorkspace(owner: string, name: string, repo: string | null) {
+  const id = crypto.randomUUID();
+  const added = env.DB!.prepare(`INSERT INTO agent_profiles(owner,name,calculator,clock,save_history,workspace_user,repo)
+    SELECT ?,?,0,0,0,?,? WHERE (SELECT count(*) FROM agent_profiles WHERE workspace_user=?)<8
+    AND NOT EXISTS(SELECT 1 FROM agent_profiles WHERE workspace_user=? AND name=? COLLATE NOCASE)
+    RETURNING owner`).bind(owner + '/' + id, name, owner, repo, owner, owner, name).first();
+  return added ? id : null;
+}
+
+export function deleteWorkspace(key: string) {
+  const db = env.DB!;
+  return db.batch(['agent_memory','agent_runs','agent_profiles'].map(table =>
+    db.prepare('DELETE FROM ' + table + ' WHERE owner=?').bind(key)));
+}
