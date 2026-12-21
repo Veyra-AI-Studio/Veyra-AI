@@ -1,1 +1,1 @@
-{"version":"1.6.0","notes":"Review stable GitHub releases as admin and approve pinned Render deployments."}
+{"version":"1.7.0-beta.4","notes":"Schedule hourly or daily checks for public GitHub README changes in Agent settings."}
