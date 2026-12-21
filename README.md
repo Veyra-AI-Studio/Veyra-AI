@@ -68,3 +68,16 @@ Sign in as `admin` at `/login`. While the app is visible, it checks for stable G
 For one-click deployment, link this repository to its own Render service and set **Auto-Deploy** to **Off**. Copy that service's [deploy hook](https://render.com/docs/deploy-hooks) into its private environment as `RENDER_DEPLOY_HOOK_URL`. Keep the URL secret and use a different hook for each service. Deploy this version manually once.
 
 Without the hook, updates are advisory. Approval rechecks the latest stable tag and commit before asking Render to deploy that exact SHA. Check Render logs for completion. Back up persistent data before upgrading. Release checks send version lookup requests to GitHub without chat content.
+
+### Veyra Cloud agent settings
+
+Open **Agent settings and history** beside Agent Mode. Each signed-in account
+has its own agent profile and can turn the calculator and UTC clock on or off.
+This does not add GitHub access or permission to take external actions.
+
+Run history is off by default. If enabled, the server keeps the latest 50 runs
+for that account, with only timestamps, outcomes, and completed tool names.
+Temporary chats skip history, and this log stores no prompt, answer, tool
+arguments or tool output. Turning history off stops new entries, not existing
+ones. History and settings use the deployment's SQLite data volume, so keep
+that volume between restarts.

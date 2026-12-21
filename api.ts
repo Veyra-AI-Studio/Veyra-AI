@@ -9,3 +9,5 @@ export * as library from './app/api/library/route';
 export * as models from './app/api/models/route';
 export * as markets from './app/api/markets/route';
 export * as status from './app/api/status/route';
+
+export * as agent from './app/api/agent/route';
