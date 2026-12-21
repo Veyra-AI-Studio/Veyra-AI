@@ -15,7 +15,7 @@
 <p class="meta">Developer guide / v1</p>
 <h1>Veyra AI <em>/ API</em></h1>
 <p>Give a bot answers from published help docs. The API returns a matching FAQ with source links, or tells you when there’s no match. It doesn’t run a model or read Discord conversations.</p>
-<div class="docs-status"><strong>Documentation is live. The API is not hosted.</strong> Use the local setup below to try it. This page does not send API requests.</div>
+<div class="docs-status"><strong>The public FAQ API is live.</strong> <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">Check service health ↗</a>. The API serves published FAQs only; this page doesn’t send API requests.</div>
 <div class="actions"><a class="primary" href="#quickstart">Run locally ↓</a><a href="https://github.com/lowtidecoder/veyra-api/blob/main/openapi.yaml">OpenAPI specification ↗</a></div>
 </header>
 <section id="quickstart" aria-labelledby="local-title">
@@ -41,7 +41,7 @@ npm start</code></pre>
 <p class="meta">03 / Node.js client</p><h2 id="npm-title">Install with npm</h2>
 <p><code>@lowtidecoder/veyra-support</code> works with ES modules and CommonJS on Node.js 22+. This preview installs from a fixed GitHub commit, not the npm registry.</p>
 <pre aria-label="Install the pinned npm client"><code>npm install --save-exact https://raw.githubusercontent.com/lowtidecoder/veyra-api/0a48081a8f660ca75e7dfbb3ba09b8272f9e925c/packages/lowtidecoder-veyra-support-1.0.0.tgz</code></pre>
-<p>After you deploy your own API behind HTTPS, set <code>VEYRA_SUPPORT_ORIGIN</code> to its HTTPS origin without a path. Leave it unset to keep the bot integrations disabled. The SDK is for the HTTPS deployment; use the REST example above for a local HTTP test.</p>
+<p>Set <code>VEYRA_SUPPORT_ORIGIN</code> to <code>https://veyra-public-support.lowtidecoder.workers.dev</code> to use the public service, or use the HTTPS origin of your own deployment. Leave it unset to keep bot lookups disabled. For local HTTP tests, use the REST example above.</p>
 <pre aria-label="Look up a preset topic in JavaScript"><code>import { createSupportClient } from '@lowtidecoder/veyra-support';
 
 const origin = process.env.VEYRA_SUPPORT_ORIGIN;
