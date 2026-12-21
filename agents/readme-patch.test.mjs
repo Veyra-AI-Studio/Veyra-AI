@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { readmePatch } from './readme-patch.mjs';
+import { readmePatch, reviewRows } from './readme-patch.mjs';
 
 function appliesExactly(before, edited, expected = edited) {
   const dir = mkdtempSync(join(tmpdir(), 'veyra-readme-diff-'));
@@ -48,4 +48,15 @@ test('unchanged, unsafe paths, controls, size and line limits', () => {
   assert.throws(() => readmePatch('README.md', 'a', 'é'.repeat(23_000)), /45 KB/);
   assert.throws(() => readmePatch('README.md', 'a', 'x\n'.repeat(1001)), /1,000 lines/);
   assert.throws(() => readmePatch('README.md', 'a\r\nb\n', 'c\n'), /Mixed/);
+});
+
+test('the review view preserves line numbers and does not confuse file text with a header', () => {
+  const { patch } = readmePatch('README.md', 'before\n--- text\nlast\n', 'before\n+++ text\nlast\n');
+  const visible = reviewRows(patch).filter((row) => row.kind !== 'file');
+  assert.deepEqual(visible.slice(1), [
+    { kind: 'context', text: 'before', old: 1, next: 1 },
+    { kind: 'remove', text: '--- text', old: 2, next: null },
+    { kind: 'add', text: '+++ text', old: null, next: 2 },
+    { kind: 'context', text: 'last', old: 3, next: 3 },
+  ]);
 });

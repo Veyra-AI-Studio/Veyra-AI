@@ -1030,8 +1030,8 @@ export default function Assistant({
             </select>
           )}
           {agentEnabled && githubRepo && (
-            <button type="button" className="icon" title="Preview a README patch"
-              aria-label="Preview a README patch" disabled={pending}
+            <button type="button" className="icon" title="Review a README patch"
+              aria-label="Review a README patch" disabled={pending}
               onClick={() => present('readmePatch')}>
               <FileText size={16} />
             </button>
