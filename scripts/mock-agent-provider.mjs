@@ -58,6 +58,15 @@ globalThis.fetch = async (url, options) => {
     const readme = Buffer.from('# Sample docs\nLocal setup is documented here.');
     return Response.json({ type: 'file', path: 'README.md', sha: 'a'.repeat(40), encoding: 'base64', size: readme.length, content: readme.toString('base64') });
   }
+  if (url === 'https://en.wikipedia.org/api/rest_v1/page/summary/Solar_energy') {
+    assert.equal(options.method, undefined);
+    assert.equal(options.redirect, 'error');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(new Headers(options.headers).has('Authorization'), false);
+    assert.equal(options.body, undefined);
+    return Response.json({ type: 'standard', namespace: { id: 0 },
+      extract: 'Solar energy is radiant light and heat from the Sun.', url: 'https://en.wikipedia.org/wiki/Solar_energy' });
+  }
   assert.equal(url, 'https://api.openai.com/v1/responses');
   assert.equal(options.headers.Authorization, 'Bearer fake-agent-test-key');
   const { input, tools, store } = JSON.parse(options.body);
@@ -80,6 +89,19 @@ globalThis.fetch = async (url, options) => {
   }
   if (!tools) return Response.json({ output: [{ content: [{ text: 'Plain chat works.' }] }] });
   const result = input.at(-1);
+  if (tools.some((tool) => tool.name === 'wikipedia_summary')) {
+    if (result?.type === 'function_call_output') {
+      assert.equal(result.call_id, 'call_wiki');
+      const data = JSON.parse(result.output);
+      assert.equal(data.source, 'https://en.wikipedia.org/wiki/Solar_energy');
+      assert.match(data.untrustedExtract, /radiant light and heat/);
+      return Response.json({ status: 'completed', output: [{ content: [{ type: 'output_text',
+        text: 'Solar energy is radiant light and heat from the Sun.' }] }] });
+    }
+    assert.deepEqual(JSON.parse(options.body).tool_choice, { type: 'function', name: 'wikipedia_summary' });
+    return Response.json({ status: 'completed', output: [{ type: 'function_call',
+      call_id: 'call_wiki', name: 'wikipedia_summary', arguments: '{}' }] });
+  }
   if (tools.some((tool) => tool.name === 'github_readme')) {
     if (result?.type === 'function_call_output') {
       assert.equal(result.call_id, 'call_readme');
