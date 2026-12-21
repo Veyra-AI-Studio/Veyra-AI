@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownToLine, ArrowUpRight, CheckCircle2, CodeXml, Copy, FileText, GitBranch } from 'lucide-react';
 import { maxReadme, readmePatch, reviewRows, verifyReadmePreview } from '../agents/readme-patch.mjs';
+import { publicationProblem } from '../agents/readme-checks.mjs';
 import { Modal } from './parts';
 
 type Snapshot = {
@@ -55,7 +56,7 @@ function DiffView({ patch }: { patch: string }) {
   );
 }
 
-export function ReadmePreview({ repo, close }: { repo: string; close: () => void }) {
+export function ReadmePreview({ repo, canPublish = false, close }: { repo: string; canPublish?: boolean; close: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [draft, setDraft] = useState('');
   const [preview, setPreview] = useState<Patch | null>(null);
@@ -63,9 +64,14 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [attempt, reload] = useState(0);
+  const [approve, setApprove] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishResult, setPublishResult] = useState<{ message: string; url: string; ok: boolean } | null>(null);
+  const submission = useRef(false);
   const [preflight, setPreflight] = useState<Preflight>({ state: 'idle' });
   const verification = useRef<AbortController | null>(null);
   const dirty = !!snapshot && draft !== snapshot.text;
+  const problem = preview?.patch ? publicationProblem(draft) : '';
   const exportReady = preflight.state === 'verified' && Date.now() < preflight.expires;
 
   useEffect(() => {
@@ -94,6 +100,7 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
     verification.current?.abort();
     verification.current = null;
     setPreflight({ state: 'idle' });
+    setApprove(false);
   }
 
   async function checkAgainstGithub() {
@@ -102,6 +109,7 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
     verification.current?.abort();
     verification.current = controller;
     setNotice('');
+    setApprove(false);
     setPreflight({ state: 'running' });
     try {
       const current = await loadSnapshot(repo, controller.signal);
@@ -174,12 +182,45 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
     setNotice('Patch download started.');
   }
 
+  async function openDraft() {
+    if (problem || !canPublish || !approve || !snapshot || !preview?.patch || submission.current ||
+      preflight.state !== 'verified' || Date.now() >= preflight.expires) return;
+    const id = crypto.randomUUID();
+    const branch = 'https://github.com/' + repo + '/tree/veyra/readme-' + id;
+    submission.current = true;
+    setApprove(false);
+    setPublishing(true);
+    try {
+      const response = await fetch('/api/agent/readme-publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id, approve: true, repo,
+          path: snapshot.path, blobSha: snapshot.blobSha, draft, patch: preview.patch,
+        }),
+      });
+      const outcome = await response.json() as { number?: number; error?: string; branchUrl?: string };
+      if (response.status === 201 && Number.isSafeInteger(outcome.number) && outcome.number! > 0) {
+        setPublishResult({ ok: true, message: 'Draft pull request opened.',
+          url: 'https://github.com/' + repo + '/pull/' + outcome.number });
+      } else {
+        setPublishResult({ ok: false, message: outcome.error || 'GitHub did not confirm a draft.',
+          url: outcome.branchUrl === branch ? branch : '' });
+      }
+    } catch {
+      setPublishResult({ ok: false, message: 'The response was interrupted. Check GitHub before retrying.',
+        url: branch });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   return (
-    <Modal title="Review a README patch" close={close}>
+    <Modal title="Review a README patch" close={() => { if (!submission.current || !publishing) close(); }}>
       <div className="patchStudio">
         <div className="patchIntro">
           <span className="patchBadge"><GitBranch size={13} aria-hidden="true" /> Public repo · Read only</span>
-          <p>Edit here, review the exact change, then take the patch with you. Your draft stays in this tab.</p>
+          <p>Edit here, review the exact change, then take the patch with you. Your draft stays in this tab unless you explicitly approve publishing it.</p>
         </div>
         {error && <div className="patchAlert" role="alert">
           <span>{error}</span>
@@ -197,11 +238,11 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
               <form className="readmePatchForm patchCard" onSubmit={makePreview}>
                 <div className="patchCardHead"><strong>1. Edit</strong><span>{dirty ? 'Unsaved draft' : 'Original loaded'}</span></div>
                 <label htmlFor="readmeDraft">Proposed README text</label>
-                <textarea id="readmeDraft" rows={11} value={draft} maxLength={maxReadme} spellCheck={false}
+                <textarea id="readmeDraft" rows={11} value={draft} maxLength={maxReadme} spellCheck={false} disabled={publishing}
                   onChange={(event) => change(event.target.value)} />
                 <div className="patchActions">
-                  <button type="submit" className="tone patchPrimary">Preview changes</button>
-                  <button type="button" className="tone" disabled={!dirty} onClick={() => change(snapshot.text)}>Reset draft</button>
+                  <button type="submit" className="tone patchPrimary" disabled={publishing}>Preview changes</button>
+                  <button type="button" className="tone" disabled={!dirty || publishing} onClick={() => change(snapshot.text)}>Reset draft</button>
                 </div>
               </form>
               <section className="patchCard patchReview" aria-label="Review and export changes">
@@ -241,7 +282,26 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
                 </div>}
               </section>
             </div>
-            <div className="patchFoot"><span>Nothing is sent to a model or written to GitHub.</span><span role="status">{notice}</span></div>
+            {canPublish && !!preview?.patch && !publishResult && (
+              <section className="patchPreflight" aria-label="Approve GitHub draft pull request">
+                <strong>Optional: open a draft pull request</strong>
+                <p>Publishes the exact verified README to a new branch in <code>{repo}</code>. It does not merge or deploy.</p>
+                {problem ? <p role="alert">{problem}</p> : (
+                  <p role="status">Content, Unicode and conflict checks passed locally. After approval, the server checks these and replays the patch in a separate process before writing.</p>
+                )}
+                <label><input type="checkbox" checked={approve} disabled={!!problem || !exportReady || publishing}
+                  onChange={(event) => setApprove(event.target.checked)} /> I approve publishing this verified change to GitHub.</label>
+                <button type="button" className="tone" disabled={!!problem || !exportReady || !approve || publishing}
+                  onClick={openDraft}>{publishing ? 'Opening draft…' : 'Approve & open draft PR'}</button>
+              </section>
+            )}
+            {publishResult && <div className="patchPreflight" data-state={publishResult.ok ? 'verified' : 'failed'} role="status">
+              <span>{publishResult.message}</span>
+              {publishResult.url && <a href={publishResult.url} rel="noreferrer" target="_blank">
+                {publishResult.ok ? 'View draft pull request ↗' : 'Check the proposed branch ↗'}
+              </a>}
+            </div>}
+            <div className="patchFoot"><span>No model is used. Previewing and exporting never write to GitHub.</span><span role="status">{notice}</span></div>
           </>
         )}
       </div>
