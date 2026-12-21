@@ -358,6 +358,32 @@ try {
   console.log('Owner-only draft approval, authenticated mock publishing, and duplicate prevention passed.');
   console.log('README preview fetch, authorization, scope and quotas passed.');
   console.log('Selected GitHub README, source link, unauthorized selection, and tool history passed.');
+  const sendArticle = (article, agent = true) =>
+    fetch(base + '/api/chat', {
+      method: 'POST',
+      headers: { ...headers, Origin: base, 'Content-Type': 'application/json', Accept: agentMediaType },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'What is solar energy?' }],
+        style: 'Balanced', agent, article,
+      }),
+    });
+  assert.equal((await sendArticle('https://en.wikipedia.org/wiki/Solar_energy')).status, 400);
+  assert.equal((await sendArticle('Solar energy', false)).status, 400);
+  const citeDb = new DatabaseSync(join(dir, 'data/veyra.sqlite'));
+  try { citeDb.prepare("DELETE FROM quota WHERE key IN ('minute/admin','day/admin','day/all')").run(); }
+  finally { citeDb.close(); }
+  const cited = await sendArticle('Solar energy');
+  assert.equal(cited.status, 200);
+  assert.equal(cited.headers.get('content-type'), agentMediaType);
+  const citedEvents = [];
+  const citedText = await readAgentStream(cited.body, (event) => citedEvents.push(event));
+  assert.match(citedText, /radiant light and heat/);
+  assert.match(citedText, /Sources consulted\n- https:\/\/en\.wikipedia\.org\/wiki\/Solar_energy/);
+  assert.deepEqual(citedEvents.map(({ type, name }) => [type, name]), [
+    ['tool-start', 'wikipedia_summary'], ['tool-end', 'wikipedia_summary'],
+  ]);
+  assert.equal(citedEvents.at(-1).summary, '52 summary characters read');
+  console.log('Wikipedia title validation, live summary fetch and supplied citation passed.');
   console.log('Agent profile and metadata retention, restart, isolation, stop, and temporary chats passed.');
   console.log('Authenticated Agent Mode stream, calculator round trip, cancellation and normal chat passed.');
   console.log('Public landing, protected endpoints, local login and redirects passed.');
