@@ -4,7 +4,13 @@ import { z } from 'zod';
 import { credentials, identity, json, studio, body } from '../service';
 import { instruction, codeGuide, languages, looksSensitive } from '../../shared';
 
+import { runAgent } from '../../../agents/runtime.mjs';
+import { openAINext } from '../../../agents/openai.mjs';
+import { basicTools } from '../../../agents/tools.mjs';
+import { agentMediaType, streamAgent } from '../../../agents/protocol.mjs';
+
 const schema = z.object({
+  agent: z.boolean().optional(),
   messages: z
     .array(
       z.object({
@@ -66,20 +72,39 @@ export async function POST(req: Request) {
   )
     return json({ error: 'Cloud message limit reached. Try On device or come back later.' }, 429);
   const { brand } = await studio(uid);
+  const instructions =
+    instruction(brand, valid.data.style) +
+    (valid.data.focus ? ' ' + codeGuide(valid.data.focus) : '');
+  const signal = AbortSignal.any([req.signal, AbortSignal.timeout(60000)]);
   try {
+    if (valid.data.agent) {
+      const run = (onEvent: Parameters<typeof runAgent>[0]['onEvent'], runSignal: AbortSignal) =>
+        runAgent({
+          input: JSON.stringify(valid.data.messages),
+          next: openAINext({ key, model, instructions }),
+          tools: basicTools(),
+          maxSteps: 3,
+          signal: runSignal,
+          onEvent,
+        });
+      if (req.headers.get('accept') === agentMediaType) return streamAgent(run, signal);
+      const events: unknown[] = [];
+      const result = await run((event: unknown) => events.push(event), signal);
+      if (result.status !== 'completed')
+        return json({ error: 'Agent stopped: ' + result.status, events }, 422);
+      return json({ text: result.content, events });
+    }
     const upstream = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
         store: false,
-        instructions:
-          instruction(brand, valid.data.style) +
-          (valid.data.focus ? ' ' + codeGuide(valid.data.focus) : ''),
+        instructions,
         input: valid.data.messages,
         max_output_tokens: 1400,
       }),
-      signal: AbortSignal.timeout(60000),
+      signal,
     });
     if (!upstream.ok)
       return json(

@@ -799,3 +799,8 @@ dialog:has(.lab){width:1260px;background:radial-gradient(ellipse at 0 0,#142f3b,
 .chat-scopes button{font-size:.85rem;padding:6px 10px;border:1px solid #9086aa66;border-radius:20px}
 .chat-scopes button[aria-pressed=true]{color:#191331;background:#c7baff}
 .chat-scopes small{margin-left:auto}
+
+.agentToggle{white-space:nowrap}
+.agentToggle[aria-pressed=true]{background:#b392ff22;color:#e4d6ff}
+.agentLabel{display:block;color:#cebcfa;font-size:.8rem;margin:0 0 .45rem}
+@media(max-width:380px){.composer-bar .agentToggle{gap:4px;padding-inline:6px;font-size:.75rem}}

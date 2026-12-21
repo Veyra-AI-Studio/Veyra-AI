@@ -63,6 +63,7 @@ import {
   type Turn,
 } from './shared';
 import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine';
+import { toolLabel } from '../agents/protocol.mjs';
 import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
 
 import { Plans, usePlans } from './membership';
@@ -193,6 +194,7 @@ export default function Assistant({
     present(null);
     requestAnimationFrame(() => input.current?.focus());
   }
+  const [agentMode, setAgentMode] = useState(false);
   const [style, pick] = useState<Style>('Balanced');
   const [native, setNative] = useState(false),
     [local, setLocal] = useState(false);
@@ -232,6 +234,11 @@ export default function Assistant({
         : 'local';
   const extra = (prefs.extra || []).filter((m) => validId(m.id));
   const model = [...collection, ...extra].find((m) => m.id === prefs.model) || standard;
+  const agentAvailable = !portable && engine === 'cloud' && !connection;
+  const agentEnabled = agentAvailable && agentMode;
+  useEffect(() => {
+    if (!agentAvailable) setAgentMode(false);
+  }, [agentAvailable]);
   const activeId = connection ? 'external' : engine === 'local' ? model.id : engine;
   useEffect(() => {
     let live = true;
@@ -355,6 +362,7 @@ export default function Assistant({
   }
   function reset(next: string | null = null, t = false) {
     setFocus(chats.find((c) => c.id === next)?.focus);
+    setAgentMode(false);
     cancel();
     temp(t);
     saveTemp(null);
@@ -471,6 +479,12 @@ export default function Assistant({
       notify('This looks like a private key. Remove it before sending.');
       return;
     }
+    const previous = turns.at(turns.at(-1)?.role === 'assistant' ? -2 : -1);
+    const agent = retry ? previous?.agent === true : agentEnabled;
+    if (agent && !agentAvailable) {
+      fail('Switch to Veyra Cloud to rerun this agent task.');
+      return;
+    }
     if (engine === 'local' && !local && !confirmed) {
       runAgain.current = retry;
       present('download');
@@ -478,6 +492,7 @@ export default function Assistant({
     }
     const user: Turn = {
       role: 'user',
+      ...(agent ? { agent: true as const } : {}),
       focus,
       content:
         draft.trim() ||
@@ -505,7 +520,7 @@ export default function Assistant({
     task.current = controller;
     stick.current = true;
     fail('');
-    busy(engine === 'local' ? 'Loading local AI…' : 'Thinking…');
+    busy(agent ? 'Agent is planning…' : engine === 'local' ? 'Loading local AI…' : 'Thinking…');
     stream('');
     if (!retry) {
       type('');
@@ -513,6 +528,7 @@ export default function Assistant({
     }
     if (!retry || turns.at(-1)?.role !== 'assistant') saveChat(chat);
     let partial = '';
+    const completedTools: string[] = [];
     try {
       const persona =
         plans.profile && engine !== 'cloud'
@@ -540,12 +556,23 @@ export default function Assistant({
         },
         model.id,
         connection,
+        agent ? (event) => {
+          if (controller.signal.aborted) return;
+          if (event.type === 'tool-end') completedTools.push(event.name);
+          busy(event.type === 'tool-start'
+            ? 'Using ' + toolLabel(event.name) + '…'
+            : 'Finished ' + toolLabel(event.name) + '. Continuing…');
+        } : undefined,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
       saveChat({
         ...chat,
-        turns: [...convo, { role: 'assistant', content: result.trim() }],
+        turns: [...convo, {
+          role: 'assistant',
+          content: result.trim(),
+          ...(agent ? { agent: true as const, agentTools: completedTools } : {}),
+        }],
       });
     } catch (e) {
       if (controller.signal.aborted) {
@@ -886,7 +913,7 @@ export default function Assistant({
                     Refactor: 'Paste your code and describe what to improve…',
                     Test: 'Paste a function and describe its expected behavior…',
                   }[focus.task]
-                : 'Ask ' + brand.name + ' anything...'
+                : agentEnabled ? 'Assign ' + brand.name + ' a task…' : 'Ask ' + brand.name + ' anything...'
           }
           value={draft}
           onChange={(e) => type(e.target.value)}
@@ -968,6 +995,19 @@ export default function Assistant({
             )}
           </div>
           <div className="fill" />
+          {agentAvailable && (
+            <button
+              type="button"
+              className="tone agentToggle"
+              aria-pressed={agentEnabled}
+              disabled={pending}
+              title="Agent Mode can use the calculator and UTC clock"
+              onClick={() => setAgentMode(!agentEnabled)}
+            >
+              <Sparkles size={15} />
+              Agent Mode
+            </button>
+          )}
           {voice && (
             <button
               className={'icon mic ' + (recording ? 'live' : '')}
@@ -1146,6 +1186,11 @@ export default function Assistant({
                           {t.focus.task} · {t.focus.language}
                         </small>
                       )}
+                      {t.agent && (
+                        <small className="agentLabel">
+                          Agent Mode · {t.agentTools?.length ? t.agentTools.map(toolLabel).join(', ') : 'No tools used'}
+                        </small>
+                      )}
                       <Message text={t.content} />
                       <div className="actions">
                         <Clipboard text={t.content} />
@@ -1243,6 +1288,7 @@ export default function Assistant({
                               text: last.fileText,
                             });
                           fail('');
+                          setAgentMode(agentAvailable && last.agent === true);
                           promptText(last.content);
                         }}
                       >

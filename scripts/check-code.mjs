@@ -57,3 +57,29 @@ assert.deepEqual(sent.focus, docs);
 console.log(
   'Coding guidance, document mode, file context, cloud request, normal mode and credential checks passed.',
 );
+
+assert.equal(sent.agent, undefined);
+const events = [];
+const utf8 = new TextEncoder();
+globalThis.fetch = async (url, opts) => {
+  assert.equal(url, '/api/chat');
+  assert.equal(opts.headers.Accept, 'application/x-ndjson');
+  assert.equal(JSON.parse(opts.body).agent, true);
+  return new Response(new ReadableStream({
+    start(controller) {
+      for (const part of [
+        '{"type":"activity","event":{"type":"tool-',
+        'start","name":"calculate","step":0}}\n{"type":"result","text":"42"}\n',
+      ]) controller.enqueue(utf8.encode(part));
+      controller.close();
+    },
+  }), { headers: { 'Content-Type': 'application/x-ndjson' } });
+};
+const args = ['cloud', app.defaults, 'Balanced', [turn], new AbortController().signal, () => {},
+  undefined, undefined, (event) => events.push(event)];
+assert.equal(await app.answer(...args), '42');
+assert.deepEqual(events, [{ type: 'tool-start', name: 'calculate', step: 0 }]);
+await assert.rejects(app.answer('local', ...args.slice(1)), /requires Veyra Cloud/);
+globalThis.fetch = async () => Response.json({ error: 'Sign in to use cloud replies.' }, { status: 401 });
+await assert.rejects(app.answer(...args), /Sign in/);
+console.log('Agent opt-in, streamed activity parsing, cloud gating and API errors passed.');

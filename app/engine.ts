@@ -1,3 +1,4 @@
+import { agentMediaType, readAgentStream } from '../agents/protocol.mjs';
 import { request, type Connection } from './connect';
 import { cacheFile, standard } from './models';
 import {
@@ -57,6 +58,7 @@ export async function hasLocal(id = standard.id) {
     return false;
   }
 }
+export type AgentActivity = { type: 'tool-start' | 'tool-end'; name: string; step: number };
 type Update = (status: string, text: string) => void;
 export function local(
   messages: unknown,
@@ -146,6 +148,7 @@ export async function answer(
   update: Update,
   id = standard.id,
   connection?: Connection,
+  onActivity?: (event: AgentActivity) => void,
 ) {
   const messages = context(turns, engine === 'cloud' ? 32000 : 6500);
   if (!messages.length)
@@ -164,6 +167,8 @@ export async function answer(
   };
   const focus = turns.at(-1)?.focus;
   if (focus) system.content += ' ' + codeGuide(focus);
+  if (onActivity && (connection || engine !== 'cloud'))
+    throw new Error('Agent Mode requires Veyra Cloud.');
   if (connection)
     return (await request(connection, [system, ...messages], signal, (text) =>
       update('', text),
@@ -171,13 +176,19 @@ export async function answer(
   if (engine === 'cloud') {
     const r = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages, style, focus }),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(onActivity ? { Accept: agentMediaType } : {}),
+      },
+      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true } : {}) }),
       signal,
     });
+    if (r.ok && onActivity && r.body && r.headers.get('content-type') === agentMediaType)
+      return readAgentStream(r.body, onActivity);
     const result = (await r.json()) as { text: string; error?: string };
     if (!r.ok) throw new Error(result.error || 'Please try again later.');
-    return result.text as string;
+    if (onActivity) throw new Error('Agent Mode is not available on this server yet.');
+    return result.text;
   }
   if (engine === 'native') {
     const session = await nativeModel()!.create({
