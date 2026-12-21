@@ -168,3 +168,26 @@ tool labels in order and the UTC export time. The browser builds the file
 locally. It adds no prompt, memory, attachment or raw tool fields. Answers can
 repeat sensitive information, so review them before sharing. Downloads from
 temporary chats remain on your device.
+
+#### Scheduled README checks
+
+Set `VEYRA_GITHUB_READ_REPOS` and open **Agent settings and history → Scheduled
+README checks**. Choose a public repository and an hourly or daily interval.
+The first successful check records a baseline. Choose **Refresh results** to
+see whether the README changed. Expand the latest result to inspect timestamps
+and revision IDs. Pause stops future checks and discards any in-flight result.
+Resume queues a check immediately. Removing a schedule also deletes its log.
+
+The Node server claims one due check every 15 seconds while running. Keep the
+SQLite volume between restarts. A missed interval produces one check when the
+server returns. A crashed claim becomes eligible again after one minute.
+Failed reads retry after 5 and then 15 minutes before returning to the normal
+interval. A removed account or repository permission pauses the job at its
+next check. There are up to three schedules per account, one per repository.
+The scheduler allows six attempts per account and 40 per installation per UTC
+hour. GitHub's own limits may also apply.
+
+The scheduler uses only the public README reader. It does not call a model,
+send credentials, execute repository code, publish changes or send alerts.
+It stores the last successful blob ID and up to 20 outcomes per schedule,
+independent of chat history. README text is discarded.

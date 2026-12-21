@@ -1390,7 +1390,7 @@ export default function Assistant({
           }}
         />
       )}
-      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close}
+      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close} repos={config?.githubRepos}
         openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}
       {modal === 'publicationLog' && config?.githubPublishHistory && <PublicationLog close={() => present('agentSettings')} />}
       {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&

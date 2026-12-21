@@ -869,3 +869,10 @@ dialog:has(.publishJournal){max-width:min(590px,calc(100% - 28px))}
 .publishJournal .publishWaiting{background:#412822;color:#ffdfd1}.publishJournal .publishConfirmed{background:#193b2c;color:#d3ffe4}
 .agentProfile textarea{width:100%;min-width:0;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#777);border-radius:.6rem;padding:.7rem}
 .agentProfile .memoryActions{display:flex;flex-wrap:wrap;gap:.5rem}
+.watchList{margin:1rem 0;overflow-wrap:anywhere}
+.watchList summary{cursor:pointer;padding:.55rem 0;font-weight:600}
+.watchList fieldset{border:0;min-width:0;padding:0;margin:0}
+.watchList section{border-top:1px solid var(--line,#777);margin-top:.75rem;padding:.8rem 0}
+.watchList form,.watchActions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.watchList select{max-width:100%;min-width:0;border-radius:.5rem;padding:.5rem;background:#151920;color:#fff}
+.watchList ol{max-height:12rem;overflow:auto;padding-left:1.5rem}
