@@ -1,6 +1,15 @@
-# Unreleased
+# Veyra AI 1.7.0
 
-- Veyra Code Pro gains a **Document** task. Paste a snippet or attach a file and it writes reference documentation: purpose, parameters, return value, errors and a usage example. Like Review and Optimize it needs an active Pro or Max membership on hosted replies.
+Agent Mode beta is now part of the regular build, and the workspace, provider and trading views have been refreshed.
+
+- **Agent Mode:** named agents with separate memory, permissions and history; scoped tool toggles with an audit view; run history and cancellation; optional editable memory; cited Wikipedia research; GitHub read tools that only touch an allowlisted repo; README patch preview, isolated README checks and a draft pull request created only after owner approval; scheduled README checks; optional daily AI tasks with consent and quotas; TXT and JSON report exports. Tool-capable models are required, and none of the external integrations switch on until their own credentials are set.
+- **Workspace:** the Plans comparison is gone from normal navigation while existing subscriptions still open from Settings → Account → Manage billing. Service status now distinguishes reachable, degraded and unverified providers.
+- **Provider studio:** connect OpenAI API models, Groq, OpenRouter and other supported providers. A ChatGPT subscription is not an OpenAI API key.
+- **Discover:** models can be searched live in the Hugging Face catalogue and loaded through a local endpoint.
+- **Trading research:** compare two historical paper strategies against a cost-matched buy-and-hold benchmark with configurable fees and slippage. No trades are placed.
+- **Veyra Code Pro:** the new **Document** task writes reference documentation for a snippet or an attached file. Like Review and Optimize it needs an active paid membership on hosted replies.
+
+Staging checks for the Agent Mode integrations are in [docs/agent-staging-checklist.md](docs/agent-staging-checklist.md). They need live provider and GitHub credentials and are not confirmed by this release. Back up the database before upgrading and keep the previous release to hand.
 
 # Veyra AI 1.6.0
 
