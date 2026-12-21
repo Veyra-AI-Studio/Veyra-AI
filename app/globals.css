@@ -867,3 +867,124 @@ dialog:has(.publishJournal){max-width:min(590px,calc(100% - 28px))}
 .publishJournalHead span{font-size:.75rem;padding:2px 8px;border-radius:999px}
 .publishJournal time{font-size:.8rem}.publishJournal a{display:inline-flex;gap:3px;align-items:center;color:#ded0ff}
 .publishJournal .publishWaiting{background:#412822;color:#ffdfd1}.publishJournal .publishConfirmed{background:#193b2c;color:#d3ffe4}
+.agentProfile textarea{width:100%;min-width:0;box-sizing:border-box;resize:vertical;font:inherit;color:inherit;background:transparent;border:1px solid var(--line,#777);border-radius:.6rem;padding:.7rem}
+.agentProfile .memoryActions{display:flex;flex-wrap:wrap;gap:.5rem}
+.watchList{margin:1rem 0;overflow-wrap:anywhere}
+.watchList summary{cursor:pointer;padding:.55rem 0;font-weight:600}
+.watchList fieldset{border:0;min-width:0;padding:0;margin:0}
+.watchList section{border-top:1px solid var(--line,#777);margin-top:.75rem;padding:.8rem 0}
+.watchList form,.watchActions{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
+.watchList select{max-width:100%;min-width:0;border-radius:.5rem;padding:.5rem;background:#151920;color:#fff}
+.watchList ol{max-height:12rem;overflow:auto;padding-left:1.5rem}
+.agentToggle{max-width:11rem;overflow:hidden;text-overflow:ellipsis}
+.watchList input[name="name"]{width:100%;min-width:0;padding:.6rem;color:inherit;background:transparent;border:1px solid var(--line,#777);border-radius:.5rem}
+.articleLookup{padding:.4rem .8rem;overflow-wrap:anywhere;font-size:.86rem}
+.articleLookup summary{cursor:pointer;color:#cebcfa}
+.articleLookup input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid var(--line,#777);border-radius:.5rem;padding:.5rem;background:transparent;color:inherit;margin:.35rem 0}
+
+.modelSearch{display:grid}.modelSearch label{font-weight:700}.modelSearch .tryActions{flex-wrap:wrap}.modelSearch input{flex:1 1 12rem;min-width:0}.modelSearch button{min-height:40px}.modelSearch small{color:var(--muted)}
+
+/* Standalone provider status and the authenticated workspace indicator. */
+.serviceStatus {
+  --service-panel: #151423; --service-brighter: #1c1930;
+  --service-stroke: #d1bfff2e; --service-muted: #b7b0ca; --service-lilac: #d8c7ff;
+  min-height: 100dvh; height: 100dvh; overflow: auto;
+  background: radial-gradient(ellipse at 75% -8%, #433063 0, transparent 39%),
+    radial-gradient(ellipse at 8% 21%, #251b3b88, transparent 42%), #090a13;
+  color: #f8f4ff;
+}
+.serviceFrame { width: min(calc(100% - 48px), 1040px); margin: auto; padding: 28px 0 48px }
+.serviceStatus a { color: inherit; text-decoration: none }
+.serviceStatus :is(a, button):focus-visible, .serviceIndicator:focus-visible {
+  outline: 2px solid #d9baff; outline-offset: 4px;
+}
+.serviceBrand { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 18px; border-bottom: 1px solid var(--service-stroke) }
+.serviceBrand > span { color: var(--service-muted); font-size: 10px; font-weight: 690; letter-spacing: .18em }
+.serviceBack { display: inline-flex; align-items: center; gap: 10px; font: 700 16px Manrope, sans-serif }
+.serviceBack img { border-radius: 50% }
+.serviceBack:hover { color: var(--service-lilac) }
+.serviceHero { display: flex; align-items: end; justify-content: space-between; gap: 22px; padding: 38px 0 24px }
+.serviceEyebrow { display: inline-flex; align-items: center; gap: 8px; color: #ffd4af;
+  font-size: 10px; font-weight: 760; letter-spacing: .15em }
+.serviceHero h1 { font: 730 clamp(2.15rem, 5.6vw, 4.35rem)/1.06 Manrope, Inter, sans-serif;
+  letter-spacing: -.063em; margin: 9px 0 }
+.serviceHero p { max-width: 490px; font-size: 14px; color: var(--service-muted) }
+.serviceRefresh { flex-shrink: 0; min-height: 44px; padding: 8px 14px; border-radius: 12px;
+  border: 1px solid #d6bfff5e; background: #2b2441; color: #f0e6ff; font-size: 13px; font-weight: 660 }
+.serviceRefresh:hover:not(:disabled) { background: #3c3158 }
+.serviceOverview { --signal: #c8bbd9; display: flex; align-items: center; gap: 14px; min-width: 0;
+  padding: 18px 20px; border: 1px solid var(--service-stroke); border-radius: 17px;
+  background: linear-gradient(105deg, #28213c, #151423); }
+.serviceOverview:is([data-tone="online"],[data-tone="reachable"]) { --signal: #9ce5c1 }
+.serviceOverview:is([data-tone="limited"],[data-tone="partial"]) { --signal: #ffd4a2 }
+.serviceOverview:is([data-tone="incident"],[data-tone="offline"]) { --signal: #ffafb6 }
+.servicePanelIcon { display: grid; place-items: center; flex: 0 0 44px; height: 44px; color: var(--signal);
+  border-radius: 12px; background: color-mix(in srgb, var(--signal) 13%, transparent) }
+.serviceOverview h2, .serviceDirectory h2 { font: 740 20px/1.2 Manrope, Inter, sans-serif; letter-spacing: -.03em }
+.serviceOverview p { color: var(--service-muted); margin-top: 5px; font-size: 13px }
+.serviceMetrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin: 12px 0 30px }
+.serviceMetrics > div { padding: 13px 15px; border: 1px solid var(--service-stroke); border-radius: 13px; background: var(--service-panel) }
+.serviceMetrics :is(dt,dd) { margin: 0 }
+.serviceMetrics dt { color: var(--service-muted); font-size: 12px }
+.serviceMetrics dd { font: 730 24px/1.2 Manrope, sans-serif; margin-top: 5px; color: var(--service-lilac) }
+.serviceDirectoryHead { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 14px }
+.serviceFilters { display: flex; gap: 6px; flex-wrap: wrap }
+.serviceFilters button { border-radius: 10px; border: 1px solid transparent; min-height: 38px; padding: 6px 10px;
+  color: var(--service-muted); font-size: 12px; gap: 6px }
+.serviceFilters button:hover:not(:disabled) { background: #ffffff0c }
+.serviceFilters button[aria-pressed="true"] { color: #f5edff; border-color: var(--service-stroke); background: #2b2140 }
+.serviceFilters button span { color: var(--service-lilac); font-variant-numeric: tabular-nums }
+.serviceCards { list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px }
+.serviceCards > li { min-width: 0 }
+.serviceProvider { height: 100%; display: grid; min-width: 0; gap: 11px; padding: 14px;
+  border: 1px solid var(--service-stroke); border-radius: 15px; background: var(--service-panel) }
+.serviceProvider:hover { background: var(--service-brighter); border-color: #ad8bda99 }
+.serviceProviderTop { display: flex; align-items: center; gap: 9px; font: 720 16px Manrope, Inter, sans-serif }
+.serviceProviderTop > svg { color: var(--service-muted); margin-left: auto }
+.serviceGlyph { display: grid; place-items: center; width: 29px; height: 29px; flex: 0 0 29px;
+  border-radius: 8px; background: #2f2546; color: var(--service-lilac); font-weight: 760; font-size: 13px }
+.serviceProviderBody { display: flex; gap: 8px; align-items: start; flex-wrap: wrap; font-size: 12px; overflow-wrap: anywhere }
+.serviceProviderBody > span:last-child, .serviceProvider small { color: var(--service-muted) }
+.serviceProvider small { font-size: 11px; font-variant-numeric: tabular-nums; align-self: end }
+.serviceBadge { --badge: #c9c1d5; display: inline-flex; align-items: center; gap: 5px;
+  border-radius: 999px; color: var(--badge); padding: 2px 7px;
+  background: color-mix(in srgb, var(--badge) 12%, transparent); font-size: 11px; font-weight: 650 }
+.serviceBadge::before { content: ''; width: 5px; height: 5px; background: currentColor; border-radius: 50% }
+.serviceBadge[data-tone="online"] { --badge: #a1ebc7 }
+.serviceBadge[data-tone="reachable"] { --badge: #ade0f7 }
+.serviceBadge[data-tone="limited"] { --badge: #ffd6aa }
+.serviceBadge[data-tone="incident"] { --badge: #ffadb8 }
+.serviceEmpty { border: 1px dashed var(--service-stroke); padding: 18px; border-radius: 13px; color: var(--service-muted) }
+.serviceFooter { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-top: 27px; }
+.serviceFooter > div { display: flex; gap: 9px; border-top: 1px solid var(--service-stroke); padding-top: 13px; color: var(--service-lilac) }
+.serviceFooter h2 { font: 720 14px Manrope, sans-serif; color: #f6edff; margin-bottom: 5px }
+.serviceFooter p, .serviceFooter a { color: var(--service-muted); font-size: 12px }
+.serviceFooter a { display: flex; justify-content: space-between; align-items: center; gap: 6px; width: fit-content }
+.serviceFooter a:hover { color: #fff; text-decoration: underline }
+.serviceIndicator.statusPill { --pill-tone: #c9c1d5; gap: 7px; margin-left: auto; padding: 5px 8px;
+  min-height: 33px; border: 1px solid #c3b3e833; background: #a48bc111; color: #e9ddf8; white-space: nowrap; }
+.serviceIndicator.statusPill::before { background: var(--pill-tone); width: 7px; height: 7px; flex: 0 0 7px; }
+.serviceIndicator[data-tone="online"], .serviceIndicator[data-tone="reachable"] { --pill-tone: #9ce5c1 }
+.serviceIndicator[data-tone="limited"], .serviceIndicator[data-tone="partial"] { --pill-tone: #ffd4a2 }
+.serviceIndicator[data-tone="incident"], .serviceIndicator[data-tone="offline"] { --pill-tone: #ffafb6 }
+.serviceIndicator.statusPill:hover { background: #ab90cc2b; border-color: #d6b6ff7a }
+.serviceIndicator .serviceIndicatorText { display: flex; align-items: center; gap: 6px; font-weight: 650 }
+.serviceIndicatorText small { font-weight: 550; font-size: 10px; color: var(--pill-tone) }
+.serviceIndicator .serviceIndicatorIcon { display: none }
+@media (max-width: 770px) {
+  .serviceCards { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .serviceIndicatorText small { display: none }
+}
+@media (max-width: 520px) {
+  .serviceFrame { width: calc(100% - 28px); padding-top: 18px }
+  .serviceHero { display: grid; padding-top: 26px; gap: 14px }
+  .serviceRefresh { justify-self: start }
+  .serviceOverview { padding: 13px 12px }
+  .serviceMetrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .serviceCards, .serviceFooter { grid-template-columns: minmax(0,1fr) }
+  .serviceIndicator.statusPill { min-width: 31px; padding-inline: 7px }
+  .serviceIndicator .serviceIndicatorText { display: none }
+  .serviceIndicator .serviceIndicatorIcon { display: block }
+}

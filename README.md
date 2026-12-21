@@ -36,6 +36,16 @@ Open **[localhost:3000](http://localhost:3000)**. The [Compose file](compose.yam
 
 For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt). Local packages omit cloud features.
 
+## Find models online
+
+Open **Models → Discover** to search public Hugging Face models by name or publisher.
+You can also paste a canonical Hugging Face model page or an `owner/model` ID.
+Results are candidates, not compatibility promises: Preview checks for supported
+single-file Q8 ONNX chat weights under 800 MB. Nothing downloads automatically.
+The **Hosted** tab filters OpenRouter’s text-model catalog. Searching for a model
+does not send chats or provider keys; using a hosted model can require its own key
+and can incur charges.
+
 ## Explore the workspace
 
 - **Veyra Code** · Paste code or attach a file, then choose Build, Debug, Explain, Refactor or Test. Standard and Plus add Review, Optimize and Document, which writes reference docs for the snippet.
@@ -52,6 +62,10 @@ npm install @lowtidecoder/veyra-support@1.0.0
 ```
 
 [API docs](https://veyra-ai.wisp.uno/api/) · [GitHub release](https://github.com/lowtidecoder/veyra-api/releases/tag/v1.0.0) · [npm package](https://www.npmjs.com/package/@lowtidecoder/veyra-support/v/1.0.0)
+
+## Agent Mode beta downloads
+
+Download the server bundle and checksum from [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases). Use the [beta rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
 
 ## For developers
 
@@ -100,7 +114,7 @@ issues, commits, and pull-request writes are not supported.
 document button next to the repository picker. Veyra loads the current public
 root README and shows its source revision. Edit or paste a replacement, review
 the unified diff, and download it as a `.patch` file. The edit and diff stay in
-your browser; no model or GitHub write is involved. Closing the dialog discards
+your browser; ordinary manual edits use no model or GitHub write. Closing the dialog discards
 the unsaved draft. The preview accepts plain UTF-8 READMEs up to 45 KB and 1,000
 lines. Refresh the preview if the source changes before you apply the patch.
 
@@ -144,3 +158,183 @@ The runner gets README data over stdin, an empty environment, a three-second
 timeout and read permission for three fixed modules. Deploy the agents directory
 alongside dist. This tests the README edit only. It never runs repository code,
 installs dependencies or starts a shell, and is unsuitable for untrusted scripts.
+
+#### Editable agent memory
+
+Under **Agent settings and history → Agent memory**, enter up to 1,000
+characters and choose **Save memory**. For example, “Use TypeScript for code
+samples.” Each signed-in account has one optional note. The server stores it
+as plain text in SQLite and sends it as user context to the hosted agent model
+on subsequent non-temporary runs. Keep credentials and sensitive details out.
+Neither the model nor a tool can edit this note.
+
+Ordinary chat and temporary runs skip the note. Saving a profile does not
+change memory. Choose **Clear** and then **Delete saved memory** to remove the
+active note. This does not erase earlier conversations, backups or data already
+sent to a provider. Memory does not grant tools or change GitHub permissions.
+
+#### Download a single agent report
+
+Choose **Download agent report** beside the copy button under a completed
+Agent Mode reply. Plain text is suitable for reading and JSON for importing
+into other tools. Both include the answer with any inline citations, completed
+tool labels in order and the UTC export time. The browser builds the file
+locally. It adds no prompt, memory, attachment or raw tool fields. Answers can
+repeat sensitive information, so review them before sharing. Downloads from
+temporary chats remain on your device.
+
+#### Scheduled README checks
+
+Set `VEYRA_GITHUB_READ_REPOS` and open **Agent settings and history → Scheduled
+README checks**. Choose a public repository and an hourly or daily interval.
+The first successful check records a baseline. Choose **Refresh results** to
+see whether the README changed. Expand the latest result to inspect timestamps
+and revision IDs. Pause stops future checks and discards any in-flight result.
+Resume queues a check immediately. Removing a schedule also deletes its log.
+
+The Node server claims one due check every 15 seconds while running. Keep the
+SQLite volume between restarts. A missed interval produces one check when the
+server returns. A crashed claim becomes eligible again after one minute.
+Failed reads retry after 5 and then 15 minutes before returning to the normal
+interval. A removed account or repository permission pauses the job at its
+next check. There are up to three schedules per account, one per repository.
+The scheduler allows six attempts per account and 40 per installation per UTC
+hour. GitHub's own limits may also apply.
+
+The scheduler uses only the public README reader. It does not call a model,
+send credentials, execute repository code, publish changes or send alerts.
+It stores the last successful blob ID and up to 20 outcomes per schedule,
+independent of chat history. README text is discarded.
+
+#### Named agents
+
+Under **Agent settings and history → Create an agent**, choose a unique name
+and optionally one allowed public GitHub repository. Each account can add eight
+agents. Calculator, clock and history start off. Each agent has a separate
+note and history. Select a repository again in the composer to allow a read
+for one message. Repository scope is fixed at creation.
+
+The selected agent resets to the default on reload. Named agents receive
+only the current request and their own note. Chats are still visible to the
+account. Deleting an agent clears its settings, note and history while keeping
+chat messages. Account schedules and publication activity remain under the
+default agent. Usage limits apply across all agents on the same account.
+
+#### Cited research
+
+In Agent Mode, open **Add a research source**, enter an exact English Wikipedia
+article title such as Solar energy and send your question. The first model step
+requests the selected summary. The server contacts a fixed Wikipedia endpoint
+with the title only, rejects redirects and passes a bounded plain-text extract
+as untrusted tool output. The selection clears after sending. The runtime adds
+missing source URLs for successful Wikipedia and public GitHub reads. A source
+link indicates a retrieved reference and does not verify every generated claim.
+
+#### Desktop companion over MCP
+
+Run the companion from a local source checkout with Node 24. In your desktop
+MCP client, create a stdio server with command `node` and arguments
+`/absolute/path/to/companion/stdio.mjs` and `/absolute/path/to/README.md`.
+Choose only a file you are willing to share with the client and its model.
+The client can read that startup snapshot, preview a replacement and run
+isolated README checks. Restart the companion to load new file contents.
+
+Optionally set `VEYRA_COMPANION_REPO=owner/repo` in that client's server
+environment for two public GitHub reads. Omit the file argument to expose
+only those reads. This is a local MCP server for desktop clients. It has no
+HTTP listener, no shell tool, no write operations and no hosted connection.
+It runs one operation at a time and never executes repository code.
+
+#### Optional GitHub account verification
+
+Use a dedicated GitHub OAuth App with device flow enabled. Set its public
+`VEYRA_GITHUB_CLIENT_ID` on the server and restart. In the default agent's
+settings, select **GitHub account → Connect GitHub**. Enter your code on
+GitHub, then choose **Check authorization**. This requests no additional
+scopes and rejects tokens that carry scopes. Use only your own device code.
+
+The server asks GitHub's hosted MCP endpoint for `get_me` and displays only
+the returned username. This requires access to that service. A rejected OAuth
+token or unavailable endpoint fails verification. No token goes to a model,
+browser or database. The server discards the token after the lookup and keeps
+the name in memory for up to one hour. **Disconnect locally** clears local
+state. Revoke the app separately in GitHub settings. This identity check
+never grants repository access, links a login or enables publishing.
+
+#### Discord Echo schedule status
+
+The optional Echo `/checks` command returns the sender's scheduled repository
+names, pause state, latest outcome and time. It cannot run a model, change
+schedules or publish to GitHub. Set `VEYRA_ECHO_GUILD` to the Discord server ID
+and `VEYRA_ECHO_USERS` to a JSON object mapping allowed Discord user IDs to
+existing Veyra usernames. Only map identities you have verified.
+
+Generate a separate secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+Store it as `VEYRA_ECHO_SECRET` in both server environments. The bot can
+assert any mapped sender, so protect this value and rotate it on both ends.
+On Echo, configure `VEYRA_AI_ORIGIN` as the HTTPS server origin and
+`VEYRA_ECHO_SENDERS` as comma-separated allowed Discord IDs. The API permits
+six reads per sender per minute. Remove the secret to disable access.
+
+#### Optional Agent Mode fallback and spending estimates
+
+The first model is OpenAI. To offer a fallback, set `OPENROUTER_API_KEY`,
+`VEYRA_AGENT_FALLBACK_MODEL` (vendor/model) and `VEYRA_AGENT_FALLBACK_TOOLS=true`
+after checking tool support. The user must opt in for each new request. A
+first-call 429, 502, 503 or 504 can switch that run to OpenRouter. The new
+provider receives the task context, saved preferences and subsequent tool
+results. No switch happens mid-run, in temporary mode or on credential errors.
+
+For an estimated per-run budget, set `VEYRA_AGENT_MAX_USD` and both positive
+input/output prices for each provider in .env.example. Veyra reserves the
+serialized request size in UTF-8 bytes plus 1,024 as estimated input tokens
+and 1,400 output tokens per attempt, including failed attempts. Missing prices
+block that provider when budgeting is enabled. The estimate is not an invoice
+or guaranteed billing cap. Set provider-side limits too. Without a dollar
+budget, the existing message quotas, timeouts and step limits still apply.
+
+#### AI-assisted README proposals
+
+Choose an allowed repository in Agent Mode and open patch review. Under
+**Suggest an edit with AI**, describe one small change and choose **Generate
+and check**. This sends your instruction and the current public README to
+OpenAI using the shared cloud quota. It omits chat history, memory and GitHub
+credentials. The model can propose one unique text replacement. Veyra checks
+the source revision, creates the diff and runs the isolated README checks
+before showing the proposal. Cancel to stop generation. Review the diff and
+check the baseline before export or the separate owner approval step. The
+proposal route has no publishing capability.
+
+#### Recurring AI tasks
+
+Daily model calls are disabled by default. To offer them, configure OpenAI
+and set `VEYRA_DAILY_TASKS=true` on the server. Set provider spending limits
+before enabling. In Agent settings choose **Daily AI tasks**, enter the task
+and approve recurring requests. Each account can keep two tasks across all
+agents. The first run queues immediately, then every 24 hours. The Node
+worker checks every 15 seconds. Keep the data volume and server online.
+
+Tasks use the selected agent's permitted calculator and clock, shared cloud
+quotas and any configured run budget. They omit chat history, memory, GitHub
+access, provider fallback and external writes. They store the prompt, most
+recent result (up to 12,000 characters) and 14 outcomes in SQLite as plain
+text. Never schedule secrets. Refresh to see results. Pausing prevents future
+requests and discards in-flight output. A request already sent may incur costs.
+Deleting a task or its named agent removes the stored task and results.
+Missed runs do not accumulate. To avoid repeated charges after interruption,
+the next run is reserved before calling the provider. Failed paid requests
+are not automatically retried.
+
+#### Permission history
+
+Open **Agent settings and history → Permission history** for the selected
+agent's last 50 recorded profile permission, schedule and draft approval
+events. Reopen to refresh. This metadata log is separate from optional run
+history and does not include prompts, tool arguments, tokens or draft text.
+Deleting a named agent deletes its log. Changes before the upgrade are not
+backfilled. Credential detection is best effort. Check all content manually
+before publishing or sharing.
+
+Expand **Tool results** below a finished chat reply for calculator results,
+UTC timestamps, archive status and the number of source characters read.
+These summaries belong to the chat, not the separate server run log.

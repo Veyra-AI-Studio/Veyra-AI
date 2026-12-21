@@ -1,9 +1,9 @@
 import { Desktop } from './desktop';
+import { AccountBilling } from './account-billing';
 import { Trial, Discover } from './marketplace';
 import { Connect, manifest, type Connection } from './connect';
 import { useState } from 'react';
 import {
-  Boxes,
   UserRound,
   ShieldCheck,
   ArrowUpRight,
@@ -42,8 +42,8 @@ type Props = {
   busy: boolean;
   extra: Model[];
   select: (id: string, extra?: Model[]) => void;
-  tier: string;
-  plans: () => void;
+  paid: boolean;
+  managedBilling: boolean;
   name: string;
   rename: (s: string) => void;
   save: () => void;
@@ -169,8 +169,7 @@ export function Preferences(p: Props) {
             ) : tab === 'Connect' ? (
               <Connect
                 wanted={p.startConnect ? p.wanted : ''}
-                paid={p.tier !== 'Free'}
-                plans={p.plans}
+                paid={p.paid}
                 busy={p.busy}
                 connection={p.connection}
                 set={p.connect}
@@ -381,11 +380,7 @@ export function Preferences(p: Props) {
                     maxLength={36}
                   />
                 </label>
-                <button className="vp-plan" onClick={p.plans}>
-                  <Boxes />
-                  {p.tier} plan <span>View plans</span>
-                  <ChevronRight />
-                </button>
+                {p.managedBilling && <AccountBilling />}
                 <b>Veyra resources</b>
                 {links([
                   ['Download Veyra Local', '/?page=download', Download],
