@@ -109,3 +109,16 @@ test('uncertain writes name the branch and are never retried', async () => {
   await assert.rejects(() => openApprovedReadmeDraft({ config, approval: initial, ...io }), { status: 502, branch });
   assert.equal(io.calls.filter(([, path]) => path === '/pulls').length, 1);
 });
+
+test('failed README tests prevent reservation and all external writes', async () => {
+  for (const draft of ['   \n', '# Title\n<<<<<<< HEAD\nleft\n=======\nright\n>>>>>>> branch', 'broken \ud800']) {
+    const io = mock();
+    let reserved = false;
+    const approval = { ...initial, draft, patch: readmePatch(initial.path, before, draft).patch };
+    await assert.rejects(() => openApprovedReadmeDraft({
+      config, approval, ...io, reserve() { reserved = true; },
+    }), { status: 422, message: /README checks failed/ });
+    assert.equal(reserved, false);
+    assert.ok(io.calls.every(([method]) => method === 'GET'));
+  }
+});

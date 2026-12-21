@@ -1,3 +1,4 @@
+import { runReadmeTests } from './run-readme-tests.mjs';
 import { githubAllowlist, githubJson, publicReadmeSnapshot, scopedRepo } from './github.mjs';
 import { readmePatch, replayReadmePatch } from './readme-patch.mjs';
 
@@ -72,6 +73,16 @@ export async function openApprovedReadmeDraft({ config, approval, reserve, remem
   } catch {
     throw new PublishError('The approved patch did not match the reviewed changes.', 422);
   }
+  let passed;
+  try {
+    passed = await runReadmeTests({
+      path: current.path, text: current.text, draft: approval.draft, patch: approval.patch,
+    }, signal);
+  } catch {
+    signal?.throwIfAborted();
+    throw new PublishError('Could not run isolated README checks. Nothing was published.', 503);
+  }
+  if (!passed) throw new PublishError('README checks failed. Review the draft before publishing.', 422);
   signal?.throwIfAborted();
   await reserve(branch);
   // Complete the bounded write sequence once approved, even if the browser closes.
