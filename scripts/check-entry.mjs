@@ -260,6 +260,17 @@ try {
   assert.equal(snapshot.path, 'README.md');
   assert.equal(snapshot.blobSha, 'a'.repeat(40));
   assert.match(snapshot.text, /Local setup is documented/);
+  const propose = (goal, patch = {}) => fetch(base+'/api/agent/propose',{
+    method:'POST',headers:{...reviewer, Origin:base,'Content-Type':'application/json'},
+    body:JSON.stringify({repo:'example/docs',goal,blobSha:snapshot.blobSha,...patch}),
+  });
+  assert.equal((await propose('update',{repo:'example/other'})).status,403);
+  assert.equal((await propose('update',{blobSha:'f'.repeat(40)})).status,409);
+  assert.equal((await propose('invalid')).status,422);
+  assert.equal((await propose('update',{approve:true})).status,400);
+  const proposal = await (await propose('update')).json();
+  assert.equal(proposal.draft,'# Sample docs\nReviewed local setup.');
+  console.log('Verified AI proposal, stale source and write separation passed.');
   assert.match(readme.headers.get('cache-control'), /no-store/);
   assert.equal((await fetch(base + readmePath, { method: 'POST', headers })).status, 405);
   for (let i = 0; i < 5; i++) assert.equal((await get(readmePath, headers)).status, 200);
@@ -278,7 +289,7 @@ try {
   child = await start(true);
   assert.equal((await (await get('/api/config', headers)).json()).githubPublishRepo, 'example/docs');
   assert.equal((await (await get('/api/config', other)).json()).githubPublishRepo, undefined);
-  const draft = '# Sample docs\nReviewed local setup.';
+  const draft = proposal.draft;
   const approval = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repo: 'example/docs', path: snapshot.path,
     blobSha: snapshot.blobSha, draft, patch: readmePatch(snapshot.path, snapshot.text, draft).patch, approve: true };
   const publish = (auth, origin, payload = approval) => fetch(writePath, {

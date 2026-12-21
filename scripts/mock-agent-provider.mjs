@@ -62,6 +62,12 @@ globalThis.fetch = async (url, options) => {
   assert.equal(options.headers.Authorization, 'Bearer fake-agent-test-key');
   const { input, tools, store } = JSON.parse(options.body);
   assert.equal(store, false);
+  if (tools?.length === 0 && options.body.includes('untrustedSource')) {
+    const { goal, untrustedSource } = JSON.parse(input[0].content);
+    assert.match(untrustedSource,/Local setup is documented/);
+    const text = JSON.stringify({before:goal === 'invalid' ? 'does not exist' : 'Local setup is documented here.',after:'Reviewed local setup.'});
+    return Response.json({status:'completed',output:[{content:[{type:'output_text',text}]}]});
+  }
   if (options.body.includes('#memory-test')) {
     assert.ok(tools);
     assert.equal(input[0].role, 'user');

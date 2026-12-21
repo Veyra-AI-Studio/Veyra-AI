@@ -1418,7 +1418,7 @@ export default function Assistant({
         openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}
       {modal === 'publicationLog' && config?.githubPublishHistory && <PublicationLog close={() => present('agentSettings')} />}
       {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&
-        <ReadmePreview key={githubRepo} repo={githubRepo} canPublish={config.githubPublishRepo === githubRepo} close={close} />}
+        <ReadmePreview agentId={activeAgent.id} key={githubRepo} repo={githubRepo} canPublish={config.githubPublishRepo === githubRepo} close={close} />}
       {modal === 'plans' && (
         <Plans state={plans} brand={brand.name} close={close} result={planResult} alert={notify} />
       )}
