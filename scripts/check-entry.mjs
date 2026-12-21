@@ -12,7 +12,7 @@ const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
 for (const file of ['dist', 'public', 'drizzle'])
   symlinkSync(resolve(file), join(dir, file), 'dir');
 const base = 'http://127.0.0.1:38971';
-const users = { admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2' };
+const users = { admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2', reviewer: 'only-for-agent-tests-3' };
 const start = async () => {
   const server = spawn(process.execPath, [
     '--import', resolve('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
@@ -153,11 +153,31 @@ try {
   } finally { readDb.close(); }
   assert.equal((await sendChat(true, false, headers, undefined, false, 'example/other')).status, 403);
   assert.equal((await sendChat(false, false, headers, undefined, false, 'example/docs')).status, 403);
-  const gitRun = await sendChat(true, true, headers, undefined, false, 'example/docs');
+  const reviewer = auth('reviewer');
+  assert.equal((await put(settings, reviewer)).status, 200);
+  const gitRun = await sendChat(true, true, reviewer, undefined, false, 'example/docs');
+  assert.equal(gitRun.status, 200);
+  assert.equal(gitRun.headers.get('content-type'), agentMediaType);
   const gitEvents = [];
   assert.match(await readAgentStream(gitRun.body, (event) => gitEvents.push(event.name)), /https:\/\/github.com\/example\/docs#readme/);
   assert.deepEqual(gitEvents, ['github_readme', 'github_readme']);
-  assert.ok((await agentState()).runs.some((r) => r.tools.includes('github_readme')));
+  assert.ok((await agentState(reviewer)).runs.some((r) => r.tools.includes('github_readme')));
+  const readmePath = '/api/agent/readme?repo=example%2Fdocs';
+  assert.equal((await get(readmePath)).status, 401);
+  assert.equal((await get('/api/agent/readme?repo=example%2Fother', headers)).status, 403);
+  assert.equal((await get(readmePath, { ...headers, 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+  const readme = await get(readmePath, headers);
+  assert.equal(readme.status, 200);
+  const snapshot = await readme.json();
+  assert.equal(snapshot.path, 'README.md');
+  assert.equal(snapshot.blobSha, 'a'.repeat(40));
+  assert.match(snapshot.text, /Local setup is documented/);
+  assert.match(readme.headers.get('cache-control'), /no-store/);
+  assert.equal((await fetch(base + readmePath, { method: 'POST', headers })).status, 405);
+  for (let i = 0; i < 5; i++) assert.equal((await get(readmePath, headers)).status, 200);
+  assert.equal((await get(readmePath, headers)).status, 429);
+  assert.equal((await get(readmePath, other)).status, 200, 'quota is scoped to the account');
+  console.log('README preview fetch, authorization, scope and quotas passed.');
   console.log('Selected GitHub README, source link, unauthorized selection, and tool history passed.');
   console.log('Agent profile and metadata retention, restart, isolation, stop, and temporary chats passed.');
   console.log('Authenticated Agent Mode stream, calculator round trip, cancellation and normal chat passed.');
