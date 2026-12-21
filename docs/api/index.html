@@ -6,18 +6,42 @@
 <link rel="canonical" href="https://lowtidecoder.github.io/Veyra-AI/api/">
 <link rel="icon" href="../veyra-ai.png"><link rel="stylesheet" href="../landing.css?v=3">
 <link rel="stylesheet" href="../api-docs.css">
+<link rel="stylesheet" href="./demo.css?v=1"><script src="./demo.js?v=1" defer></script>
 </head>
 <body class="ai"><div class="wrap">
 <nav aria-label="Main navigation"><a class="brand" href="../"><img width="36" height="36" alt="" src="../veyra-ai.png">Veyra AI</a>
 <div class="links"><a href="../">Home</a><a href="./" aria-current="page">API docs</a><a href="https://github.com/lowtidecoder/veyra-api">GitHub ↗</a></div></nav>
-<main>
+<a class="doc-skip" href="#main">Skip to API documentation</a>
+<div class="doc-layout"><aside><nav class="doc-sidebar" aria-label="On this page">
+<strong>Developer guide</strong><a href="#live-demo">Live demo</a><a href="#quickstart">Quick start</a><a href="#endpoints">Endpoints</a><a href="#npm">Node.js client</a><a href="#troubleshooting">Troubleshooting</a><a href="#privacy">Privacy</a>
+</nav></aside><main id="main">
 <header class="docs-intro">
 <p class="meta">Developer guide / v1</p>
 <h1>Veyra AI <em>/ API</em></h1>
 <p>Give a bot answers from published help docs. The API returns a matching FAQ with source links, or tells you when there’s no match. It doesn’t run a model or read Discord conversations.</p>
-<div class="docs-status"><strong>The public FAQ API is live.</strong> <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">Check service health ↗</a>. The API serves published FAQs only; this page doesn’t send API requests.</div>
-<div class="actions"><a class="primary" href="#quickstart">Run locally ↓</a><a href="https://github.com/lowtidecoder/veyra-api/blob/main/openapi.yaml">OpenAPI specification ↗</a></div>
+<div class="docs-status"><strong>The public FAQ API is live.</strong> <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">Check service health ↗</a>. The API serves published FAQs only. The demo sends your chosen public topic only when you press Run.</div>
+<div class="actions"><a class="primary" href="#live-demo">Try a live lookup ↓</a><a href="#quickstart">Run locally</a><a href="https://github.com/lowtidecoder/veyra-api/blob/main/openapi.yaml">OpenAPI specification ↗</a></div>
 </header>
+<section id="live-demo" aria-labelledby="demo-title">
+<p class="meta">00 / Try it live</p><h2 id="demo-title">Send a sample request</h2>
+<p>Pick a published topic to see exactly what the public API returns. No account or API key is needed. This demo never sends a ticket, conversation, or personal details.</p>
+<form id="demo-form" hidden>
+<label for="demo-topic">Public FAQ topic</label>
+<div class="demo-controls"><select id="demo-topic">
+<optgroup label="Veyra AI"><option value="local-chat">Can I use Veyra AI without an API key?</option><option value="self-host">How do I self-host Veyra AI?</option><option value="echo">What is Veyra Echo?</option><option value="project-issues">Where do I report a bug in Veyra AI?</option></optgroup>
+<optgroup label="Cerberus Tickets"><option value="cerberus-open">How do I open a ticket?</option><option value="cerberus-privacy">Who can see a ticket?</option></optgroup>
+<optgroup label="Cerberus Music"><option value="music-playback">How do I play a song?</option><option value="music-queue">How do I manage the queue?</option><option value="music-lavalink">Does the music bot need Lavalink?</option></optgroup>
+</select><button type="submit">Run lookup ↗</button></div>
+<p class="demo-request"><strong>Request:</strong> <code id="demo-url"></code></p>
+</form>
+<noscript><p>Enable JavaScript for the inline demo or <a href="https://veyra-public-support.lowtidecoder.workers.dev/v1/knowledge">read the published FAQ bundle</a>.</p></noscript>
+<div id="demo-status" role="status" aria-live="polite"></div>
+<div id="demo-output" hidden>
+<h3 id="demo-question"></h3><p id="demo-answer"></p>
+<ul id="demo-sources" aria-label="Official sources"></ul>
+<details><summary>View JSON response</summary><pre><code id="demo-json"></code></pre></details>
+</div>
+</section>
 <section id="quickstart" aria-labelledby="local-title">
 <p class="meta">01 / Local setup</p><h2 id="local-title">Make your first request</h2>
 <p>With Node.js 22 or later and Git installed, start the API in one terminal:</p>
@@ -32,6 +56,7 @@ npm start</code></pre>
 <section id="endpoints" aria-labelledby="endpoints-title">
 <p class="meta">02 / Reference</p><h2 id="endpoints-title">Endpoints</h2>
 <dl class="docs-routes">
+<div><dt><code>GET /v1/demo/{topic-id}</code></dt><dd>Fetch a preset public answer by ID. The browser demo uses this read-only route; it doesn’t accept a question or a request body.</dd></div>
 <div><dt><code>GET /health</code></dt><dd>Check whether your instance is running and which API version it serves.</dd></div>
 <div><dt><code>GET /v1/knowledge</code></dt><dd>Read the published FAQ entries and their source links.</dd></div>
 <div><dt><code>POST /v1/lookup</code></dt><dd>Send an <code>application/json</code> object with exactly one field: <code>question</code>. Use one plain-text line of 4–350 characters and a body of at most 2 KiB. On HTTP 429, wait the time shown in <code>Retry-After</code>.</dd></div>
@@ -52,11 +77,20 @@ if (origin) {
 }</code></pre>
 <p>When deployed and configured, Cerberus Tickets uses <code>/ticket faq</code>, Cerberus Music uses <code>/faq</code>, and Veyra Echo uses <code>/support</code>. Each command sends only the text of a predefined public question.</p>
 </section>
+<section id="troubleshooting" aria-labelledby="trouble-title">
+<p class="meta">04 / Troubleshooting</p><h2 id="trouble-title">If a request doesn’t work</h2>
+<dl class="docs-routes">
+<div><dt><code>matched: false</code></dt><dd>The guide has no matching answer. Try a preset or check the linked documentation.</dd></div>
+<div><dt><code>400</code> or <code>415</code></dt><dd>For POST lookups, send uncompressed JSON with exactly one <code>question</code> field. Keep private details out.</dd></div>
+<div><dt><code>429</code></dt><dd>The service is limiting requests. Wait for the indicated retry time before trying again.</dd></div>
+<div><dt>Browser can’t connect</dt><dd>Check <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">service health</a>. The browser demo is intended for the official Veyra documentation sites. For other frontends, make requests from your server or use the Node client.</dd></div>
+</dl></section>
 <section id="privacy" aria-labelledby="privacy-title">
-<p class="meta">04 / Data and safety</p><h2 id="privacy-title">Keep private data out</h2>
+<p class="meta">05 / Data and safety</p><h2 id="privacy-title">Keep private data out</h2>
 <p>Do not send private tickets, transcripts, Discord IDs, credentials or personal information. The API is for public product questions. Its input checks can’t catch every sensitive detail.</p>
 <p>Self-hosting? See the <a href="https://github.com/lowtidecoder/veyra-api#production-and-quotas">production and quotas guide</a> for HTTPS, rate limits and logging.</p>
 </section>
-</main>
+</main></div>
 <footer><a href="../">Back to Veyra AI</a><a href="https://github.com/lowtidecoder/veyra-api/issues">Report a docs issue</a><a href="https://github.com/lowtidecoder/veyra-api">API source ↗</a></footer>
 </div></body></html>
+
