@@ -6,13 +6,13 @@
 
 **Self-hosted chat, coding help and market research**
 
-[Project site](https://lowtidecoder.github.io/Veyra-AI/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://lowtidecoder.github.io/Veyra-AI/#setup) · [AI Discord](https://discord.gg/SpGRKHrmAe) · [Echo Discord](https://discord.gg/bttVsumf8E)
+[Project site](https://veyra-ai.wisp.uno/) · [API docs](https://veyra-ai.wisp.uno/api/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://veyra-ai.wisp.uno/#setup) · [AI Discord](https://discord.gg/SpGRKHrmAe) · [Echo Discord](https://discord.gg/bttVsumf8E)
 
 </div>
 
 ## Search your conversations
 
-Open **Search chats** and choose **Questions**, **Replies** or **Saved**. Type a phrase to see matching passages. Search runs in your browser and sends no requests to a model. [Try the sample](https://lowtidecoder.github.io/Veyra-AI/).
+Open **Search chats** and choose **Questions**, **Replies** or **Saved**. Type a phrase to see matching passages. Search runs in your browser and sends no requests to a model. [Try the sample](https://veyra-ai.wisp.uno/#demo).
 
 ## Choose where your model runs
 
