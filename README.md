@@ -103,3 +103,10 @@ the unified diff, and download it as a `.patch` file. The edit and diff stay in
 your browser; no model or GitHub write is involved. Closing the dialog discards
 the unsaved draft. The preview accepts plain UTF-8 READMEs up to 45 KB and 1,000
 lines. Refresh the preview if the source changes before you apply the patch.
+
+Before export, **Check against GitHub** fetches the public README again, checks
+that the source revision is unchanged, and replays the patch in your browser to
+confirm it produces your draft. If the source changed, you can keep your draft
+while loading the new baseline and review a fresh diff. Verification expires
+after one minute or when the draft changes. It does not run repository code or
+write to GitHub.

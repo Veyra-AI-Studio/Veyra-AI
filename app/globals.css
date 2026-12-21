@@ -852,3 +852,8 @@ dialog:has(.patchStudio) .panel{padding:clamp(15px,3vw,26px)}
 .patchSr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .patchStudio :focus-visible{outline:2px solid #c4acff;outline-offset:2px}
 @media(max-width:700px){.patchGrid{grid-template-columns:minmax(0,1fr)}.patchCard textarea{min-height:9rem}.patchSource>code{margin-inline-start:0}.patchRow{grid-template-columns:2rem 2rem 1.1rem minmax(0,1fr)}}
+
+.patchPreflight{display:grid;gap:5px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#131523;color:var(--sub);font-size:.8rem}
+.patchPreflight p{display:flex;align-items:center;gap:6px;margin:0}.patchPreflight button{justify-self:start;min-height:36px}
+.patchPreflight[data-state=verified]{color:#d1f7df;background:#14291f}.patchPreflight[data-state=stale],.patchPreflight[data-state=failed]{color:#ffdfd1;background:#372529}
+.patchActions button:disabled,.patchPreflight button:disabled{opacity:.58;cursor:not-allowed}

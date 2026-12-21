@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { readmePatch, reviewRows } from './readme-patch.mjs';
+import { readmePatch, reviewRows, verifyReadmePreview } from './readme-patch.mjs';
 
 function appliesExactly(before, edited, expected = edited) {
   const dir = mkdtempSync(join(tmpdir(), 'veyra-readme-diff-'));
@@ -59,4 +59,31 @@ test('the review view preserves line numbers and does not confuse file text with
     { kind: 'add', text: '+++ text', old: null, next: 2 },
     { kind: 'context', text: 'last', old: 3, next: 3 },
   ]);
+});
+
+const snapshot = (text) => ({ repo: 'example/docs', path: 'README.md', blobSha: 'a'.repeat(40), text });
+
+test('preflight replays the preview exactly, including context, empty files, and line endings', () => {
+  for (const [before, after] of [
+    ['', '# New\n'], ['Delete all\n', ''], ['Old\n', 'New'],
+    ['Emoji 🦊\n', 'Emoji 🐺\n'], ['First\r\nSecond\r\n', 'First\nUpdated\n'],
+    [Array.from({length: 30}, (_, i) => i + '\n').join(''),
+      Array.from({length: 30}, (_, i) => (i === 2 || i === 27 ? 'new ' + i : i) + '\n').join('')],
+  ]) {
+    const base = snapshot(before);
+    assert.equal(verifyReadmePreview(base, { ...base }, after, readmePatch(base.path, before, after).patch), 'verified');
+  }
+});
+
+test('preflight refuses a moved or changed source, altered content, and a broken patch', () => {
+  const base = snapshot('same\nold\n');
+  const draft = 'same\nnew\n';
+  const { patch } = readmePatch(base.path, base.text, draft);
+  for (const current of [{ ...base, blobSha: 'b'.repeat(40) }, { ...base, path: 'README' },
+    { ...base, repo: 'example/elsewhere' }, { ...base, text: 'same\nnewer source\n' }])
+    assert.equal(verifyReadmePreview(base, current, draft, patch), 'stale');
+  assert.equal(verifyReadmePreview(base, base, 'different draft\n', patch), 'invalid');
+  assert.equal(verifyReadmePreview(base, base, draft, patch.replace('-old\n', '-unexpected\n')), 'invalid');
+  assert.equal(verifyReadmePreview(base, base, draft, patch.replace('+1,2', '+2,2')), 'invalid');
+  assert.equal(verifyReadmePreview(base, base, draft, patch.replace('-1,2', '-1,3')), 'invalid');
 });

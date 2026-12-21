@@ -98,3 +98,61 @@ export function reviewRows(patch) {
     return { kind: 'note', text };
   });
 }
+
+function replayReadmePatch(path, source, patch) {
+  const base = lines(source);
+  const prefix = 'diff --git a/' + path + ' b/' + path + '\n--- a/' + path + '\n+++ b/' + path + '\n';
+  if (typeof patch !== 'string' || patch.length > 130_000 || !patch.startsWith(prefix) || !patch.endsWith('\n'))
+    throw Error('The patch does not match this README.');
+  const body = patch.slice(prefix.length, -1).split('\n');
+  const result = [];
+  let at = 0;
+  for (let pos = 0; pos < body.length;) {
+    const header = /^@@ -(\d+),(\d+) \+(\d+),(\d+) @@$/.exec(body[pos++]);
+    if (!header) throw Error('The patch has an invalid hunk.');
+    const [oldLine, oldCount, newLine, newCount] = header.slice(1).map(Number);
+    const start = oldLine - Number(oldCount > 0);
+    const nextStart = newLine - Number(newCount > 0);
+    if (start < at || start > base.length || oldCount > maxLines || newCount > maxLines ||
+      !Number.isSafeInteger(nextStart) || nextStart < 0)
+      throw Error('The patch targets a line outside this README.');
+    result.push(...base.slice(at, start));
+    at = start;
+    if (result.length !== nextStart) throw Error('The patch line numbers do not line up.');
+    let removed = 0;
+    let added = 0;
+    while (pos < body.length && !body[pos].startsWith('@@ ')) {
+      const raw = body[pos++];
+      const sign = raw[0];
+      if (sign !== ' ' && sign !== '-' && sign !== '+') throw Error('The patch has an invalid line.');
+      const noNewline = body[pos] === '\\ No newline at end of file';
+      if (noNewline) pos++;
+      const content = raw.slice(1) + (noNewline ? '' : '\n');
+      if (sign !== '+') {
+        if (base[at++] !== content) throw Error('A patch line no longer matches the source.');
+        removed++;
+      }
+      if (sign !== '-') {
+        result.push(content);
+        added++;
+      }
+    }
+    if (removed !== oldCount || added !== newCount) throw Error('The patch line counts do not match.');
+  }
+  return result.concat(base.slice(at)).join('');
+}
+
+// Called only for a preview created in this tab; no external patch execution.
+export function verifyReadmePreview(snapshot, current, draft, patch) {
+  if (snapshot.repo !== current.repo || snapshot.path !== current.path ||
+      snapshot.blobSha !== current.blobSha || snapshot.text !== current.text) return 'stale';
+  if (typeof current.path !== 'string' || current.path.trim() !== current.path ||
+    !/^README(?:\.(?:md|markdown|rst|txt|adoc))?$/i.test(current.path)) return 'invalid';
+  try {
+    const want = current.text.includes('\r\n') ? draft.replace(/\r?\n/g, '\r\n') : draft;
+    lines(want);
+    return replayReadmePatch(current.path, current.text, patch) === want ? 'verified' : 'invalid';
+  } catch {
+    return 'invalid';
+  }
+}
