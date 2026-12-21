@@ -1,7 +1,7 @@
 import { access } from '../billing/stripe';
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
-import { credentials, identity, json, studio, body } from '../service';
+import { allowCloud, credentials, identity, json, studio, body } from '../service';
 import { instruction, codeGuide, languages, looksSensitive } from '../../shared';
 import { workspace, readMemory, profile, runWithProfile } from '../agent/store';
 
@@ -45,15 +45,6 @@ const schema = z.object({
     .optional(),
   style: z.enum(['Balanced', 'Concise', 'Detailed', 'Creative']),
 });
-async function allow(key: string, time: number, limit: number) {
-  const count = await env
-    .DB!.prepare(
-      'INSERT INTO quota (key,window,used) VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET used=CASE WHEN quota.window=excluded.window THEN quota.used+1 ELSE 1 END, window=excluded.window RETURNING used',
-    )
-    .bind(key, Math.floor(Date.now() / time))
-    .first<{ used: number }>();
-  return count && count.used <= limit;
-}
 export async function POST(req: Request) {
   const uid = await identity();
   if (!uid) return json({ error: 'Sign in to use cloud replies.' }, 401);
@@ -85,11 +76,7 @@ export async function POST(req: Request) {
     return json({ error: 'Code Pro requires an active membership.' }, 403);
   if (valid.data.messages.some((m) => looksSensitive(m.content)))
     return json({ error: 'Remove private keys before sending.' }, 400);
-  if (
-    !(await allow('minute/' + uid, 60000, 6)) ||
-    !(await allow('day/' + uid, 86400000, 30)) ||
-    !(await allow('day/all', 86400000, 150))
-  )
+  if (!(await allowCloud(uid)))
     return json({ error: 'Cloud message limit reached. Try On device or come back later.' }, 429);
   const { brand } = await studio(uid);
   const instructions =
