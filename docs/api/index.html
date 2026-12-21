@@ -64,8 +64,8 @@ npm start</code></pre>
 </section>
 <section id="npm" aria-labelledby="npm-title">
 <p class="meta">03 / Node.js client</p><h2 id="npm-title">Install with npm</h2>
-<p><code>@lowtidecoder/veyra-support</code> works with ES modules and CommonJS on Node.js 22+. This preview installs from a fixed GitHub commit, not the npm registry.</p>
-<pre aria-label="Install the pinned npm client"><code>npm install --save-exact https://raw.githubusercontent.com/lowtidecoder/veyra-api/0a48081a8f660ca75e7dfbb3ba09b8272f9e925c/packages/lowtidecoder-veyra-support-1.0.0.tgz</code></pre>
+<p><code>@lowtidecoder/veyra-support</code> works with ES modules and CommonJS on Node.js 22+. Version 1.0.0 is <a href="https://www.npmjs.com/package/@lowtidecoder/veyra-support/v/1.0.0">public on npm</a>.</p>
+<pre aria-label="Install from npm"><code>npm install @lowtidecoder/veyra-support@1.0.0</code></pre>
 <p>Set <code>VEYRA_SUPPORT_ORIGIN</code> to <code>https://veyra-public-support.lowtidecoder.workers.dev</code> to use the public service, or use the HTTPS origin of your own deployment. Leave it unset to keep bot lookups disabled. For local HTTP tests, use the REST example above.</p>
 <pre aria-label="Look up a preset topic in JavaScript"><code>import { createSupportClient } from '@lowtidecoder/veyra-support';
 
