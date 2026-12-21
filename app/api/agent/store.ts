@@ -133,3 +133,8 @@ export function deleteWorkspace(key: string) {
   return db.batch([db.prepare('DELETE FROM daily_tasks WHERE agent_key=?').bind(key), ...['agent_memory','agent_runs','agent_profiles'].map(table =>
     db.prepare('DELETE FROM ' + table + ' WHERE owner=?').bind(key))]);
 }
+
+export function recentPermissions(key: string) {
+  return env.DB!.prepare('SELECT seq,at,action FROM agent_audit WHERE owner=? ORDER BY seq DESC LIMIT 50')
+    .bind(key).all().results;
+}

@@ -95,6 +95,7 @@ try {
   const events = [];
   const activity = await readAgentStream(streamed.body, (event) => events.push(event));
   assert.equal(activity, 'The result is 42.');
+  assert.equal(events.at(-1).summary, '42');
   assert.deepEqual(events.map(({ type, name }) => [type, name]), [
     ['tool-start', 'calculate'], ['tool-end', 'calculate'],
   ]);
@@ -211,6 +212,10 @@ try {
   assert.deepEqual(await agentState(), recorded, 'profile and runs survive server restart');
   assert.equal((await agentState(other)).runs.length, 1);
 
+  const audit = (await state()).permissions;
+  assert.match(audit[0].action, /calculator on/);
+  assert.doesNotMatch(JSON.stringify(audit), /Workspace only|Analyst|Calculate six/);
+  assert.deepEqual((await agentState(team)).permissions, []);
   assert.equal((await state()).memory, 'Workspace only');
   assert.equal((await state()).runs.length, 1);
   assert.equal((await change({ remove: true })).status, 200);
