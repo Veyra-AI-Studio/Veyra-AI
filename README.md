@@ -246,3 +246,18 @@ browser or database. The server discards the token after the lookup and keeps
 the name in memory for up to one hour. **Disconnect locally** clears local
 state. Revoke the app separately in GitHub settings. This identity check
 never grants repository access, links a login or enables publishing.
+
+#### Discord Echo schedule status
+
+The optional Echo `/checks` command returns the sender's scheduled repository
+names, pause state, latest outcome and time. It cannot run a model, change
+schedules or publish to GitHub. Set `VEYRA_ECHO_GUILD` to the Discord server ID
+and `VEYRA_ECHO_USERS` to a JSON object mapping allowed Discord user IDs to
+existing Veyra usernames. Only map identities you have verified.
+
+Generate a separate secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`.
+Store it as `VEYRA_ECHO_SECRET` in both server environments. The bot can
+assert any mapped sender, so protect this value and rotate it on both ends.
+On Echo, configure `VEYRA_AI_ORIGIN` as the HTTPS server origin and
+`VEYRA_ECHO_SENDERS` as comma-separated allowed Discord IDs. The API permits
+six reads per sender per minute. Remove the secret to disable access.

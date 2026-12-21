@@ -19,7 +19,8 @@ const start = async (publishing = false) => {
     '--import', resolve('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
   ], {
     cwd: dir,
-    env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users), VEYRA_GITHUB_READ_REPOS: 'Example/Docs',
+    env: { VEYRA_ECHO_SECRET:'A'.repeat(48), VEYRA_ECHO_GUILD:'123456789012345678',
+      VEYRA_ECHO_USERS:'{"234567890123456789":"admin","345678901234567890":"other"}', PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users), VEYRA_GITHUB_READ_REPOS: 'Example/Docs',
       ...(publishing ? { VEYRA_GITHUB_PUBLISH_REPO: 'example/docs',
         VEYRA_GITHUB_PUBLISH_TOKEN: 'github_pat_' + 'T'.repeat(40) } : {}),
     },
@@ -122,6 +123,17 @@ try {
   assert.equal((await watch({ ...createWatch, repo: 'example/other' })).status, 409);
   const [scheduled] = (await (await watch(createWatch)).json()).watches;
   assert.equal(scheduled.repo, 'example/docs');
+  const echo = { Authorization:'Bearer ' + 'A'.repeat(48), 'x-echo-guild':'123456789012345678', 'x-echo-sender':'234567890123456789' };
+  const checks = '/api/echo/checks';
+  for (const bad of [{}, headers, {...echo, Authorization:'Bearer invalid'}, {...echo, 'x-echo-guild':'other'}, {...echo, 'x-echo-sender':'999999999999999999'}])
+    assert.equal((await get(checks,bad)).status,403);
+  const [summary] = (await (await get(checks, echo)).json()).checks;
+  assert.deepEqual(Object.keys(summary).sort(),['at','latest','paused','repo']);
+  assert.equal(summary.repo,'example/docs');
+  assert.deepEqual((await (await get(checks,{...echo,'x-echo-sender':'345678901234567890'})).json()).checks,[]);
+  for(let i=0;i<5;i++) assert.equal((await get(checks, echo)).status,200);
+  assert.equal((await get(checks,echo)).status,403);
+  console.log('Echo guild, sender, credential, field isolation and rate limits passed.');
   assert.deepEqual((await (await get(path, other)).json()).watches, []);
   const pause = { action: 'pause', id: scheduled.id };
   assert.equal((await watch(pause, other)).status, 409);
