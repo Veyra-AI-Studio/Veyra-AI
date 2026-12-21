@@ -1,17 +1,28 @@
 // Run after npm run build. All writes go to a temporary installation.
-import { mkdtempSync, symlinkSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, cpSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import { agentMediaType, readAgentStream } from '../agents/protocol.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
-for (const file of ['dist', 'public', 'drizzle'])
-  symlinkSync(resolve(file), join(dir, file), 'dir');
+// Symlinks need a privilege Windows does not grant by default, so copy the three
+// directories instead; the test only reads from them.
+if (process.platform === 'win32')
+  for (const file of ['dist', 'public', 'drizzle'])
+    cpSync(resolve(file), join(dir, file), { recursive: true });
+else
+  for (const file of ['dist', 'public', 'drizzle'])
+    symlinkSync(resolve(file), join(dir, file), 'dir');
 const base = 'http://127.0.0.1:38971';
+// The child runs from the temp directory, so the preload must be an absolute path;
+// on Windows a bare absolute path is read as the "c:" URL scheme, so give it a
+// file URL there. The entry script stays relative: it is resolved from cwd.
+const preload = (f) => (process.platform === 'win32' ? pathToFileURL(resolve(f)).href : resolve(f));
 const child = spawn(process.execPath, [
-  '--import', resolve('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
+  '--import', preload('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
 ], {
   cwd: dir,
   env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key' },
