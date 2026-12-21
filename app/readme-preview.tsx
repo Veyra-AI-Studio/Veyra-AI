@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownToLine, ArrowUpRight, CheckCircle2, CodeXml, Copy, FileText, GitBranch } from 'lucide-react';
 import { maxReadme, readmePatch, reviewRows, verifyReadmePreview } from '../agents/readme-patch.mjs';
+import { publicationProblem } from '../agents/readme-checks.mjs';
 import { Modal } from './parts';
 
 type Snapshot = {
@@ -70,6 +71,7 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
   const [preflight, setPreflight] = useState<Preflight>({ state: 'idle' });
   const verification = useRef<AbortController | null>(null);
   const dirty = !!snapshot && draft !== snapshot.text;
+  const problem = preview?.patch ? publicationProblem(draft) : '';
   const exportReady = preflight.state === 'verified' && Date.now() < preflight.expires;
 
   useEffect(() => {
@@ -181,7 +183,7 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
   }
 
   async function openDraft() {
-    if (!canPublish || !approve || !snapshot || !preview?.patch || submission.current ||
+    if (problem || !canPublish || !approve || !snapshot || !preview?.patch || submission.current ||
       preflight.state !== 'verified' || Date.now() >= preflight.expires) return;
     const id = crypto.randomUUID();
     const branch = 'https://github.com/' + repo + '/tree/veyra/readme-' + id;
@@ -284,9 +286,12 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
               <section className="patchPreflight" aria-label="Approve GitHub draft pull request">
                 <strong>Optional: open a draft pull request</strong>
                 <p>Publishes the exact verified README to a new branch in <code>{repo}</code>. It does not merge or deploy.</p>
-                <label><input type="checkbox" checked={approve} disabled={!exportReady || publishing}
+                {problem ? <p role="alert">{problem}</p> : (
+                  <p role="status">Content, Unicode and conflict checks passed locally. After approval, the server checks these and replays the patch in a separate process before writing.</p>
+                )}
+                <label><input type="checkbox" checked={approve} disabled={!!problem || !exportReady || publishing}
                   onChange={(event) => setApprove(event.target.checked)} /> I approve publishing this verified change to GitHub.</label>
-                <button type="button" className="tone" disabled={!exportReady || !approve || publishing}
+                <button type="button" className="tone" disabled={!!problem || !exportReady || !approve || publishing}
                   onClick={openDraft}>{publishing ? 'Opening draft…' : 'Approve & open draft PR'}</button>
               </section>
             )}

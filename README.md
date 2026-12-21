@@ -134,3 +134,13 @@ not confirmed. When the commit was recorded before an interrupted response,
 **Check GitHub** looks for that exact branch and commit, without retrying the
 write. A missing match does not prove nothing was written. The activity log
 stores publication metadata, not README text or credentials.
+
+Before approval, the review panel checks for an empty document, invalid Unicode
+and conflict markers at the start of a line. These checks limit publishing only.
+After approval but before reserving a slot or writing to GitHub, a separate
+Node 24 process repeats the checks and replays the exact patch against the
+fetched source. A failed, interrupted or unavailable check blocks publication.
+The runner gets README data over stdin, an empty environment, a three-second
+timeout and read permission for three fixed modules. Deploy the agents directory
+alongside dist. This tests the README edit only. It never runs repository code,
+installs dependencies or starts a shell, and is unsuitable for untrusted scripts.
