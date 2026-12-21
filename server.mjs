@@ -4,6 +4,8 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { agentMediaType } from './agents/protocol.mjs';
+import { checkNextWatch } from './agents/watches.mjs';
+import { githubAllowlist } from './agents/github.mjs';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, createReadStream, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -18,6 +20,7 @@ import {
   config,
   chat,
   agent,
+  watches,
   agentReadme,
   readmePublish,
   publicationLog,
@@ -66,6 +69,7 @@ const routes = new Map(
     '/api/markets': markets,
     '/api/chat': chat,
     '/api/agent': agent,
+    '/api/agent/watches': watches,
     '/api/agent/readme': agentReadme,
     '/api/agent/readme-publish': readmePublish,
     '/api/agent/readme-publication-log': publicationLog,
@@ -174,3 +178,8 @@ createServer(async (req, res) => {
     else res.end();
   }
 }).listen(port, env.HOST || '127.0.0.1', () => console.log('Veyra at ' + origin));
+
+const watchRepos = githubAllowlist(env.VEYRA_GITHUB_READ_REPOS);
+setInterval(() => {
+  checkNextWatch(env.DB, accounts, watchRepos).catch(() => console.error('Scheduled README check unavailable'));
+}, 15000).unref();

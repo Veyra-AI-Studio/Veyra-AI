@@ -110,6 +110,22 @@ try {
   });
   assert.equal((await get('/api/agent')).status, 401);
   assert.deepEqual((await agentState()).runs, [], 'history is off by default');
+  const path = '/api/agent/watches';
+  const watch = (data, authorization = headers, origin = base) => fetch(base + path, {
+    method: 'POST', headers: { ...authorization, Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  const createWatch = { action: 'create', repo: 'example/docs', hours: 24 };
+  assert.equal((await get(path)).status, 401);
+  assert.equal((await watch(createWatch, headers, 'https://wrong.example')).status, 403);
+  assert.equal((await watch({ ...createWatch, hours: 0 })).status, 400);
+  assert.equal((await watch({ ...createWatch, repo: 'example/other' })).status, 409);
+  const [scheduled] = (await (await watch(createWatch)).json()).watches;
+  assert.equal(scheduled.repo, 'example/docs');
+  assert.deepEqual((await (await get(path, other)).json()).watches, []);
+  const pause = { action: 'pause', id: scheduled.id };
+  assert.equal((await watch(pause, other)).status, 409);
+  assert.equal((await watch(pause)).status, 200);
   const notes = auth('notes');
   const memory = 'Prefer concise examples #memory-test';
   assert.equal((await agentState(notes)).memory, '');
@@ -162,6 +178,10 @@ try {
   assert.deepEqual(await agentState(), recorded, 'profile and runs survive server restart');
   assert.equal((await agentState(other)).runs.length, 1);
 
+  assert.equal((await (await get(path, headers)).json()).watches[0].paused, true);
+  assert.equal((await watch({ ...pause, action: 'resume' })).status, 200);
+  assert.deepEqual((await (await watch({ ...pause, action: 'delete' })).json()).watches, []);
+  console.log('Schedule scope, pause across restart, resume and removal passed.');
   assert.equal((await agentState(notes)).memory, memory);
   assert.equal((await put({ memory: '' }, notes)).status, 200);
   assert.equal((await agentState(notes)).memory, '');

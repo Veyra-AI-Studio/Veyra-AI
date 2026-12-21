@@ -1,3 +1,4 @@
+import { ReadmeWatches } from './readme-watches';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toolLabel } from '../agents/protocol.mjs';
 import { Modal } from './parts';
@@ -14,7 +15,7 @@ const labels: Record<string, string> = {
   interrupted: 'Interrupted',
 };
 
-export function AgentSettings({ close, openPublicationLog }: { close: () => void; openPublicationLog?: () => void }) {
+export function AgentSettings({ close, openPublicationLog, repos = [] }: { repos?: string[]; close: () => void; openPublicationLog?: () => void }) {
   const [settings, edit] = useState<Settings | null>(null);
   const [memory, setMemory] = useState('');
   const [savedMemory, setSavedMemory] = useState('');
@@ -135,6 +136,7 @@ export function AgentSettings({ close, openPublicationLog }: { close: () => void
               <p role="status">{memoryNotice}</p>
             </fieldset>
           </form>
+          <ReadmeWatches repos={repos} />
           <h3>Recent runs</h3>
           {runs.length === 0 ? <p>No recorded runs yet.</p> : (
             <ol className="agentRunList">
