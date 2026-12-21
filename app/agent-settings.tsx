@@ -1,3 +1,4 @@
+import { GithubAccount } from './github-account';
 import { ReadmeWatches } from './readme-watches';
 import { useEffect, useState, type FormEvent } from 'react';
 import { toolLabel } from '../agents/protocol.mjs';
@@ -114,6 +115,7 @@ export function AgentSettings({ id, select, close, openPublicationLog, repos = [
   return (
     <Modal title="Agent settings and history" close={close}>
       {id && !settings && error && <button type="button" className="tone" onClick={() => select(primary)}>Use default agent</button>}
+      {!id && <GithubAccount />}
       {!id && openPublicationLog && <button type="button" className="tone" onClick={openPublicationLog}>README publishing activity</button>}
       {error && <p role="alert">{error}</p>}
       {!settings && !error && <p role="status">Loading Agent settings…</p>}

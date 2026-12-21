@@ -230,3 +230,19 @@ environment for two public GitHub reads. Omit the file argument to expose
 only those reads. This is a local MCP server for desktop clients. It has no
 HTTP listener, no shell tool, no write operations and no hosted connection.
 It runs one operation at a time and never executes repository code.
+
+#### Optional GitHub account verification
+
+Use a dedicated GitHub OAuth App with device flow enabled. Set its public
+`VEYRA_GITHUB_CLIENT_ID` on the server and restart. In the default agent's
+settings, select **GitHub account → Connect GitHub**. Enter your code on
+GitHub, then choose **Check authorization**. This requests no additional
+scopes and rejects tokens that carry scopes. Use only your own device code.
+
+The server asks GitHub's hosted MCP endpoint for `get_me` and displays only
+the returned username. This requires access to that service. A rejected OAuth
+token or unavailable endpoint fails verification. No token goes to a model,
+browser or database. The server discards the token after the lookup and keeps
+the name in memory for up to one hour. **Disconnect locally** clears local
+state. Revoke the app separately in GitHub settings. This identity check
+never grants repository access, links a login or enables publishing.
