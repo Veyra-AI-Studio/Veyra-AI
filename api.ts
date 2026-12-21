@@ -15,3 +15,5 @@ export * as agent from './app/api/agent/route';
 export * as agentReadme from './app/api/agent/readme/route';
 
 export * as readmePublish from './app/api/agent/readme-publish/route';
+
+export * as publicationLog from './app/api/agent/readme-publication-log/route';

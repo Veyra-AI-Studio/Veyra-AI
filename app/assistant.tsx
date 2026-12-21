@@ -66,6 +66,7 @@ import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine
 import { toolLabel } from '../agents/protocol.mjs';
 import { AgentSettings } from './agent-settings';
 import { ReadmePreview } from './readme-preview';
+import { PublicationLog } from './publication-log';
 import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
 
 import { Plans, usePlans } from './membership';
@@ -76,6 +77,7 @@ type Overlay =
   | 'plans'
   | 'agentSettings'
   | 'readmePatch'
+  | 'publicationLog'
   | 'tools'
   | 'search'
   | 'saved'
@@ -91,7 +93,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[]; githubPublishRepo?: string };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -1386,7 +1388,9 @@ export default function Assistant({
           }}
         />
       )}
-      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close} />}
+      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close}
+        openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}
+      {modal === 'publicationLog' && config?.githubPublishHistory && <PublicationLog close={() => present('agentSettings')} />}
       {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&
         <ReadmePreview key={githubRepo} repo={githubRepo} canPublish={config.githubPublishRepo === githubRepo} close={close} />}
       {modal === 'plans' && (
