@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 const result = await build({
   stdin: {
@@ -83,3 +84,15 @@ await assert.rejects(app.answer('local', ...args.slice(1)), /requires Veyra Clou
 globalThis.fetch = async () => Response.json({ error: 'Sign in to use cloud replies.' }, { status: 401 });
 await assert.rejects(app.answer(...args), /Sign in/);
 console.log('Agent opt-in, streamed activity parsing, cloud gating and API errors passed.');
+
+// Review, Optimize and Document are the Code Pro tasks: the server must keep the
+// list in step with the client gate, or a free account could send one.
+assert.match(
+  readFileSync('app/api/chat/route.ts', 'utf8'),
+  /\['Review', 'Optimize', 'Document'\]\.includes\(valid\.data\.focus\?\.task/,
+);
+assert.equal(
+  (readFileSync('app/assistant.tsx', 'utf8').match(/\['Review', 'Optimize', 'Document'\]/g) || []).length,
+  2,
+);
+console.log('Code Pro task gating on client and server is in step.');
