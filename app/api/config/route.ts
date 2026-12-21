@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { githubAllowlist } from '../../../agents/github.mjs';
+import { publishConfig } from '../../../agents/github-publish.mjs';
 import { brandSchema, credentials, identity, json, studio, body } from '../service';
 export const dynamic = 'force-dynamic';
 
@@ -17,7 +18,8 @@ export async function GET() {
   const githubRepos = cloud
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
-  return json({ ...config, scope, cloud, githubRepos });
+  const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
+  return json({ ...config, scope, cloud, githubRepos, githubPublishRepo });
 }
 
 export async function PUT(req: Request) {

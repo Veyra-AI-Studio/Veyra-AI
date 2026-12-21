@@ -91,7 +91,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[] };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[]; githubPublishRepo?: string };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -1388,7 +1388,7 @@ export default function Assistant({
       )}
       {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close} />}
       {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&
-        <ReadmePreview key={githubRepo} repo={githubRepo} close={close} />}
+        <ReadmePreview key={githubRepo} repo={githubRepo} canPublish={config.githubPublishRepo === githubRepo} close={close} />}
       {modal === 'plans' && (
         <Plans state={plans} brand={brand.name} close={close} result={planResult} alert={notify} />
       )}

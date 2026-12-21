@@ -19,18 +19,21 @@ export function scopedRepo(value, allowlist) {
   return repo && allowlist.includes(repo) ? repo : null;
 }
 
-async function getJson(fetcher, path, signal) {
+export async function githubJson(fetcher, path, signal, options = {}) {
   const timeout = AbortSignal.timeout(5000);
   const response = await fetcher('https://api.github.com' + path, {
-    method: 'GET',
+    method: options.method || 'GET',
     redirect: 'error',
     credentials: 'omit',
     headers: {
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2026-03-10',
-      'User-Agent': 'Veyra-read-only-agent',
+      'User-Agent': 'Veyra-agent',
+      ...(options.token ? { Authorization: 'Bearer ' + options.token } : {}),
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
     },
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
   });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
@@ -59,8 +62,8 @@ async function getJson(fetcher, path, signal) {
   }
 }
 
-async function readText(fetcher, repo, signal) {
-  const data = await getJson(fetcher, '/repos/' + repo + '/readme', signal);
+async function readText(fetcher, repo, signal, commit) {
+  const data = await githubJson(fetcher, '/repos/' + repo + '/readme' + (commit ? '?ref=' + commit : ''), signal);
   if (
     data?.type !== 'file' || data.encoding !== 'base64' ||
     !Number.isInteger(data.size) || data.size < 0 || data.size > readmeBytes ||
@@ -73,10 +76,12 @@ async function readText(fetcher, repo, signal) {
   return { data, text };
 }
 
-export async function publicReadmeSnapshot(selection, allowlist, signal, fetcher = fetch) {
+export async function publicReadmeSnapshot(selection, allowlist, signal, fetcher = fetch, commit) {
   const repo = scopedRepo(selection, allowlist);
   if (!repo) return null;
-  const { data, text } = await readText(fetcher, repo, signal);
+  if (commit !== undefined && (typeof commit !== 'string' || commit.length !== 40 || !/^[a-f0-9]{40}$/.test(commit)))
+    throw Error('Invalid commit reference');
+  const { data, text } = await readText(fetcher, repo, signal, commit);
   if (
     typeof data.path !== 'string' || data.path.trim() !== data.path || !/^README(?:\.(?:md|markdown|rst|txt|adoc))?$/i.test(data.path) ||
     typeof data.sha !== 'string' || data.sha.length !== 40 || !/^[a-f0-9]{40}$/.test(data.sha)
@@ -113,7 +118,7 @@ export function githubTools(selection, allowlist, fetcher = fetch) {
   });
   return [
     safeTool('github_repo', 'Read metadata for the user-selected public GitHub repository.', async (signal) => {
-      const data = await getJson(fetcher, endpoint, signal);
+      const data = await githubJson(fetcher, endpoint, signal);
       if (data?.private !== false || data.visibility !== 'public' || normalized(data.full_name) !== repo)
         throw Error('Unexpected repository');
       return {
