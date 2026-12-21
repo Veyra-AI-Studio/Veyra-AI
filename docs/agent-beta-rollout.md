@@ -1,10 +1,10 @@
-# Agent Mode beta rollout
+# Agent Mode rollout
 
-The GitHub prerelease is a standalone review build. It is not a live deployment. Test it with a disposable account and a separate data directory or volume first.
+Agent Mode is part of the regular build since 1.7.0. A GitHub prerelease is a standalone review build and is not a live deployment. Test it with a disposable account and a separate data directory or volume first.
 
 ## Verify a staging install
 
-1. Download the archive and checksum from the same GitHub prerelease. Verify the checksum before extracting. Open the new folder and run `npm ci`, `npm run build` and `npm run test:entry` with Node.js 24. The integration checks start their own temporary servers.
+1. From a GitHub prerelease, download the archive and checksum and verify the checksum before extracting. A stable release is the tagged source: clone it or check out the tag. Open the new folder and run `npm ci`, `npm run build` and `npm run test:entry` with Node.js 24. The integration checks start their own temporary servers.
 2. Start without secrets or optional integrations. Check sign-in, existing chat and the Agent settings panel. Configure one tool-capable provider in staging and verify multiple tool calls, streaming, cancellation, and tool history. Use a temporary chat to check that preferences and server run history are skipped.
 3. Test GitHub read access against one public repository. Verify that a stale README draft is rejected. If testing real publication, use a disposable repository and a token scoped only to it. Inspect the branch, patch and draft pull request, and confirm no write occurs without approval. Do not test with production credentials.
 4. Leave daily paid tasks, fallback, publishing and Echo disabled until their individual checks pass. Set provider-side spending limits before enabling scheduled model calls. Verify two test accounts cannot see each other's agents, memory, schedules or logs.
