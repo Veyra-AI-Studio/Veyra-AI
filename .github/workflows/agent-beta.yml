@@ -1,0 +1,34 @@
+name: Publish Veyra agent beta 7
+on:
+  push:
+    branches: [release/agent-1.7.0-beta.7]
+permissions:
+  contents: read
+concurrency: veyra-agent-beta-7
+jobs:
+  check:
+    if: github.repository == 'lowtidecoder/Veyra-AI'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run check
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish tested source as a prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/docs/agent-beta.md?ref=$GITHUB_SHA" --jq .content | base64 -d > notes.md
+          test -s notes.md
+          gh release create v1.7.0-beta.7 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "Veyra AI v1.7.0-beta.7" --notes-file notes.md
