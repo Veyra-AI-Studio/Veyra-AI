@@ -18,7 +18,12 @@ globalThis.fetch = async (url, options) => {
       output: [{ content: [{ type: 'output_text', text: 'The result is 42.' }] }],
     });
   }
-  assert.ok(tools.some((tool) => tool.name === 'calculate'));
+  if (!tools.some((tool) => tool.name === 'calculate')) {
+    return Response.json({
+      status: 'completed',
+      output: [{ content: [{ type: 'output_text', text: 'Calculator is unavailable.' }] }],
+    });
+  }
   return Response.json({
     status: 'completed',
     output: [{

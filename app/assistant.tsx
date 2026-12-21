@@ -64,6 +64,7 @@ import {
 } from './shared';
 import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine';
 import { toolLabel } from '../agents/protocol.mjs';
+import { AgentSettings } from './agent-settings';
 import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
 
 import { Plans, usePlans } from './membership';
@@ -72,6 +73,7 @@ import { Collection, downloadChat } from './collection';
 
 type Overlay =
   | 'plans'
+  | 'agentSettings'
   | 'tools'
   | 'search'
   | 'saved'
@@ -563,6 +565,7 @@ export default function Assistant({
             ? 'Using ' + toolLabel(event.name) + '…'
             : 'Finished ' + toolLabel(event.name) + '. Continuing…');
         } : undefined,
+        temporary,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -1008,6 +1011,13 @@ export default function Assistant({
               Agent Mode
             </button>
           )}
+          {agentAvailable && (
+            <button type="button" className="icon" title="Agent settings and history"
+              aria-label="Agent settings and history" disabled={pending}
+              onClick={() => present('agentSettings')}>
+              <Settings2 size={16} />
+            </button>
+          )}
           {voice && (
             <button
               className={'icon mic ' + (recording ? 'live' : '')}
@@ -1351,6 +1361,7 @@ export default function Assistant({
           }}
         />
       )}
+      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close} />}
       {modal === 'plans' && (
         <Plans state={plans} brand={brand.name} close={close} result={planResult} alert={notify} />
       )}
