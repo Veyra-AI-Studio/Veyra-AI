@@ -20,3 +20,4 @@ export * as publicationLog from './app/api/agent/readme-publication-log/route';
 export * as watches from './app/api/agent/watches';
 export * as githubAccount from './app/api/agent/account';
 export * as propose from './app/api/agent/propose';
+export * as daily from './app/api/agent/daily';

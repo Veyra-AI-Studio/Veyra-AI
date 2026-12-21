@@ -22,6 +22,7 @@ import {
   chat,
   agent,
   watches,
+  daily,
   propose,
   githubAccount,
   agentReadme,
@@ -73,6 +74,7 @@ const routes = new Map(
     '/api/chat': chat,
     '/api/agent': agent,
     '/api/agent/watches': watches,
+    '/api/agent/daily': daily,
     '/api/agent/propose': propose,
     '/api/agent/github-account': githubAccount,
     '/api/agent/readme': agentReadme,
@@ -194,4 +196,7 @@ createServer(async (req, res) => {
 const watchRepos = githubAllowlist(env.VEYRA_GITHUB_READ_REPOS);
 setInterval(() => {
   checkNextWatch(env.DB, accounts, watchRepos).catch(() => console.error('Scheduled README check unavailable'));
+}, 15000).unref();
+setInterval(() => {
+  daily.tick(accounts).catch(() => console.error('Daily task unavailable'));
 }, 15000).unref();

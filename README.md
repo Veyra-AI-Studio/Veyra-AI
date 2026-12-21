@@ -290,3 +290,23 @@ the source revision, creates the diff and runs the isolated README checks
 before showing the proposal. Cancel to stop generation. Review the diff and
 check the baseline before export or the separate owner approval step. The
 proposal route has no publishing capability.
+
+#### Recurring AI tasks
+
+Daily model calls are disabled by default. To offer them, configure OpenAI
+and set `VEYRA_DAILY_TASKS=true` on the server. Set provider spending limits
+before enabling. In Agent settings choose **Daily AI tasks**, enter the task
+and approve recurring requests. Each account can keep two tasks across all
+agents. The first run queues immediately, then every 24 hours. The Node
+worker checks every 15 seconds. Keep the data volume and server online.
+
+Tasks use the selected agent's permitted calculator and clock, shared cloud
+quotas and any configured run budget. They omit chat history, memory, GitHub
+access, provider fallback and external writes. They store the prompt, most
+recent result (up to 12,000 characters) and 14 outcomes in SQLite as plain
+text. Never schedule secrets. Refresh to see results. Pausing prevents future
+requests and discards in-flight output. A request already sent may incur costs.
+Deleting a task or its named agent removes the stored task and results.
+Missed runs do not accumulate. To avoid repeated charges after interruption,
+the next run is reserved before calling the provider. Failed paid requests
+are not automatically retried.

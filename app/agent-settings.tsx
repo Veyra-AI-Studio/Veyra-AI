@@ -1,3 +1,4 @@
+import { DailyTasks } from './daily-tasks';
 import { GithubAccount } from './github-account';
 import { ReadmeWatches } from './readme-watches';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -146,7 +147,7 @@ export function AgentSettings({ id, select, close, openPublicationLog, repos = [
               </form>
             </details>
             {id && (removing ? <>
-              <p>Delete this agent, its memory and run history? Existing chat messages will remain.</p>
+              <p>Delete this agent, its daily tasks, memory and run history? Existing chat messages will remain.</p>
               <button type="button" className="tone" disabled={saving || savingMemory} onClick={() => manage({ remove: true })}>Confirm deletion</button>
               <button type="button" className="tone" onClick={() => remove(false)}>Cancel</button>
             </> : <button type="button" className="tone" onClick={() => remove(true)}>Delete agent</button>)}
@@ -192,6 +193,7 @@ export function AgentSettings({ id, select, close, openPublicationLog, repos = [
               <p role="status">{memoryNotice}</p>
             </fieldset>
           </form>
+          <DailyTasks id={id} />
           {!id && <ReadmeWatches repos={repos} />}
           <h3>Recent runs</h3>
           {runs.length === 0 ? <p>No recorded runs yet.</p> : (
