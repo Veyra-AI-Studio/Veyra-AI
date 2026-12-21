@@ -151,6 +151,7 @@ export async function answer(
   onActivity?: (event: AgentActivity) => void,
   privateAgentRun = false,
   githubRepo?: string,
+  agentId?: string,
 ) {
   const messages = context(turns, engine === 'cloud' ? 32000 : 6500);
   if (!messages.length)
@@ -182,7 +183,7 @@ export async function answer(
         'Content-Type': 'application/json',
         ...(onActivity ? { Accept: agentMediaType } : {}),
       },
-      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun, ...(githubRepo ? { githubRepo } : {}) } : {}) }),
+      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun, agentId: agentId || undefined, ...(githubRepo ? { githubRepo } : {}) } : {}) }),
       signal,
     });
     if (r.ok && onActivity && r.body && r.headers.get('content-type') === agentMediaType)
