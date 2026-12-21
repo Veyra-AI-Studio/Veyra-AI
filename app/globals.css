@@ -881,3 +881,5 @@ dialog:has(.publishJournal){max-width:min(590px,calc(100% - 28px))}
 .articleLookup{padding:.4rem .8rem;overflow-wrap:anywhere;font-size:.86rem}
 .articleLookup summary{cursor:pointer;color:#cebcfa}
 .articleLookup input:not([type=checkbox]){width:100%;box-sizing:border-box;border:1px solid var(--line,#777);border-radius:.5rem;padding:.5rem;background:transparent;color:inherit;margin:.35rem 0}
+
+.modelSearch{display:grid}.modelSearch label{font-weight:700}.modelSearch .tryActions{flex-wrap:wrap}.modelSearch input{flex:1 1 12rem;min-width:0}.modelSearch button{min-height:40px}.modelSearch small{color:var(--muted)}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { hasLocal, local, releaseModel } from './engine';
-import { type Model, inspect, validId } from './models';
+import { type Model, collection, inspect, validId, modelRepoFromInput, searchBrowserModels, validModelSearch } from './models';
 import { ArrowLeft, Download, Play, Cloud, Search } from 'lucide-react';
 export function Trial({
   m,
@@ -136,29 +136,84 @@ export function Discover({
 }) {
   const [items, list] = useState<Listing[]>([]),
     [query, search] = useState(''),
+    [request, submit] = useState({ term: '', seq: 0 }),
     [message, status] = useState('Loading catalog…'),
+    [previewStatus, checking] = useState(''),
     [chosen, pick] = useState<Listing>(),
     [limit, more] = useState(12);
+  const check = useRef<AbortController | null>(null);
   const cloud = source === 'Hosted';
+  const browserListing = (id: string) => ({ id, name: id.split('/')[1], context: 0, description: '' });
   useEffect(() => {
-    let live = true;
-    fetch('/api/models?source=' + (cloud ? 'cloud' : 'local'))
-      .then(async (r) => {
-        if (!r.ok) throw Error();
-        const d: any = await r.json();
-        if (live) {
-          list(cloud ? d.models : d.models.map((id: string) => ({ id, name: id.split('/')[1] })));
-          status(d.offline ? 'Showing built-in models. Catalog offline.' : '');
-        }
-      })
-      .catch(() => {
-        if (live) status('Catalog unavailable. Try again later.');
-      });
-    return () => {
-      live = false;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    list([]);
+    status(request.term && !cloud ? 'Searching Hugging Face…' : 'Loading catalog…');
+    const offline = () => {
+      if (signal.aborted) return;
+      if (!cloud && !request.term) {
+        list(collection.map((m) => browserListing(m.id)));
+        status('Showing built-in models. The online catalog is unavailable.');
+      } else status(cloud ? 'Catalog unavailable. Try again later.' : 'Online search unavailable. Try again or open a public model ID.');
     };
-  }, [cloud]);
-  const filtered = items.filter((m) => (m.id + m.name).toLowerCase().includes(query.toLowerCase()));
+    if (!cloud && request.term) {
+      searchBrowserModels(request.term, signal)
+        .then((ids) => {
+          if (signal.aborted) return;
+          list(ids.map(browserListing));
+          status('');
+        })
+        .catch(offline);
+    } else {
+      fetch('/api/models?source=' + (cloud ? 'cloud' : 'local'), { signal })
+        .then(async (r) => {
+          if (!r.ok) throw Error();
+          const d: any = await r.json();
+          if (!signal.aborted) {
+            list(cloud ? d.models : d.models.map(browserListing));
+            status(d.offline ? 'Showing built-in models. The online catalog is unavailable.' : '');
+          }
+        }).catch(offline);
+    }
+    return () => controller.abort();
+  }, [cloud, request]);
+  useEffect(() => () => check.current?.abort(), []);
+  async function openBrowserModel(model: Listing) {
+    check.current?.abort();
+    const flag = new AbortController();
+    check.current = flag;
+    pick(model);
+    checking('Checking browser compatibility…');
+    try {
+      const found = await inspect(model.id, flag.signal);
+      if (!flag.signal.aborted) preview(found);
+    } catch (e) {
+      if (!flag.signal.aborted) {
+        checking(e instanceof Error ? e.message : 'Model unavailable.');
+        pick(undefined);
+      }
+    } finally {
+      if (check.current === flag) check.current = null;
+    }
+  }
+  function searchOnline(e: React.FormEvent) {
+    e.preventDefault();
+    check.current?.abort();
+    checking('');
+    pick(undefined);
+    more(12);
+    const term = query.trim();
+    const repo = modelRepoFromInput(term);
+    if (repo) return void openBrowserModel(browserListing(repo));
+    if (term && !validModelSearch(term)) {
+      checking('Enter a model or publisher name, a public owner/model ID, or a Hugging Face model link.');
+      return;
+    }
+    submit({ term, seq: request.seq + 1 });
+  }
+  const filtered = cloud
+    ? items.filter((m) => (m.id + ' ' + m.name).toLowerCase().includes(query.trim().toLowerCase()))
+    : items;
   return (
     <div className="trial">
       {cloud && !chosen && !query && (
@@ -172,19 +227,31 @@ export function Discover({
       )}
       <p>
         {cloud
-          ? 'Cloud AI runs through the site’s OpenAI connection on Standard and Plus. Other providers use your own keys.'
-          : 'Public Hugging Face models. Open a listing to check format, size and browser compatibility.'}
+          ? 'Search hosted OpenRouter models. Browsing the list doesn’t send chat or require a key; using a hosted model may require a key and incur charges.'
+          : 'Search public Hugging Face models by name or publisher, or paste a Hugging Face model link. Preview checks compatibility before anything downloads.'}
       </p>
-      <input
-        placeholder="Search models or publishers"
+      {cloud ? <input
+        type="search"
+        aria-label="Filter hosted models"
+        placeholder="Filter OpenRouter models"
         value={query}
-        onChange={(e) => {
-          search(e.target.value);
-          pick(undefined);
-          more(12);
-        }}
-      />
-      {message && <p role="status">{message}</p>}
+        maxLength={160}
+        onChange={(e) => { search(e.target.value); pick(undefined); more(12); }}
+      /> : <form className="modelSearch" onSubmit={searchOnline}>
+        <label htmlFor="model-search">Search online models</label>
+        <div className="tryActions">
+          <input id="model-search" type="search" placeholder="Try Qwen, SmolLM or owner/model"
+            value={query} maxLength={220} onChange={(e) => { check.current?.abort(); pick(undefined); checking(''); search(e.target.value); }} />
+          <button type="submit" className="soft"><Search aria-hidden="true" /> Search</button>
+          {request.term && <button type="button" onClick={() => {
+            check.current?.abort(); search(''); pick(undefined); checking(''); more(12);
+            submit({term:'',seq:request.seq+1});
+          }}>Clear</button>}
+        </div>
+        <small>Only the search text goes to Hugging Face. Downloads are always your choice.</small>
+      </form>}
+      {!cloud && request.term && <small>Hugging Face results for “{request.term}”</small>}
+      {(previewStatus || message) && <p role="status">{previewStatus || message}</p>}
       {chosen && cloud ? (
         <>
           <button className="backMarket" onClick={() => pick(undefined)}>
@@ -213,18 +280,7 @@ export function Discover({
               key={m.id}
               className="listing"
               disabled={!cloud && !!chosen}
-              onClick={async () => {
-                pick(m);
-                if (!cloud) {
-                  status('Checking compatibility…');
-                  try {
-                    preview(await inspect(m.id));
-                  } catch (e) {
-                    status(e instanceof Error ? e.message : 'Unavailable');
-                    pick(undefined);
-                  }
-                }
-              }}
+              onClick={() => cloud ? pick(m) : void openBrowserModel(m)}
             >
               <span>
                 {m.name}
@@ -233,7 +289,7 @@ export function Discover({
               Preview ↗
             </button>
           ))}
-          {!filtered.length && !message && <p>No matching models.</p>}
+          {!filtered.length && !message && !previewStatus && <p>{cloud ? 'No matching hosted models.' : 'No browser candidates found. Try a shorter name or switch to Hosted.'}</p>}
           {limit < filtered.length && (
             <button className="soft" onClick={() => more(limit + 12)}>
               More results

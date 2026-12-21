@@ -1,10 +1,9 @@
-# Veyra AI 1.7.0 beta 14
+# Veyra AI 1.7.0 beta 15
 
-This prerelease adds a downloadable self-hosting bundle tested from a fresh extraction. It includes the Agent Mode server and all earlier agent beta changes. It does not deploy Veyra or publish anything to npm.
+**Search models online.** Open **Models → Discover**. Enter a model or publisher name to search Hugging Face live instead of filtering only the initial catalog. You can also paste a public Hugging Face model link or an `owner/model` ID.
 
-1. Download and extract `veyra-ai-1.7.0-beta.14.tar.gz`. The adjacent `.sha256` file lets you verify the download against the release: run `sha256sum -c veyra-ai-1.7.0-beta.14.tar.gz.sha256` where both files are saved.
-2. Open the extracted folder. With Node.js 24, run `npm ci`, then `npm run build`.
-3. Start with `HOST=127.0.0.1 PORT=3000 npm start` (on PowerShell, set `$env:HOST = '127.0.0.1'; $env:PORT = '3000'` before `npm start`). Open http://localhost:3000.
-4. For a staging or production install, read [the beta rollout checklist](agent-beta-rollout.md) before adding any provider or GitHub credentials.
+- Browser results are candidates. Preview checks file size, format, architecture and chat compatibility before any model can be downloaded.
+- **Hosted** still filters the OpenRouter catalog separately. A paid provider may require a key and charge for usage, but searching for a model doesn’t send chat messages or provider keys.
+- Local downloads remain opt-in and no provider or model is switched automatically.
 
-The separate [Veyra Support SDK](https://www.npmjs.com/package/@lowtidecoder/veyra-support) remains on npmjs.org; no registry change is needed to use it.
+This includes the earlier Agent Mode betas. Download the server bundle and checksum below, verify the checksum, extract to a fresh directory, and run `npm ci`, `npm run build`, then `npm start` with Node 24. See the [beta rollout checklist](https://github.com/lowtidecoder/Veyra-AI/blob/v1.7.0-beta.15/docs/agent-beta-rollout.md) before enabling optional credentials or upgrading a persistent installation. This release does not deploy the public hosted app or change the FAQ service.

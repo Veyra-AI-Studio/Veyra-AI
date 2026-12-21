@@ -1,10 +1,10 @@
-name: Publish Veyra agent beta 14
+name: Publish Veyra agent beta 15
 on:
   push:
-    branches: [release/agent-1.7.0-beta.14]
+    branches: [release/agent-1.7.0-beta.15]
 permissions:
   contents: read
-concurrency: veyra-agent-beta-14
+concurrency: veyra-agent-beta-15
 jobs:
   check:
     if: github.repository == 'lowtidecoder/Veyra-AI'
@@ -40,9 +40,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd beta-assets
-          sha256sum -c veyra-ai-1.7.0-beta.14.tar.gz.sha256
+          sha256sum -c veyra-ai-1.7.0-beta.15.tar.gz.sha256
           gh api "repos/$GITHUB_REPOSITORY/contents/docs/agent-beta.md?ref=$GITHUB_SHA" --jq .content | base64 -d > notes.md
           test -s notes.md
-          gh release create v1.7.0-beta.14 veyra-ai-1.7.0-beta.14.tar.gz veyra-ai-1.7.0-beta.14.tar.gz.sha256 \
+          gh release create v1.7.0-beta.15 veyra-ai-1.7.0-beta.15.tar.gz veyra-ai-1.7.0-beta.15.tar.gz.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --latest=false --title "Veyra AI v1.7.0-beta.14" --notes-file notes.md
+            --prerelease --latest=false --title "Veyra AI v1.7.0-beta.15" --notes-file notes.md
