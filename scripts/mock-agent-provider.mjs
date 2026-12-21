@@ -19,6 +19,16 @@ globalThis.fetch = async (url, options) => {
     if (route === '') return Response.json({ full_name: 'example/docs', private: false,
       visibility: 'public', default_branch: 'main', archived: false });
     if (route === '/git/ref/heads/main') return Response.json({ ref: 'refs/heads/main', object: { type: 'commit', sha: baseSha } });
+    if (route.startsWith('/pulls?')) {
+      assert.equal(options.method, 'GET');
+      assert.equal(options.body, undefined);
+      const query = new URLSearchParams(route.split('?')[1]);
+      const branch = 'veyra/readme-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+      assert.equal(query.get('head'), 'example:' + branch);
+      return Response.json([{ number: 32, state: 'open', draft: true,
+        head: { ref: branch, sha: nextSha, repo: { full_name: 'example/docs' } },
+        base: { ref: 'main', repo: { full_name: 'example/docs' } } }]);
+    }
     const request = JSON.parse(options.body);
     const branch = 'veyra/readme-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     if (route === '/git/refs') {

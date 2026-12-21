@@ -14,7 +14,7 @@ const labels: Record<string, string> = {
   interrupted: 'Interrupted',
 };
 
-export function AgentSettings({ close }: { close: () => void }) {
+export function AgentSettings({ close, openPublicationLog }: { close: () => void; openPublicationLog?: () => void }) {
   const [settings, edit] = useState<Settings | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [saving, setSaving] = useState(false);
@@ -61,6 +61,7 @@ export function AgentSettings({ close }: { close: () => void }) {
 
   return (
     <Modal title="Agent settings and history" close={close}>
+      {openPublicationLog && <button type="button" className="tone" onClick={openPublicationLog}>README publishing activity</button>}
       {error && <p role="alert">{error}</p>}
       {!settings && !error && <p role="status">Loading Agent settings…</p>}
       {settings && (

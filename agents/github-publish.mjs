@@ -28,7 +28,7 @@ export class PublishError extends Error {
   }
 }
 
-export async function openApprovedReadmeDraft({ config, approval, reserve, fetcher = fetch, signal }) {
+export async function openApprovedReadmeDraft({ config, approval, reserve, rememberCommit = () => {}, fetcher = fetch, signal }) {
   const { repo, token } = config;
   const branch = publishBranch(approval.id);
   if (repo !== approval.repo || approval.approve !== true)
@@ -87,6 +87,7 @@ export async function openApprovedReadmeDraft({ config, approval, reserve, fetch
       content: base64, sha: current.blobSha, branch,
     }, writes);
     if (saved.content?.path !== current.path || !shaOk(saved.commit?.sha)) throw Error('Unexpected README commit response');
+    await rememberCommit(saved.commit.sha, base);
     const opened = await call('/pulls', 'POST', {
       title: 'Update README',
       body: 'README change explicitly reviewed and approved in Veyra. This draft does not merge or deploy any changes.',

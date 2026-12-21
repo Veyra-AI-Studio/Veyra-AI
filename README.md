@@ -127,3 +127,10 @@ dedicated branch and opens a draft. It never writes to the default branch,
 merges, or deploys. The same approval cannot write twice. Approval metadata is
 stored, but the app does not persist the proposed text. If GitHub does not
 confirm a write, inspect the linked branch before taking any further action.
+
+Open **Agent settings and history → README publishing activity** to see the last
+20 approved attempts. It shows recorded PRs and links to branches whose PR was
+not confirmed. When the commit was recorded before an interrupted response,
+**Check GitHub** looks for that exact branch and commit, without retrying the
+write. A missing match does not prove nothing was written. The activity log
+stores publication metadata, not README text or credentials.

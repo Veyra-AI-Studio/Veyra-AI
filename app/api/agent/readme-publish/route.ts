@@ -31,6 +31,10 @@ export async function POST(req: Request) {
   try {
     const result = await openApprovedReadmeDraft({
       config, approval, signal: req.signal,
+      async rememberCommit(sha: string, ref: string) {
+        await db.prepare('UPDATE readme_publications SET head_sha=?,base_ref=? WHERE owner=? AND id=?')
+          .bind(sha, ref, owner, approval.id).run();
+      },
       async reserve(branch: string) {
         // A globally fixed quota for the one configured maintainer; a single use ID
         // prevents request retries from opening another draft using the same approval.

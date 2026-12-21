@@ -207,6 +207,37 @@ try {
   assert.equal(published.status, 201, JSON.stringify(await published.clone().json()));
   assert.equal((await published.json()).url, 'https://github.com/example/docs/pull/31');
   assert.equal((await publish(headers, base)).status, 409);
+  const logRoute = '/api/agent/readme-publication-log';
+  assert.equal((await get(logRoute, other)).status, 403);
+  const known = await (await get(logRoute, headers)).json();
+  assert.equal(known.entries[0].number, 31);
+  assert.equal(known.entries[0].status, 'created');
+  assert.doesNotMatch(JSON.stringify(known), /Reviewed local setup|github_pat_/);
+  assert.equal(known.entries[0].head_sha, undefined);
+  const unresolved = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const oldBranch = 'veyra/readme-' + unresolved;
+  const store = new DatabaseSync(join(dir, 'data/veyra.sqlite'));
+  try {
+    store.prepare('INSERT INTO readme_publications (owner,id,repo,branch,created,head_sha,base_ref) VALUES (?,?,?,?,?,?,?)')
+      .run('admin', unresolved, 'example/docs', oldBranch, Date.now(), 'c'.repeat(40), 'main');
+  } finally { store.close(); }
+  const unconfirmed = (await (await get(logRoute, headers)).json()).entries.find((item) => item.id === unresolved);
+  assert.equal(unconfirmed.status, 'unconfirmed');
+  assert.equal(unconfirmed.canCheck, true);
+  const check = (authorization, origin) => fetch(base + logRoute, {
+    method: 'PUT', headers: { ...authorization, Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id: unresolved }),
+  });
+  assert.equal((await check(other, base)).status, 403);
+  assert.equal((await check(headers, 'https://wrong.example')).status, 403);
+  const resolved = await check(headers, base);
+  assert.equal(resolved.status, 200);
+  assert.equal((await resolved.json()).entry.number, 32);
+  const latest = (await (await get(logRoute, headers)).json()).entries.find((item) => item.id === unresolved);
+  assert.equal(latest.status, 'matched');
+  assert.equal(latest.canCheck, false);
+  assert.equal(latest.url, 'https://github.com/example/docs/pull/32');
+  console.log('Owner-only publishing activity and read-only recovery passed.');
   console.log('Owner-only draft approval, authenticated mock publishing, and duplicate prevention passed.');
   console.log('README preview fetch, authorization, scope and quotas passed.');
   console.log('Selected GitHub README, source link, unauthorized selection, and tool history passed.');

@@ -19,7 +19,7 @@ export async function GET() {
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
   const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
-  return json({ ...config, scope, cloud, githubRepos, githubPublishRepo });
+  return json({ ...config, scope, cloud, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
 }
 
 export async function PUT(req: Request) {
