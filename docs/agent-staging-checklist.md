@@ -8,6 +8,13 @@ and the endpoint or file that shows the result.
 Nothing here is a claim that a check has passed. Tick a box only after recording the evidence
 (commit, date, account, request/response) next to it.
 
+`node scripts/staging-runbook.mjs` reports, per section, which switches are set, which are missing
+and which configuration rules the checklist states are broken, and runs the smoke checks that need
+no paid call or write. It never ticks a box: a green section means the install is reachable and
+configured, not that the live check was performed. Pass `--env .env.staging --url <origin>
+--user <name> --password <password>` for the signed-in checks, or `--offline` for the configuration
+report alone.
+
 ## Before you start
 
 - A staging install of the latest `main`, with its own data directory and its own database. Never
