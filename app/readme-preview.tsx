@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowDownToLine, ArrowUpRight, CodeXml, Copy, FileText, GitBranch } from 'lucide-react';
-import { maxReadme, readmePatch, reviewRows } from '../agents/readme-patch.mjs';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { ArrowDownToLine, ArrowUpRight, CheckCircle2, CodeXml, Copy, FileText, GitBranch } from 'lucide-react';
+import { maxReadme, readmePatch, reviewRows, verifyReadmePreview } from '../agents/readme-patch.mjs';
 import { Modal } from './parts';
 
 type Snapshot = {
@@ -12,6 +12,24 @@ type Snapshot = {
 };
 type Patch = ReturnType<typeof readmePatch>;
 type View = 'changes' | 'raw';
+type Preflight =
+  | { state: 'idle' | 'running' }
+  | { state: 'stale'; current: Snapshot }
+  | { state: 'failed'; message: string }
+  | { state: 'verified'; expires: number };
+const validFor = 60_000;
+
+async function loadSnapshot(repo: string, signal: AbortSignal) {
+  const response = await fetch('/api/agent/readme?' + new URLSearchParams({ repo }), {
+    cache: 'no-store',
+    signal,
+  });
+  const data = await response.json() as Snapshot & { error?: string };
+  if (!response.ok || data.repo !== repo || typeof data.text !== 'string' ||
+      typeof data.path !== 'string' || typeof data.blobSha !== 'string')
+    throw Error(data.error || 'Could not load this README.');
+  return data;
+}
 
 function DiffView({ patch }: { patch: string }) {
   const rows = useMemo(() => reviewRows(patch).filter((row) => row.kind !== 'file'), [patch]);
@@ -45,17 +63,14 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [attempt, reload] = useState(0);
+  const [preflight, setPreflight] = useState<Preflight>({ state: 'idle' });
+  const verification = useRef<AbortController | null>(null);
   const dirty = !!snapshot && draft !== snapshot.text;
+  const exportReady = preflight.state === 'verified' && Date.now() < preflight.expires;
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/agent/readme?' + new URLSearchParams({ repo }), {
-      cache: 'no-store',
-      signal: controller.signal,
-    }).then(async (response) => {
-      const data = await response.json() as Snapshot & { error?: string };
-      if (!response.ok || data.repo !== repo || typeof data.text !== 'string')
-        throw Error(data.error || 'Could not load this README.');
+    loadSnapshot(repo, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       setSnapshot(data);
       setDraft(data.text);
@@ -63,10 +78,57 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
       if (!controller.signal.aborted)
         setError(problem instanceof Error ? problem.message : 'Could not load this README.');
     });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      verification.current?.abort();
+    };
   }, [repo, attempt]);
 
+  useEffect(() => {
+    if (preflight.state !== 'verified') return;
+    const timer = setTimeout(() => setPreflight({ state: 'idle' }), Math.max(0, preflight.expires - Date.now()));
+    return () => clearTimeout(timer);
+  }, [preflight]);
+
+  function invalidate() {
+    verification.current?.abort();
+    verification.current = null;
+    setPreflight({ state: 'idle' });
+  }
+
+  async function checkAgainstGithub() {
+    if (!snapshot || !preview?.patch || preflight.state === 'running') return;
+    const controller = new AbortController();
+    verification.current?.abort();
+    verification.current = controller;
+    setNotice('');
+    setPreflight({ state: 'running' });
+    try {
+      const current = await loadSnapshot(repo, controller.signal);
+      if (controller.signal.aborted) return;
+      const result = verifyReadmePreview(snapshot, current, draft, preview.patch);
+      if (result === 'stale') setPreflight({ state: 'stale', current });
+      else if (result === 'verified') setPreflight({ state: 'verified', expires: Date.now() + validFor });
+      else setPreflight({ state: 'failed', message: 'This patch did not reproduce your draft. Generate a new preview.' });
+    } catch (problem) {
+      if (!controller.signal.aborted) setPreflight({
+        state: 'failed', message: problem instanceof Error ? problem.message : 'GitHub verification failed.',
+      });
+    } finally {
+      if (verification.current === controller) verification.current = null;
+    }
+  }
+
+  function loadNewBase() {
+    if (preflight.state !== 'stale') return;
+    setSnapshot(preflight.current);
+    setPreview(null);
+    invalidate();
+    setNotice('Loaded the newer source and kept your draft. Preview again and review what changed.');
+  }
+
   function change(value: string) {
+    invalidate();
     setDraft(value);
     setPreview(null);
     setError('');
@@ -76,6 +138,7 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
   function makePreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!snapshot) return;
+    invalidate();
     setError('');
     setNotice('');
     setPreview(null);
@@ -88,7 +151,7 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
   }
 
   async function copy() {
-    if (!preview?.patch) return;
+    if (!preview?.patch || preflight.state !== 'verified' || Date.now() >= preflight.expires) return;
     try {
       await navigator.clipboard.writeText(preview.patch);
       setNotice('Patch copied.');
@@ -99,7 +162,7 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
   }
 
   function download() {
-    if (!preview?.patch) return;
+    if (!preview?.patch || preflight.state !== 'verified' || Date.now() >= preflight.expires) return;
     const uri = URL.createObjectURL(new Blob([preview.patch], { type: 'text/x-diff;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = uri;
@@ -157,9 +220,19 @@ export function ReadmePreview({ repo, close }: { repo: string; close: () => void
                   {view === 'changes'
                     ? <DiffView patch={preview.patch} />
                     : <pre className="patchRaw" aria-label="Raw unified diff" tabIndex={0}><code>{preview.patch}</code></pre>}
+                  <div className="patchPreflight" data-state={preflight.state}>
+                    {preflight.state === 'verified' && <p role="status"><CheckCircle2 size={15} aria-hidden="true" /> Patch matches the latest README checked.</p>}
+                    {preflight.state === 'stale' && <p role="status">GitHub’s README changed. Use the newer source and review the differences again.</p>}
+                    {preflight.state === 'failed' && <p role="alert">{preflight.message}</p>}
+                    {preflight.state === 'idle' && <p>Check that the patch still applies to GitHub’s README before export.</p>}
+                    {preflight.state === 'running' && <p role="status">Checking the current README…</p>}
+                    {preflight.state === 'stale' && <button type="button" className="tone" onClick={loadNewBase}>Use newer source, keep draft</button>}
+                    {preflight.state !== 'stale' && preflight.state !== 'verified' &&
+                      <button type="button" className="tone" disabled={preflight.state === 'running'} onClick={checkAgainstGithub}>Check against GitHub</button>}
+                  </div>
                   <div className="patchActions">
-                    <button type="button" className="tone patchPrimary" onClick={download}><ArrowDownToLine size={16} aria-hidden="true" /> Download patch</button>
-                    <button type="button" className="tone" onClick={copy}><Copy size={15} aria-hidden="true" /> Copy patch</button>
+                    <button type="button" className="tone patchPrimary" disabled={!exportReady} onClick={download}><ArrowDownToLine size={16} aria-hidden="true" /> Download patch</button>
+                    <button type="button" className="tone" disabled={!exportReady} onClick={copy}><Copy size={15} aria-hidden="true" /> Copy patch</button>
                   </div>
                 </> : <div className="patchEmpty" role="status">
                   <CodeXml size={28} aria-hidden="true" />
