@@ -29,7 +29,7 @@ const start = async () => {
     '--import', preload('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
   ], {
     cwd: dir,
-    env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users) },
+    env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users), VEYRA_GITHUB_READ_REPOS: 'Example/Docs' },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   for await (const chunk of server.stdout) {
@@ -75,7 +75,9 @@ try {
   assert.equal(config.admin, true);
   assert.notEqual(config.scope, 'guest');
   assert.equal(config.cloud, true);
-  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined, privateRun = false) =>
+  assert.deepEqual(config.githubRepos, ['example/docs']);
+  assert.deepEqual((await (await get('/api/config')).json()).githubRepos, []);
+  const sendChat = (agent = false, stream = false, auth = headers, signal = undefined, privateRun = false, githubRepo = undefined) =>
     fetch(base + '/api/chat', {
       method: 'POST',
       headers: {
@@ -88,6 +90,7 @@ try {
         messages: [{ role: 'user', content: 'Calculate six times seven.' }],
         style: 'Balanced',
         ...(agent ? { agent: true, privateAgentRun: privateRun } : {}),
+        githubRepo,
       }),
       signal,
     });
@@ -159,6 +162,14 @@ try {
     assert.equal(readDb.prepare("SELECT count(*) n FROM agent_runs WHERE owner='admin'").get().n, 50);
     assert.equal(readDb.prepare("SELECT count(*) n FROM agent_runs WHERE owner='other'").get().n, 1);
   } finally { readDb.close(); }
+  assert.equal((await sendChat(true, false, headers, undefined, false, 'example/other')).status, 403);
+  assert.equal((await sendChat(false, false, headers, undefined, false, 'example/docs')).status, 403);
+  const gitRun = await sendChat(true, true, headers, undefined, false, 'example/docs');
+  const gitEvents = [];
+  assert.match(await readAgentStream(gitRun.body, (event) => gitEvents.push(event.name)), /https:\/\/github.com\/example\/docs#readme/);
+  assert.deepEqual(gitEvents, ['github_readme', 'github_readme']);
+  assert.ok((await agentState()).runs.some((r) => r.tools.includes('github_readme')));
+  console.log('Selected GitHub README, source link, unauthorized selection, and tool history passed.');
   console.log('Agent profile and metadata retention, restart, isolation, stop, and temporary chats passed.');
   console.log('Authenticated Agent Mode stream, calculator round trip, cancellation and normal chat passed.');
   console.log('Public landing, protected endpoints, local login and redirects passed.');

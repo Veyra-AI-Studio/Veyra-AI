@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { githubAllowlist } from '../../../agents/github.mjs';
 import { brandSchema, credentials, identity, json, studio, body } from '../service';
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +13,11 @@ export async function GET() {
         .slice(0, 12)
         .join('-')
     : 'guest';
-  return json({ ...config, scope, cloud: !!credentials().key && !!uid });
+  const cloud = !!credentials().key && !!uid;
+  const githubRepos = cloud
+    ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
+    : [];
+  return json({ ...config, scope, cloud, githubRepos });
 }
 
 export async function PUT(req: Request) {

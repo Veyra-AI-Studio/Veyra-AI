@@ -813,3 +813,5 @@ dialog:has(.lab){width:1260px;background:radial-gradient(ellipse at 0 0,#142f3b,
 .agentProfile button{justify-self:start}
 .agentRunList{list-style:none;display:grid;gap:.5rem;padding:0;max-height:18rem;overflow:auto}
 .agentRunList li{display:grid;gap:.2rem;padding:.5rem;border:1px solid var(--line,#777);border-radius:.5rem}
+
+.agentRepo{font:inherit;max-width:min(40vw,14rem);min-width:0;color:inherit;background:var(--panel,#191724);border:1px solid var(--line,#777);border-radius:.5rem;padding:.28rem;white-space:nowrap;text-overflow:ellipsis}
