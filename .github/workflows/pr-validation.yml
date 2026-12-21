@@ -30,3 +30,29 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  container:
+    name: Docker build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build --tag veyra-pr-smoke .
+      - name: Start the production image and check guest access
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name veyra-pr-smoke --publish 127.0.0.1:38975:3000 veyra-pr-smoke
+          trap 'docker logs veyra-pr-smoke; docker rm -f veyra-pr-smoke' EXIT
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:38975/ >/dev/null; then
+              curl -fsS --max-time 2 http://127.0.0.1:38975/api/config |
+                jq -e '.scope == "guest"'
+              test "$(curl -sS --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:38975/api/agent)" = 401
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
