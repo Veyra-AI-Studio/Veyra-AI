@@ -27,14 +27,18 @@ await build({
 
 // Only extract browser runtime files after verifying the pinned package.
 const file = 'dist/huggingface-transformers-3.8.1.tgz';
-execFileSync('npm', [
+// npm is a shell script on some platforms and a .cmd shim on Windows, so invoke it
+// through a shell on Windows where execFileSync cannot spawn it directly.
+const packArgs = [
   'pack',
   '@huggingface/transformers@3.8.1',
   '--ignore-scripts',
   '--silent',
   '--pack-destination',
   'dist',
-]);
+];
+if (process.platform === 'win32') execFileSync('npm.cmd', packArgs, { shell: true });
+else execFileSync('npm', packArgs);
 if (
   createHash('sha256').update(readFileSync(file)).digest('hex') !==
   '207714c36765b87accfd9b7b0672c3505805af97140990e0d9f8ac6e3cd5471e'
