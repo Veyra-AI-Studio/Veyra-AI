@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Veyra AI / API</title>
-<meta name="description" content="Run the Veyra Support API locally, install its npm client, and connect your bot to public FAQs without sending private conversations.">
+<meta name="description" content="Try Veyra’s live public FAQs, install the Support SDK, or run the separate self-hosted Chat API with streamed replies and code modes.">
 <link rel="canonical" href="https://lowtidecoder.github.io/Veyra-AI/api/">
 <link rel="icon" href="../veyra-ai.png">
 <style>
@@ -20,7 +20,7 @@ a{color:inherit;text-underline-offset:4px}a:hover{color:var(--accent)}:focus-vis
 .doc-layout>aside{position:sticky;top:1rem;margin:1.5rem 0;max-height:calc(100vh - 2rem);overflow:auto}
 .doc-sidebar{display:grid;gap:.2rem;padding:.9rem;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
 .doc-sidebar a,.doc-sidebar strong{padding:.38rem .55rem;overflow-wrap:anywhere}.doc-sidebar a{text-decoration:none;border-radius:9px}.doc-sidebar a:hover{background:#f3e7db}
-.doc-skip{position:absolute;z-index:10;transform:translateY(-180%);background:var(--panel);padding:.6rem}.doc-skip:focus{transform:none}
+.doc-skip{position:fixed;inset:.75rem auto auto .75rem;z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:.6rem .85rem}.doc-skip:not(:focus){width:1px;height:1px;padding:0;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
 main{min-width:0}section,.docs-intro{margin:0;padding:clamp(1.65rem,4vw,3rem) 0;border-bottom:1px solid var(--line)}
 h1,h2,h3,p{margin:0}h1{font-size:clamp(3rem,6.45vw,5.8rem);font-weight:800;letter-spacing:-.075em;line-height:1.01;margin:.65rem 0 1rem}
 h1 em{font-family:Georgia,serif;font-weight:400;color:var(--accent);letter-spacing:-.057em}
@@ -65,27 +65,27 @@ button,summary{cursor:pointer}.demo-request{overflow-wrap:anywhere;font-size:.92
 })();
 </script>
 <div class="wrap">
+<a class="doc-skip" href="#main">Skip to content</a>
 <nav class="top-nav" aria-label="Main navigation"><a class="brand" href="../"><img width="36" height="36" alt="" src="../veyra-ai.png">Veyra AI</a>
 <div class="links"><a href="../">Home</a><a href="./" aria-current="page">API docs</a><a href="https://github.com/lowtidecoder/veyra-api">GitHub ↗</a></div></nav>
-<a class="doc-skip" href="#main">Skip to content</a>
 <div class="doc-layout"><aside><nav class="doc-sidebar" aria-label="Page sections">
-<strong>On this page</strong><a href="#whats-new">What’s new</a><a href="#live-demo">Live demo</a><a href="#quickstart">Quick start</a><a href="#endpoints">Endpoints</a><a href="#npm">Node.js client</a><a href="#troubleshooting">Troubleshooting</a><a href="#privacy">Privacy</a>
-</nav></aside><main id="main">
+<strong>On this page</strong><a href="#whats-new">What’s new</a><a href="#live-demo">Live demo</a><a href="#quickstart">Quick start</a><a href="#endpoints">Endpoints</a><a href="#npm">Node.js client</a><a href="#chat-api">Chat API</a><a href="#troubleshooting">Troubleshooting</a><a href="#privacy">Privacy</a>
+</nav></aside><main id="main" tabindex="-1">
 <header class="docs-intro">
-<p class="meta">Veyra Support · v1.0.0</p>
+<p class="meta">Public FAQ API + self-hosted Chat API</p>
 <h1>Veyra AI <em>/ API</em></h1>
 <p>Give a bot answers from published help docs. The API returns a matching FAQ with source links, or tells you when there’s no match. It doesn’t run a model or read Discord conversations.</p>
 <div class="docs-status"><strong>The public FAQ API is live.</strong> <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">Check service health ↗</a>. The API serves published FAQs only. The demo sends your chosen public topic only when you press Run.</div>
-<div class="actions"><a class="primary" href="#live-demo">Try a live lookup ↓</a><a href="#quickstart">Run locally</a><a href="https://github.com/lowtidecoder/veyra-api/blob/main/openapi.yaml">OpenAPI specification ↗</a></div>
+<div class="actions"><a class="primary" href="#live-demo">Try a live lookup ↓</a><a href="#chat-api">Self-host chat</a><a href="https://github.com/lowtidecoder/veyra-api/blob/main/openapi.yaml">OpenAPI specification ↗</a></div>
 </header>
 <section id="whats-new" aria-labelledby="new-title">
-<p class="meta">Stable release · v1.0.0</p><h2 id="new-title">What’s new</h2>
+<p class="meta">Latest GitHub release · v1.1.0</p><h2 id="new-title">What’s new</h2>
 <div class="feature-cards">
-<article><h3>Public Node.js SDK</h3><p>Install from npm. Use ES modules or CommonJS on Node.js 22+.</p></article>
-<article><h3>Nine public FAQ topics</h3><p>Try Veyra setup, ticket privacy, or music troubleshooting. Answers include links to the source docs.</p></article>
-<article><h3>Hosted HTTPS API</h3><p>Try preset questions without an account or API key. Follow the integration guide to connect your own client.</p></article>
+<article><h3>Self-hosted Chat API</h3><p>Stream OpenAI-compatible replies and use coding modes from your own server. This is a download, not a new public chat endpoint.</p></article>
+<article><h3>Support SDK in two places</h3><p>Version 1.0.0 is available from npm and GitHub Packages. The public npm install still works the same way.</p></article>
+<article><h3>Same live FAQ service</h3><p>Try any of the nine preset topics below. The public service returns sourced answers without a model or account.</p></article>
 </div>
-<div class="actions"><a href="https://github.com/lowtidecoder/veyra-api/releases/tag/v1.0.0">GitHub release &amp; downloads ↗</a><a href="https://www.npmjs.com/package/@lowtidecoder/veyra-support/v/1.0.0">npm package ↗</a></div>
+<div class="actions"><a href="https://github.com/lowtidecoder/veyra-api/releases/tag/v1.1.0">v1.1.0 release &amp; downloads ↗</a><a href="https://github.com/lowtidecoder/veyra-api/pkgs/npm/veyra-support">GitHub Packages ↗</a></div>
 </section>
 <section id="live-demo" aria-labelledby="demo-title">
 <p class="meta">00 / Try it live</p><h2 id="demo-title">Send a sample request</h2>
@@ -133,9 +133,9 @@ npm start</code></pre>
 </section>
 <section id="npm" aria-labelledby="npm-title">
 <p class="meta">03 / Node.js client</p><h2 id="npm-title">Install with npm</h2>
-<p><code>@lowtidecoder/veyra-support</code> works with ES modules and CommonJS on Node.js 22+. Version 1.0.0 is published on npm.</p>
+<p><code>@lowtidecoder/veyra-support</code> works with ES modules and CommonJS on Node.js 22+. Install the public 1.0.0 package from <a href="https://www.npmjs.com/package/@lowtidecoder/veyra-support/v/1.0.0">npm</a> without a GitHub token, or use the <a href="https://github.com/lowtidecoder/veyra-api/pkgs/npm/veyra-support">GitHub Packages mirror</a> with GitHub Packages authentication.</p>
 <button type="button" class="clip" hidden data-copy="npm-install" aria-label="Copy npm install command">Copy install command</button><span class="clip-status" role="status"></span>
-<pre aria-label="Install from npm"><code id="npm-install">npm install @lowtidecoder/veyra-support@1.0.0</code></pre>
+<pre aria-label="Install from npm"><code id="npm-install">npm install &#64;lowtidecoder/veyra-support&#64;1.0.0</code></pre>
 <p>Set <code>VEYRA_SUPPORT_ORIGIN</code> to <code>https://veyra-public-support.lowtidecoder.workers.dev</code> to use the public service, or use the HTTPS origin of your own deployment. Leave it unset to keep bot lookups disabled. For local HTTP tests, use the REST example above.</p>
 <pre aria-label="Look up a preset topic in JavaScript"><code>import { createSupportClient } from '@lowtidecoder/veyra-support';
 
@@ -147,8 +147,17 @@ if (origin) {
 }</code></pre>
 <p>The bot integrations have not been rolled out here. When installed and configured, Cerberus Tickets uses <code>/ticket faq</code>, Cerberus Music uses <code>/faq</code>, and Veyra Echo uses <code>/support</code>. Each command sends only the text of a predefined public question.</p>
 </section>
+<section id="chat-api" aria-labelledby="chat-title">
+<p class="meta">04 / Self-hosted chat · v1.1.0</p><h2 id="chat-title">Run your own Chat API</h2>
+<p>This is separate from the live FAQ service. Install the release on your own computer or server and configure an upstream provider key. It listens on your computer only by default; a wider network bind requires Veyra bearer keys.</p>
+<dl class="docs-routes">
+<div><dt><code>GET /health</code></dt><dd>Check your own Chat API instance.</dd></div>
+<div><dt><code>POST /v1/chat/completions</code></dt><dd>Send a chat request to your instance. It supports streamed responses and coding modes such as Explain, Review and Document.</dd></div>
+</dl>
+<div class="actions"><a class="primary" href="https://github.com/lowtidecoder/veyra-api/releases/tag/v1.1.0">Get the release &amp; checksum ↗</a><a href="https://github.com/lowtidecoder/veyra-api/blob/v1.1.0/chat-api/README.md">Setup &amp; bot examples ↗</a></div>
+</section>
 <section id="troubleshooting" aria-labelledby="trouble-title">
-<p class="meta">04 / Troubleshooting</p><h2 id="trouble-title">If a request doesn’t work</h2>
+<p class="meta">05 / Troubleshooting</p><h2 id="trouble-title">If a request doesn’t work</h2>
 <dl class="docs-routes">
 <div><dt><code>matched: false</code></dt><dd>The guide has no matching answer. Try a preset or check the linked documentation.</dd></div>
 <div><dt><code>400</code> or <code>415</code></dt><dd>For POST lookups, send uncompressed JSON with exactly one <code>question</code> field. Keep private details out.</dd></div>
@@ -156,7 +165,7 @@ if (origin) {
 <div><dt>Browser can’t connect</dt><dd>Check <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">service health</a>. The browser demo is intended for the official Veyra documentation sites. For other frontends, make requests from your server or use the Node client.</dd></div>
 </dl></section>
 <section id="privacy" aria-labelledby="privacy-title">
-<p class="meta">05 / Data and safety</p><h2 id="privacy-title">Keep private data out</h2>
+<p class="meta">06 / Data and safety</p><h2 id="privacy-title">Keep private data out</h2>
 <p>Do not send private tickets, transcripts, Discord IDs, credentials or personal information. The API is for public product questions. Its input checks can’t catch every sensitive detail.</p>
 <p>Self-hosting? See the <a href="https://github.com/lowtidecoder/veyra-api#production-and-quotas">production and quotas guide</a> for HTTPS, rate limits and logging.</p>
 </section>
