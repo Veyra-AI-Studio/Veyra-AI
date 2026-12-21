@@ -65,3 +65,22 @@ export async function body(req: Request, limit: number) {
     return null;
   }
 }
+
+async function allow(key: string, time: number, limit: number) {
+  const count = await env
+    .DB!.prepare(
+      'INSERT INTO quota (key,window,used) VALUES (?,?,1) ON CONFLICT(key) DO UPDATE SET used=CASE WHEN quota.window=excluded.window THEN quota.used+1 ELSE 1 END, window=excluded.window RETURNING used',
+    )
+    .bind(key, Math.floor(Date.now() / time))
+    .first<{ used: number }>();
+  return count && count.used <= limit;
+}
+export async function allowProposalRead(uid: string) {
+  return await allow('proposal/minute/' + uid, 60000, 8) &&
+    await allow('proposal/minute/all', 60000, 24);
+}
+export async function allowCloud(uid: string) {
+  return await allow('minute/' + uid, 60000, 6) &&
+    await allow('day/' + uid, 86400000, 30) &&
+    await allow('day/all', 86400000, 150);
+}

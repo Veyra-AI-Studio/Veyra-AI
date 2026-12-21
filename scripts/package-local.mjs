@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { copyFileSync, cpSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const root = 'dist/Veyra-Local';
 rmSync(root, { recursive: true, force: true });
@@ -8,7 +8,8 @@ cpSync('local', root, { recursive: true });
 copyFileSync('LICENSE', root + '/LICENSE');
 const www = root + '/www';
 cpSync('public', www, { recursive: true, filter: (f) => !f.endsWith('.zip') });
-copyFileSync('app/globals.css', www + '/client.css');
+writeFileSync(www + '/client.css', ['app/globals.css', 'app/provider-studio.css']
+  .map(path => readFileSync(path, 'utf8')).join('\n'));
 await build({
   bundle: true,
   jsx: 'automatic',

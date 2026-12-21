@@ -56,12 +56,15 @@ function DiffView({ patch }: { patch: string }) {
   );
 }
 
-export function ReadmePreview({ repo, canPublish = false, close }: { repo: string; canPublish?: boolean; close: () => void }) {
+export function ReadmePreview({ agentId, repo, canPublish = false, close }: { agentId?: string; repo: string; canPublish?: boolean; close: () => void }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [draft, setDraft] = useState('');
   const [preview, setPreview] = useState<Patch | null>(null);
   const [view, setView] = useState<View>('changes');
   const [error, setError] = useState('');
+  const [goal, setGoal] = useState('');
+  const [generating, setGenerating] = useState(false);
+  const generation = useRef<AbortController | null>(null);
   const [notice, setNotice] = useState('');
   const [attempt, reload] = useState(0);
   const [approve, setApprove] = useState(false);
@@ -86,6 +89,7 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
     });
     return () => {
       controller.abort();
+      generation.current?.abort();
       verification.current?.abort();
     };
   }, [repo, attempt]);
@@ -155,6 +159,34 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
       setPreview(readmePatch(snapshot.path, snapshot.text, draft));
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not make a patch.');
+    }
+  }
+
+  async function propose() {
+    if (!snapshot || dirty || generating || !goal.trim()) return;
+    const controller = new AbortController();
+    generation.current = controller;
+    setGenerating(true);
+    setError('');
+    try {
+      const response = await fetch('/api/agent/propose', {
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:controller.signal,
+        body:JSON.stringify({repo,goal,blobSha:snapshot.blobSha,agentId:agentId || undefined}),
+      });
+      const data = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok || data.blobSha !== snapshot.blobSha || typeof data.draft !== 'string')
+        throw Error(data.error || 'Proposal unavailable.');
+      const diff = readmePatch(snapshot.path,snapshot.text,data.draft);
+      change(data.draft);
+      setPreview(diff);
+      setView('changes');
+      setNotice('Isolated README checks passed. Review the proposed lines and check against GitHub.');
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Proposal unavailable.');
+    } finally {
+      generation.current = null;
+      setGenerating(false);
     }
   }
 
@@ -237,11 +269,22 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
             <div className="patchGrid">
               <form className="readmePatchForm patchCard" onSubmit={makePreview}>
                 <div className="patchCardHead"><strong>1. Edit</strong><span>{dirty ? 'Unsaved draft' : 'Original loaded'}</span></div>
+                <details className="articleLookup">
+                  <summary>Suggest an edit with AI</summary>
+                  <label>Describe one change
+                    <input placeholder="Clarify the setup instructions" maxLength={500} value={goal}
+                      disabled={generating || publishing} onChange={event => setGoal(event.target.value)} />
+                  </label>
+                  <p>Sends your instruction and the public README to OpenAI. Review the diff before approving any write.</p>
+                  {generating ? <button type="button" className="tone" onClick={() => generation.current?.abort()}>Cancel proposal</button> :
+                    <button type="button" className="tone" disabled={dirty || !goal.trim() || publishing} onClick={propose}>Generate and check</button>}
+                  {dirty && <small>Reset the draft to request another proposal.</small>}
+                </details>
                 <label htmlFor="readmeDraft">Proposed README text</label>
-                <textarea id="readmeDraft" rows={11} value={draft} maxLength={maxReadme} spellCheck={false} disabled={publishing}
+                <textarea id="readmeDraft" rows={11} value={draft} maxLength={maxReadme} spellCheck={false} disabled={publishing || generating}
                   onChange={(event) => change(event.target.value)} />
                 <div className="patchActions">
-                  <button type="submit" className="tone patchPrimary" disabled={publishing}>Preview changes</button>
+                  <button type="submit" className="tone patchPrimary" disabled={publishing || generating}>Preview changes</button>
                   <button type="button" className="tone" disabled={!dirty || publishing} onClick={() => change(snapshot.text)}>Reset draft</button>
                 </div>
               </form>
@@ -301,7 +344,7 @@ export function ReadmePreview({ repo, canPublish = false, close }: { repo: strin
                 {publishResult.ok ? 'View draft pull request ↗' : 'Check the proposed branch ↗'}
               </a>}
             </div>}
-            <div className="patchFoot"><span>No model is used. Previewing and exporting never write to GitHub.</span><span role="status">{notice}</span></div>
+            <div className="patchFoot"><span>Manual edits stay local. Previewing and exporting never write to GitHub.</span><span role="status">{notice}</span></div>
           </>
         )}
       </div>

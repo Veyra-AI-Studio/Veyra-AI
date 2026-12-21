@@ -1,11 +1,12 @@
 import { build } from 'esbuild';
-import { copyFileSync, readFileSync, rmSync } from 'node:fs';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 import { mkdirSync } from 'node:fs';
 mkdirSync('dist', { recursive: true });
-copyFileSync('app/globals.css', 'dist/client.css');
+writeFileSync('dist/client.css', ['app/globals.css', 'app/provider-studio.css']
+  .map(path => readFileSync(path, 'utf8')).join('\n'));
 await build({
   entryPoints: ['app/client.tsx'],
   bundle: true,

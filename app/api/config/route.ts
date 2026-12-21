@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { fallbackModel } from '../../../agents/routing.mjs';
 import { githubAllowlist } from '../../../agents/github.mjs';
 import { publishConfig } from '../../../agents/github-publish.mjs';
 import { brandSchema, credentials, identity, json, studio, body } from '../service';
@@ -19,7 +20,7 @@ export async function GET() {
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
   const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
-  return json({ ...config, scope, cloud, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
+  return json({ ...config, scope, cloud, fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
 }
 
 export async function PUT(req: Request) {

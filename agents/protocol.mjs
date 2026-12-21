@@ -1,5 +1,5 @@
 export const agentMediaType = 'application/x-ndjson';
-const toolNames = { calculate: 'Calculator', current_time: 'UTC clock', github_repo: 'GitHub repository', github_readme: 'GitHub README' };
+const toolNames = { wikipedia_summary: 'Wikipedia summary', calculate: 'Calculator', current_time: 'UTC clock', github_repo: 'GitHub repository', github_readme: 'GitHub README' };
 
 export function toolLabel(name) {
   return Object.hasOwn(toolNames, name) ? toolNames[name] : 'Tool';
@@ -57,7 +57,7 @@ export async function readAgentStream(body, onActivity) {
         const event = record.event;
         if (
           record.type === 'activity' &&
-          (event?.type === 'tool-start' || event?.type === 'tool-end') &&
+          (event?.type === 'tool-start' || event?.type === 'tool-end' || event?.type === 'tool-failed') &&
           typeof event.name === 'string'
         ) onActivity(event);
       }

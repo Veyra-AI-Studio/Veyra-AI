@@ -64,17 +64,17 @@ import {
 } from './shared';
 import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine';
 import { toolLabel } from '../agents/protocol.mjs';
+import { AgentReport } from './agent-report';
 import { AgentSettings } from './agent-settings';
 import { ReadmePreview } from './readme-preview';
 import { PublicationLog } from './publication-log';
 import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
 
-import { Plans, usePlans } from './membership';
-import { names, type Item } from './plans';
+import { usePlans } from './membership';
+import type { Item } from './plans';
 import { Collection, downloadChat } from './collection';
 
 type Overlay =
-  | 'plans'
   | 'agentSettings'
   | 'readmePatch'
   | 'publicationLog'
@@ -93,7 +93,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; fallbackModel?: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -157,17 +157,6 @@ export default function Assistant({
 }) {
   const plans = usePlans();
   const [wanted, prefer] = useState('');
-  const [planResult, setResult] = useState('');
-  useEffect(() => {
-    const url = new URL(location.href);
-    const result = url.searchParams.get('plans');
-    if (result) {
-      setResult(result);
-      show('plans');
-      url.searchParams.delete('plans');
-      history.replaceState(null, '', url);
-    }
-  }, []);
   const [config, setConfig] = useState<Config | null>(null);
   const brand = config?.brand || initialBrand;
   const [prefs, setPrefs] = useState<Prefs>(initPrefs);
@@ -200,7 +189,11 @@ export default function Assistant({
     present(null);
     requestAnimationFrame(() => input.current?.focus());
   }
+  const [activeAgent, selectAgent] = useState({ id: '', name: '', repo: '' });
+  const availableRepos = (config?.githubRepos || []).filter(repo => !activeAgent.id || repo === activeAgent.repo);
   const [agentMode, setAgentMode] = useState(false);
+  const [fallback, allowFallback] = useState(false);
+  const [article, setArticle] = useState('');
   const [githubRepo, chooseGithubRepo] = useState('');
   const [style, pick] = useState<Style>('Balanced');
   const [native, setNative] = useState(false),
@@ -246,7 +239,7 @@ export default function Assistant({
   useEffect(() => {
     if (!agentAvailable) {
       setAgentMode(false);
-      chooseGithubRepo('');
+      chooseGithubRepo(''); setArticle(''); allowFallback(false);
     }
   }, [agentAvailable]);
   const activeId = connection ? 'external' : engine === 'local' ? model.id : engine;
@@ -357,10 +350,7 @@ export default function Assistant({
     if (m === 'search') setScope('All');
     show(m);
     if (m === 'settings' || m === 'providers') identify(prefs.name);
-    if (m === 'plans') {
-      setResult('');
-      void plans.refresh();
-    }
+
   }
   function cancel() {
     task.current?.abort();
@@ -373,7 +363,7 @@ export default function Assistant({
   function reset(next: string | null = null, t = false) {
     setFocus(chats.find((c) => c.id === next)?.focus);
     setAgentMode(false);
-    chooseGithubRepo('');
+    chooseGithubRepo(''); setArticle(''); allowFallback(false);
     cancel();
     temp(t);
     saveTemp(null);
@@ -482,7 +472,7 @@ export default function Assistant({
       ((connection && premium(connection.index)) ||
         (focus && ['Review', 'Optimize', 'Document'].includes(focus.task)))
     ) {
-      present('plans');
+      notify('This feature is not enabled for your workspace. Choose a connected or local model.');
       return;
     }
     if (task.current || !config || (!retry && ((!draft.trim() && !file) || over))) return;
@@ -492,6 +482,8 @@ export default function Assistant({
     }
     const previous = turns.at(turns.at(-1)?.role === 'assistant' ? -2 : -1);
     const agent = retry ? previous?.agent === true : agentEnabled;
+    const agentId = agent ? (retry ? previous?.agentId : activeAgent.id) : undefined;
+    const research = agent && !retry ? article.trim() || undefined : undefined;
     const repo = !retry && agent && config.githubRepos?.includes(githubRepo) ? githubRepo : undefined;
     if (agent && !agentAvailable) {
       fail('Switch to Veyra Cloud to rerun this agent task.');
@@ -504,7 +496,7 @@ export default function Assistant({
     }
     const user: Turn = {
       role: 'user',
-      ...(agent ? { agent: true as const } : {}),
+      ...(agent ? { agent: true as const, agentId } : {}),
       focus,
       content:
         draft.trim() ||
@@ -535,13 +527,14 @@ export default function Assistant({
     busy(agent ? 'Agent is planning…' : engine === 'local' ? 'Loading local AI…' : 'Thinking…');
     stream('');
     if (!retry) {
-      chooseGithubRepo('');
+      chooseGithubRepo(''); setArticle(''); allowFallback(false);
       type('');
       attach(null);
     }
     if (!retry || turns.at(-1)?.role !== 'assistant') saveChat(chat);
     let partial = '';
     const completedTools: string[] = [];
+    const results: string[] = [];
     try {
       const persona =
         plans.profile && engine !== 'cloud'
@@ -554,7 +547,7 @@ export default function Assistant({
         engine,
         persona,
         style,
-        convo,
+        convo.filter(turn => (turn.agentId || "") === (agentId || "")),
         controller.signal,
         (s, t) => {
           if (controller.signal.aborted) return;
@@ -571,13 +564,20 @@ export default function Assistant({
         connection,
         agent ? (event) => {
           if (controller.signal.aborted) return;
-          if (event.type === 'tool-end') completedTools.push(event.name);
+          if (event.type === 'tool-end') {
+            completedTools.push(event.name);
+            if (event.summary) results.push(toolLabel(event.name) + ' · ' + event.summary);
+          }
+          if (event.type === 'tool-failed') { busy(toolLabel(event.name) + ' failed.'); return; }
           busy(event.type === 'tool-start'
             ? 'Using ' + toolLabel(event.name) + '…'
             : 'Finished ' + toolLabel(event.name) + '. Continuing…');
         } : undefined,
         temporary,
         repo,
+        agentId,
+        research,
+        fallback && !temporary && !retry,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -586,7 +586,7 @@ export default function Assistant({
         turns: [...convo, {
           role: 'assistant',
           content: result.trim(),
-          ...(agent ? { agent: true as const, agentTools: completedTools } : {}),
+          ...(agent ? { agent: true as const, agentId, agentTools: completedTools, agentResults: results } : {}),
         }],
       });
     } catch (e) {
@@ -595,7 +595,7 @@ export default function Assistant({
         if (partial && task.current === controller)
           saveChat({
             ...chat,
-            turns: [...convo, { role: 'assistant', content: partial }],
+            turns: [...convo, { role: 'assistant', content: partial, agentId }],
           });
       } else {
         fail(
@@ -662,10 +662,10 @@ export default function Assistant({
           <CodeXml />
           {focus ? 'Switch to chat' : brand.name + (paid ? ' Code Pro' : ' Code')}
         </button>
-        <button className="devMode fxLink" onClick={() => present(paid ? 'markets' : 'plans')}>
+        {!portable && <button className="devMode fxLink" onClick={() => present('markets')}>
           <GitBranch />
-          Trading <small>{isMax ? 'PLUS' : paid ? 'STANDARD' : 'PRO+'}</small>
-        </button>
+          Trading <small>RESEARCH</small>
+        </button>}
         <button onClick={() => present('search')}>
           <Search />
           Search chats<kbd>Ctrl K</kbd>
@@ -751,37 +751,6 @@ export default function Assistant({
           <button className="studio" onClick={() => present('tools')}>
             <Layers3 />
             My tools
-          </button>
-        )}
-        <button
-          className="studio plan-link"
-          onClick={() =>
-            portable
-              ? window.open(
-                  'https://veyra-ai-studio.viridmap32.chatgpt.site/?plans=compare',
-                  '_blank',
-                  'noopener',
-                )
-              : present('plans')
-          }
-        >
-          <Sparkles />
-          Plans
-          <span>
-            {plans.preview ? 'Preview · ' : ''}
-            {names[plans.tier]}
-          </span>
-        </button>
-        {plans.account.stripeSetup && !plans.account.available && (
-          <button
-            className="studio"
-            onClick={() => {
-              present('plans');
-              setResult('stripe');
-            }}
-          >
-            <Settings2 />
-            Connect Stripe
           </button>
         )}
         {config?.admin && (
@@ -907,6 +876,18 @@ export default function Assistant({
             </button>
           </div>
         )}
+        {agentEnabled && !temporary && config?.fallbackModel && <label className="articleLookup">
+          <input type="checkbox" checked={fallback} disabled={pending} onChange={event => allowFallback(event.target.checked)} />
+          Allow OpenRouter ({config.fallbackModel}) for this run if OpenAI is busy. Includes context, memory and tool results.
+        </label>}
+        {agentEnabled && <details className="articleLookup">
+          <summary>{article.trim() ? 'Wikipedia · ' + article.trim() : 'Add a research source'}</summary>
+          <label>English Wikipedia article title
+            <input maxLength={100} disabled={pending} value={article} placeholder="Solar energy"
+              onChange={event => setArticle(event.target.value)} />
+          </label>
+          <small>Only the title goes to Wikipedia. The model receives the summary for this request. Clear the title to skip.</small>
+        </details>}
         <textarea
           spellCheck={focus ? false : undefined}
           className={focus ? 'devInput' : ''}
@@ -1017,18 +998,18 @@ export default function Assistant({
               aria-pressed={agentEnabled}
               disabled={pending}
               title="Use approved read-only tools in Agent Mode"
-              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); }}
+              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); setArticle(''); allowFallback(false); }}
             >
               <Sparkles size={15} />
-              Agent Mode
+              {activeAgent.id ? 'Agent · ' + activeAgent.name : 'Agent Mode'}
             </button>
           )}
-          {agentEnabled && !!config?.githubRepos?.length && (
+          {agentEnabled && availableRepos.length > 0 && (
             <select className="agentRepo" aria-label="Public GitHub repository for the next message"
               title="Optional read-only GitHub access for one message"
               disabled={pending} value={githubRepo} onChange={(event) => chooseGithubRepo(event.target.value)}>
               <option value="">GitHub off</option>
-              {config.githubRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
+              {availableRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
             </select>
           )}
           {agentEnabled && githubRepo && (
@@ -1228,9 +1209,14 @@ export default function Assistant({
                           Agent Mode · {t.agentTools?.length ? t.agentTools.map(toolLabel).join(', ') : 'No tools used'}
                         </small>
                       )}
+                      {!!t.agentResults?.length && <details className="articleLookup">
+                        <summary>Tool results ({t.agentResults.length})</summary>
+                        <ol>{t.agentResults.map((result, index) => <li key={index}>{result}</li>)}</ol>
+                      </details>}
                       <Message text={t.content} />
                       <div className="actions">
                         <Clipboard text={t.content} />
+                        {t.agent && <AgentReport turn={t} temporary={temporary} />}
                         {!temporary && (
                           <button
                             className="icon"
@@ -1361,8 +1347,9 @@ export default function Assistant({
         {footer}
       </main>
 
-      {paid && config && (
+      {!portable && config && (
         <Markets
+          ratesEnabled={paid}
           suggestion={
             temporary
               ? ''
@@ -1388,14 +1375,14 @@ export default function Assistant({
           }}
         />
       )}
-      {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close}
+      {modal === 'agentSettings' && agentAvailable && <AgentSettings key={activeAgent.id} id={activeAgent.id} select={agent => {
+          chooseGithubRepo(''); setArticle(''); allowFallback(false);
+          selectAgent(agent);
+        }} close={close} repos={config?.githubRepos}
         openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}
       {modal === 'publicationLog' && config?.githubPublishHistory && <PublicationLog close={() => present('agentSettings')} />}
       {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&
-        <ReadmePreview key={githubRepo} repo={githubRepo} canPublish={config.githubPublishRepo === githubRepo} close={close} />}
-      {modal === 'plans' && (
-        <Plans state={plans} brand={brand.name} close={close} result={planResult} alert={notify} />
-      )}
+        <ReadmePreview agentId={activeAgent.id} key={githubRepo} repo={githubRepo} canPublish={config.githubPublishRepo === githubRepo} close={close} />}
       {modal === 'tools' && plans.tier !== 'free' && (
         <Collection
           items={plans.items}
@@ -1405,7 +1392,6 @@ export default function Assistant({
           update={plans.setItems}
           error={plans.libraryError}
           close={close}
-          compare={() => present('plans')}
           hasChats={!!chats.length}
           bulk={() => downloadChat(chats, brand.name, true)}
           apply={(item: Item) => {
@@ -1550,8 +1536,8 @@ export default function Assistant({
                 extra: list ?? p.extra,
               }));
             }}
-            tier={names[plans.tier]}
-            plans={() => present('plans')}
+            paid={paid}
+            managedBilling={plans.account.managed}
             name={name}
             rename={identify}
             save={() => {

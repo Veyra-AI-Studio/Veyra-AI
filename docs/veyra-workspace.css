@@ -1,0 +1,53 @@
+/* Shared visual palette for the Veyra homepage and API guide. */
+body.ai {
+  color-scheme: dark;
+  --paper: #0b0c16;
+  --ink: #f4f1fc;
+  --muted: #c2bdd6;
+  --line: #ffffff24;
+  --accent: #cbbaff;
+  --action: #c9b6ff;
+  --label: #1c122d;
+  --panel: #171725;
+  --hover: #282541;
+  background:
+    radial-gradient(ellipse 62rem 35rem at 86% 0%, #31235389 0%, transparent 70%),
+    radial-gradient(ellipse 37rem 33rem at 0% 32rem, #1925408c 0%, transparent 75%),
+    var(--paper);
+}
+body.ai nav a:focus-visible,
+body.ai .actions a:focus-visible { outline-offset: 5px }
+body.ai .primary,
+body.ai .actions .primary,
+body.ai .demo-controls button {
+  color: var(--label); background: var(--action); border-color: #e1d5ff; font-weight: 800;
+}
+body.ai .actions .primary:hover,
+body.ai .demo-controls button:hover { color: var(--label); background: #e3d7ff }
+body.ai .clip:hover, body.ai .doc-sidebar a:hover { background: var(--hover) }
+body.ai code { color: #e2d6ff }
+body.ai .art {
+  background: #2e244a; border: 1px solid #c4b4ff45; box-shadow: 0 28px 90px #8a63df3b;
+  border-radius: clamp(2.2rem, 8vw, 8rem) clamp(2.2rem, 8vw, 8rem) 1.5rem 1.5rem;
+}
+body.ai .finder, body.ai .feature-cards article, body.ai .doc-sidebar {
+  background: linear-gradient(140deg, #201b31, var(--panel) 74%);
+  box-shadow: 0 24px 65px #02020960;
+}
+body.ai .workspace-facts {
+  display: flex; flex-wrap: wrap; gap: .55rem; padding: 0; margin-top: 1.6rem;
+}
+body.ai .workspace-facts li {
+  border: 1px solid var(--line); border-radius: 99px; padding: .35rem .72rem;
+  color: var(--muted); font-size: .8rem; font-weight: 650;
+}
+body.ai #updates .steps { gap: 1rem }
+body.ai #updates article {
+  background: linear-gradient(145deg, #211b33, var(--panel));
+  border: 1px solid var(--line); border-radius: 18px; padding: 1.1rem;
+}
+body.ai #updates article p + p { margin-top: .7rem }
+body.ai #updates article a { color: var(--accent); font-weight: 700 }
+body.ai .sunrise { background: linear-gradient(#413167,#9d72bd 56%,#efaa92) }
+body.ai .sunrise .hill { background: #6e4b85 }
+body.ai .sunrise .hill.near { background: #35294d }

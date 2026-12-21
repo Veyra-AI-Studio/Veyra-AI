@@ -1,9 +1,12 @@
+import { echoStatus } from './agents/echo.mjs';
 import {updater} from './updater.mjs';
 const releases = updater();
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { agentMediaType } from './agents/protocol.mjs';
+import { checkNextWatch } from './agents/watches.mjs';
+import { githubAllowlist } from './agents/github.mjs';
 import { randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync, createReadStream, readdirSync } from 'node:fs';
 import { extname } from 'node:path';
@@ -18,6 +21,10 @@ import {
   config,
   chat,
   agent,
+  watches,
+  daily,
+  propose,
+  githubAccount,
   agentReadme,
   readmePublish,
   publicationLog,
@@ -66,6 +73,10 @@ const routes = new Map(
     '/api/markets': markets,
     '/api/chat': chat,
     '/api/agent': agent,
+    '/api/agent/watches': watches,
+    '/api/agent/daily': daily,
+    '/api/agent/propose': propose,
+    '/api/agent/github-account': githubAccount,
     '/api/agent/readme': agentReadme,
     '/api/agent/readme-publish': readmePublish,
     '/api/agent/readme-publication-log': publicationLog,
@@ -106,6 +117,13 @@ createServer(async (req, res) => {
     if (url.origin !== origin) return fail(400);
     const route = routes.get(url.pathname);
     const id = user(req);
+    if (url.pathname === '/api/echo/checks') {
+      if (req.method !== 'GET') return fail(405);
+      const result = echoStatus(env, accounts, req.headers);
+      if (!result) return fail(403);
+      res.setHeader('Content-Type','application/json');
+      return res.end(JSON.stringify(result));
+    }
     if (url.pathname === '/api/releases') {
       if (id !== 'admin') return fail(403);
       res.setHeader('Content-Type','application/json');
@@ -174,3 +192,11 @@ createServer(async (req, res) => {
     else res.end();
   }
 }).listen(port, env.HOST || '127.0.0.1', () => console.log('Veyra at ' + origin));
+
+const watchRepos = githubAllowlist(env.VEYRA_GITHUB_READ_REPOS);
+setInterval(() => {
+  checkNextWatch(env.DB, accounts, watchRepos).catch(() => console.error('Scheduled README check unavailable'));
+}, 15000).unref();
+setInterval(() => {
+  daily.tick(accounts).catch(() => console.error('Daily task unavailable'));
+}, 15000).unref();
