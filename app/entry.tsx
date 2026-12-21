@@ -26,13 +26,11 @@ export default function Entry({
   >("checking");
   const [signedIn, setSignedIn] = useState(false);
   const [page, setPage] = useState("");
-  const [plans, setPlans] = useState("");
   useEffect(() => {
     let active = true;
     const query = new URLSearchParams(location.search);
     const section = query.get("page") || "";
     setPage(section);
-    setPlans(query.get("plans") || "");
     fetch("/api/config", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw Error();
@@ -65,9 +63,7 @@ export default function Entry({
   const logo = brand.logo || "/veyra-ai.png";
   const signin =
     (hosted ? "/signin-with-chatgpt?return_to=" : "/login?return_to=") +
-    encodeURIComponent(
-      plans === "stripe" ? "/?plans=stripe" : plans ? "/?plans=compare" : "/",
-    );
+    encodeURIComponent("/");
   if (page === "status") return <Status />;
   if (phase === "opening" || phase === "checking")
     return (
@@ -276,11 +272,11 @@ export default function Entry({
                 infringe rights, distribute malware, harass people or disrupt
                 access. We may restrict accounts for abuse or security risks.
               </p>
-              <h2>Paid plans</h2>
+              <h2>Existing subscriptions</h2>
               <p>
                 Where available, Standard and Plus renew monthly in USD at the price
                 shown at checkout until canceled. Stripe processes payments. Use
-                Plans → Manage billing to view invoices or cancel before
+                Settings → Account → Manage billing to view invoices or cancel before
                 renewal. Cancellation takes effect at the end of the paid
                 period. Plan switches may result in immediate prorated charges.
                 Contact the operator with billing or refund questions.

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ArrowUpRight, Check, Cpu, KeyRound, Plug, Route, Sparkles, Zap } from "lucide-react";
 export const providers = [
   {
     name: "OpenRouter",
@@ -46,6 +47,23 @@ export const providers = [
     keys: "https://ollama.com/download",
   },
 ];
+const providerDetails = [
+  "A single API key for models from multiple providers.",
+  "Use a key from the Groq Console to access models on Groq.",
+  "Connect to Mistral’s hosted model catalog.",
+  "Connect to OpenAI API models. ChatGPT subscriptions are separate and do not include API access.",
+  "Connect to Claude through the Anthropic API.",
+  "Connect to Gemini using a Google AI Studio API key.",
+  "Use models served by llama.cpp on this device.",
+  "Connect to the DeepSeek API using a provider key.",
+  "Use models installed in Ollama on this device.",
+] as const;
+const featured = [
+  { index: 3, label: "OpenAI", caption: "GPT models via API", Icon: Sparkles, hue: "violet" },
+  { index: 1, label: "Groq", caption: "Groq-hosted models", Icon: Zap, hue: "amber" },
+  { index: 0, label: "OpenRouter", caption: "Multiple providers", Icon: Route, hue: "cyan" },
+] as const;
+const localProvider = (i: number) => i === 6 || i === 8;
 export const premium = (i: number) => [3, 4, 7].includes(i);
 export type Connection = { index: number; key: string; model: string };
 export async function request(
@@ -129,11 +147,13 @@ export async function request(
     return reply;
   }
   const data: any = await r.json();
-  if (!messages)
-    return data.data
-      .map((m: any) => m.id)
-      .filter((s: unknown) => typeof s === "string")
-      .sort();
+  if (!messages) {
+    if (!Array.isArray(data?.data)) throw Error("This provider did not return a model list.");
+    const ids = data.data.flatMap((m: any) =>
+      typeof m?.id === "string" && m.id.trim() && m.id.length <= 300 ? [m.id] : [],
+    ) as string[];
+    return [...new Set(ids)].sort();
+  }
   const answer = claude
     ? data.content
         ?.filter((x: any) => x.type === "text")
@@ -186,25 +206,24 @@ export async function manifest(repo: string) {
 export function Connect({
   wanted,
   paid,
-  plans,
   connection,
   set,
   busy,
 }: {
   wanted: string;
   paid: boolean;
-  plans: () => void;
   connection?: Connection;
   set: (c?: Connection) => void;
   busy: boolean;
 }) {
   const [page, go] = useState("Providers"),
     [index, provider] = useState(
-      wanted.startsWith("ollama:") ? 8 : wanted ? 3 : 0,
+      wanted.startsWith("ollama:") ? 8 : wanted ? 3 : connection?.index ?? 0,
     ),
     [key, password] = useState(""),
     [models, found] = useState<string[]>([]),
     [model, choose] = useState(""),
+    [modelSearch, searchModels] = useState(""),
     [msg, tell] = useState(""),
     [loading, wait] = useState(false);
   const [owner, user] = useState(""),
@@ -223,7 +242,7 @@ export function Connect({
     } catch (e) {
       tell(
         e instanceof TypeError
-          ? "Connection blocked or offline. Check browser access."
+          ? "The browser could not reach the provider. Check your connection, provider browser access, or local network permission."
           : e instanceof Error
             ? e.message
             : "Try again.",
@@ -232,6 +251,24 @@ export function Connect({
       wait(false);
     }
   }
+  const selected = providers[index];
+  const local = localProvider(index);
+  const locked = !paid && premium(index);
+  const requested = index === 8 && wanted.startsWith("ollama:") ? wanted.slice(7)
+    : index === 3 && !wanted.startsWith("ollama:") ? wanted : "";
+  const matches = models.filter(id => id.toLowerCase().includes(modelSearch.trim().toLowerCase()));
+  if (model && !matches.includes(model)) matches.unshift(model);
+
+  function pickProvider(next: number) {
+    if (!providers[next] || next === index) return;
+    provider(next);
+    password("");
+    found([]);
+    choose("");
+    searchModels("");
+    tell("");
+  }
+
   return (
     <div className="connect">
       <div>
@@ -250,155 +287,122 @@ export function Connect({
         ))}
       </div>
       {page === "Providers" ? (
-        <>
+        <section className="providerStudio" aria-label="Provider and model setup" aria-busy={loading}>
+          <header className="providerStudioIntro">
+            <span className="providerStudioEyebrow"><Plug size={15} aria-hidden="true" /> Model connections</span>
+            <h3>Use your own provider</h3>
+            <p>Pick a provider, load the models your key can access, then choose one for this session.</p>
+          </header>
+
           {connection && (
-            <button
-              className="soft"
-              disabled={busy}
-              onClick={() => {
+            <div className="providerStudioActive">
+              <Check size={17} aria-hidden="true" />
+              <span><strong>Connected · {providers[connection.index].name}</strong><small>{connection.model}</small></span>
+              <button className="soft" type="button" disabled={busy || loading} onClick={() => {
                 set();
                 password("");
                 found([]);
                 choose("");
-                tell("Disconnected");
-              }}
-            >
-              Disconnect {providers[connection.index].name}
-            </button>
+                searchModels("");
+                tell("Disconnected. This session key was cleared.");
+              }}>Disconnect</button>
+            </div>
           )}
-          {wanted && index === 3 && <b>Requested · {wanted}</b>}
-          <select
-            aria-label="Provider"
-            value={index}
-            disabled={loading}
-            onChange={(e) => {
-              provider(+e.target.value);
-              password("");
-              found([]);
-              choose("");
-              tell("");
-            }}
-          >
-            {providers.map((p, i) => (
-              <option value={i} key={p.name}>
-                {p.name}
-                {premium(i) ? " · Standard" : ""}
-              </option>
-            ))}
-          </select>
-          {!paid && premium(index) ? (
-            <button className="solid" onClick={plans}>
-              Unlock with Standard or Plus
-            </button>
-          ) : (
-            <>
-              {[6, 8].includes(index) ? (
-                <p>
-                  {index === 8
-                    ? "Run Ollama locally at 127.0.0.1:11434."
-                    : "Run llama-server locally at 127.0.0.1:8080."}{" "}
-                  Allow this site’s origin and browser local network access. The
-                  key is optional.{" "}
-                  <a
-                    href={providers[index].keys}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Setup ↗
-                  </a>
-                </p>
-              ) : (
-                <>
-                  <p>
-                    Use a restricted, low-limit key. It stays in memory until
-                    disconnect or reload and goes directly to{" "}
-                    {providers[index].name}. Chat history and attachments go to
-                    that provider when you send. Charges may apply.
-                  </p>
-                  <a
-                    target="_blank"
-                    rel="noreferrer"
-                    href={providers[index].keys}
-                  >
-                    Get a {providers[index].name} key ↗
-                  </a>
-                </>
-              )}
-              <input
-                disabled={loading}
-                aria-label="Provider key"
-                placeholder={
-                  [6, 8].includes(index)
-                    ? "Optional local server key"
-                    : "Temporary API key"
-                }
-                type="password"
-                autoComplete="off"
-                value={key}
-                onChange={(e) => {
-                  password(e.target.value.trim());
-                  found([]);
-                  choose("");
-                }}
-              />
-              <button
-                className="soft"
-                disabled={(!key && ![6, 8].includes(index)) || loading}
-                onClick={() =>
-                  run(async () => {
-                    const list = await request({ index, key, model });
-                    found(list);
-                    if (index === 8 && wanted.startsWith("ollama:")) {
-                      const tag = wanted.slice(7);
-                      if (list.includes(tag)) choose(tag);
-                      else
-                        tell(
-                          "Choose an installed model or finish the download in Ollama.",
-                        );
-                    }
-                    if (index === 3 && wanted) {
-                      if (list.includes(wanted)) choose(wanted);
-                      else
-                        tell(
-                          "The selected model was not returned for this API key.",
-                        );
-                    }
-                    if (!list.length) tell("No models available.");
-                  })
-                }
-              >
-                Load provider models
+
+          <div className="providerStudioCards" aria-label="Featured providers">
+            {featured.map(({ index: item, label, caption, Icon, hue }) => (
+              <button type="button" key={item} className="providerStudioCard" data-hue={hue}
+                aria-pressed={item === index} disabled={loading || busy} onClick={() => pickProvider(item)}>
+                <span className="providerStudioBadge"><Icon size={17} aria-hidden="true" /></span>
+                <span><strong>{label}</strong><small>{caption}</small></span>
+                {item === index && <Check className="providerStudioCheck" size={16} aria-hidden="true" />}
               </button>
-              {!!models.length && (
-                <>
-                  <select
-                    aria-label="Chat model"
-                    value={model}
-                    onChange={(e) => choose(e.target.value)}
-                  >
-                    <option value="">Choose a text chat model</option>
-                    {models.map((k) => (
-                      <option key={k}>{k}</option>
-                    ))}
-                  </select>
-                  <button
-                    className="solid"
-                    disabled={!model || busy || loading}
-                    onClick={() => {
+            ))}
+          </div>
+
+          <label className="providerStudioField">
+            <span>All providers <small>{providers.length} options</small></span>
+            <select aria-label="Provider" value={index} disabled={loading || busy} onChange={event => pickProvider(+event.target.value)}>
+              {providers.map((p, i) => <option value={i} key={p.name}>
+                {p.name}{!paid && premium(i) ? " · Not enabled" : ""}
+              </option>)}
+            </select>
+          </label>
+
+          <div className="providerStudioSetup">
+            <div className="providerStudioHeading">
+              <span className="providerStudioBadge">{local ? <Cpu size={17} aria-hidden="true" /> : <KeyRound size={17} aria-hidden="true" />}</span>
+              <div><strong>{selected.name}</strong><small>{local ? "Local server" : "Provider API"}</small></div>
+            </div>
+            <p>{providerDetails[index]}</p>
+            {requested && <p>Requested model: <strong className="providerStudioModel">{requested}</strong></p>}
+            {locked ? (
+              <div className="providerStudioNote">
+                This provider isn’t enabled for this account. Try Groq, OpenRouter, or a local server instead.
+              </div>
+            ) : (
+              <>
+                {local ? (
+                  <p className="providerStudioNote">Start the local server at <strong>{selected.base}</strong>. Allow this site’s origin and grant browser local network access if prompted. A key is optional.</p>
+                ) : (
+                  <p className="providerStudioNote">Your key stays in this tab’s memory until disconnect or reload. Loading models sends the key directly to the provider but sends no chat content. When you send a message, conversation context and any included files go to that provider. Provider charges may apply.</p>
+                )}
+                <a className="providerStudioLink" href={selected.keys} target="_blank" rel="noreferrer">
+                  {local ? "Open local setup guide" : "Get an API key from this provider"} <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+                <label className="providerStudioField">
+                  <span>{local ? "Local key (optional)" : "Temporary API key"}</span>
+                  <input disabled={loading || busy} aria-label="Provider key" type="password" autoComplete="off"
+                    spellCheck={false} value={key} placeholder={local ? "Only if your server requires a key" : "Paste your provider API key"}
+                    onChange={event => {
+                      password(event.target.value.trim());
+                      found([]);
+                      choose("");
+                      searchModels("");
+                      tell("");
+                    }} />
+                </label>
+                <button className="soft providerStudioLoad" type="button" disabled={(!key && !local) || loading || busy}
+                  onClick={() => run(async () => {
+                    choose("");
+                    found([]);
+                    searchModels("");
+                    const list = await request({ index, key, model: "" });
+                    if (!Array.isArray(list)) throw Error("This provider did not return a model list.");
+                    found(list);
+                    if (requested && list.includes(requested)) choose(requested);
+                    if (!list.length) tell("No models were returned for this connection.");
+                    else if (requested && !list.includes(requested)) tell("The requested model wasn’t returned. Choose an available text chat model.");
+                    else tell(list.length + (list.length === 1 ? " model loaded." : " models loaded."));
+                  })}>Load provider models</button>
+                {!!models.length && (
+                  <div className="providerStudioModels">
+                    {models.length > 8 && <label className="providerStudioField">
+                      <span>Filter model IDs</span>
+                      <input type="search" value={modelSearch} placeholder="e.g. GPT, Llama, or Qwen"
+                        onChange={event => searchModels(event.target.value)} />
+                    </label>}
+                    <label className="providerStudioField">
+                      <span>Chat model <small>{matches.length} shown</small></span>
+                      <select aria-label="Chat model" value={model} onChange={event => choose(event.target.value)}>
+                        <option value="">{matches.length ? "Choose a text chat model" : "No matching models"}</option>
+                        {matches.map(id => <option key={id} value={id}>{id}</option>)}
+                      </select>
+                    </label>
+                    <button className="solid" type="button" disabled={!model || busy || loading} onClick={() => {
                       set({ index, key, model });
                       password("");
                       found([]);
                       choose("");
+                      searchModels("");
                       tell("Connected for this session.");
-                    }}
-                  >
-                    Use for chat
-                  </button>
-                </>
-              )}
-            </>
-          )}
-        </>
+                    }}>Use for chat</button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </section>
       ) : page === "GitHub" ? (
         <>
           <b>Public repositories</b>

@@ -58,7 +58,7 @@ export async function hasLocal(id = standard.id) {
     return false;
   }
 }
-export type AgentActivity = { type: 'tool-start' | 'tool-end'; name: string; step: number };
+export type AgentActivity = { type: 'tool-start' | 'tool-end' | 'tool-failed'; name: string; summary?: string; step: number };
 type Update = (status: string, text: string) => void;
 export function local(
   messages: unknown,
@@ -151,6 +151,9 @@ export async function answer(
   onActivity?: (event: AgentActivity) => void,
   privateAgentRun = false,
   githubRepo?: string,
+  agentId?: string,
+  article?: string,
+  fallback = false,
 ) {
   const messages = context(turns, engine === 'cloud' ? 32000 : 6500);
   if (!messages.length)
@@ -182,7 +185,7 @@ export async function answer(
         'Content-Type': 'application/json',
         ...(onActivity ? { Accept: agentMediaType } : {}),
       },
-      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun, ...(githubRepo ? { githubRepo } : {}) } : {}) }),
+      body: JSON.stringify({ messages, style, focus, ...(onActivity ? { agent: true, privateAgentRun, agentId: agentId || undefined, article, fallback, ...(githubRepo ? { githubRepo } : {}) } : {}) }),
       signal,
     });
     if (r.ok && onActivity && r.body && r.headers.get('content-type') === agentMediaType)

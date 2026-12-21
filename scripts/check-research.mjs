@@ -75,3 +75,28 @@ assert.deepEqual(calls, [
   'https://api.alpaca.markets/v2/orders',
 ]);
 console.log('Indicator, backtest timing and mocked broker tests passed');
+
+const { compareEma } = await load('app/trade-comparison.ts');
+const bars = [1, 2, 3, 5, 6, 2, 1].map((close, i) => ({
+  date: '2024-01-0' + (i + 1),
+  open: i === 3 ? 4 : close,
+  close,
+}));
+const comparison = compareEma(bars, [[1, 2], [2, 3]], 0, 0);
+assert.equal(comparison.start, '2024-01-04');
+assert.equal(comparison.end, '2024-01-07');
+assert.equal(comparison.bars, 4);
+// Both start from 1 and use Jan 4's open, not the Jan 3 close or Jan 4 close.
+assert.deepEqual(comparison.strategies[0].curve.slice(0, 3), [1, 1.25, 1.5]);
+assert.deepEqual(comparison.hold.curve, [1, 1.25, 1.5, 0.5, 0.25]);
+assert.equal(comparison.strategies[0].closed, 1);
+assert.equal(comparison.strategies[0].open, false);
+assert.equal(comparison.hold.drawdown.toFixed(4), '-0.8333');
+assert.equal(comparison.hold.exposure, 1);
+const withCosts = compareEma(bars, [[1, 2], [2, 3]], 10, 25);
+assert.ok(withCosts.strategies[0].return < comparison.strategies[0].return);
+assert.ok(withCosts.hold.return < comparison.hold.return);
+assert.match(compareEma(bars.slice(0, 4), [[1, 2], [2, 3]], 0, 0).error, /at least 5 bars/);
+assert.match(compareEma(bars.map(row => ({ ...row, open: undefined })), [[1, 2], [2, 3]], 0, 0).error, /positive open/);
+assert.match(compareEma(bars, [[1, 2], [2, 3]], NaN, 0).error, /both costs/);
+console.log('Matched-window scenario, fill timing, fee/slippage and benchmark checks passed');

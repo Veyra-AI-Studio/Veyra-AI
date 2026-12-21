@@ -8,6 +8,7 @@ export function Markets({
   suggestion,
   scope,
   max,
+  ratesEnabled = true,
   preview,
   show,
   close,
@@ -16,6 +17,7 @@ export function Markets({
   suggestion: string;
   scope: string;
   max: boolean;
+  ratesEnabled?: boolean;
   preview: string;
   show: boolean;
   close: () => void;
@@ -38,7 +40,7 @@ export function Markets({
   const [view, select] = useState("Analysis");
   const [days, range] = useState(30);
   useEffect(() => {
-    if (!show) return;
+    if (!show || !ratesEnabled || view !== "Currencies") return;
     const c = new AbortController();
     warn("");
     data([]);
@@ -49,18 +51,18 @@ export function Markets({
       .then(async (r) => {
         const d: any = await r.json();
         if (!r.ok || !d.rows) throw Error();
-        data(d.rows);
+        if (!c.signal.aborted) data(d.rows);
       })
       .catch(() => {
         if (!c.signal.aborted)
-          warn("Rates unavailable. Check your plan or try again.");
+          warn("Rates unavailable. Please try again.");
       });
     return () => c.abort();
-  }, [show, max, tick, preview]);
+  }, [show, max, tick, preview, ratesEnabled, view]);
   useEffect(() => {
     results([]);
     report("");
-    if (!topic) return;
+    if (!show || !topic) return;
     const c = new AbortController();
     async function check() {
       if (document.hidden) return;
@@ -96,7 +98,7 @@ export function Markets({
       clearInterval(timer);
       c.abort();
     };
-  }, [topic, tick]);
+  }, [show, topic, tick]);
   function watch(s: string) {
     follow(s);
     edit(s);
@@ -124,7 +126,7 @@ export function Markets({
   const avg =
     values.slice(-7).reduce((s, n) => s + n, 0) / Math.min(7, values.length);
   return (
-    <Modal title={max ? "Trading · Plus" : "Trading · Standard"} close={close}>
+    <Modal title="Trading" close={close}>
       <div className="markets">
         <div className="fxbar switchDesk">
           {["Analysis", "Currencies", "Research"].map((v) => (
@@ -135,6 +137,8 @@ export function Markets({
         </div>
         {view === "Analysis" ? (
           <Equities max={max} ask={ask} />
+        ) : view === "Currencies" && !ratesEnabled ? (
+          <p role="status">Rates aren’t configured for this account. You can still use Analysis, CSV imports and paper scenarios.</p>
         ) : view === "Currencies" ? (
           <>
             <div className="fxbar">

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { backtest, study } from "./studies";
+import { study } from "./studies";
+import { compareEma, type EmaPair } from "./trade-comparison";
 import type { Bar } from "./trade-desk";
 import {
   Activity,
@@ -52,9 +53,11 @@ const num = (x: number) =>
 function Plot({
   series,
   columns = false,
+  label = "Historical indicator series",
 }: {
   series: number[][];
   columns?: boolean;
+  label?: string;
 }) {
   const a = series.flat().filter(Number.isFinite);
   if (!a.length) return <p>More bars needed.</p>;
@@ -66,7 +69,7 @@ function Plot({
       viewBox="0 0 630 93"
       className="plot"
       role="img"
-      aria-label="Historical indicator series"
+      aria-label={label}
     >
       {[10, 45, 80].map((z) => (
         <path key={z} stroke="#24344a" d={"M0 " + z + "H550"} />
@@ -126,7 +129,9 @@ export function Lab({
 }) {
   const [tab, set] = useState(0),
     [periods, pair] = useState("9/20"),
-    [fee, F] = useState(5),
+    [second, setSecond] = useState("20/50"),
+    [fee, F] = useState("5"),
+    [slippage, setSlippage] = useState("2"),
     [budget, B] = useState(100),
     [note, N] = useState(""),
     [q, Q] = useState("");
@@ -134,11 +139,15 @@ export function Lab({
     v = rows.map((b) => b.close),
     p = v.at(-1)!,
     recent = v.slice(-20);
-  const [f, l] = periods.split("/").map(Number);
-  const result =
-    rows.length > l && rows.every((x) => x.open) && fee >= 0 && fee <= 500
-      ? backtest(rows, f, l, fee)
-      : null;
+  const toPair = (value: string): EmaPair => {
+    const [fast, slow] = value.split("/").map(Number);
+    return [fast, slow];
+  };
+  const result = tab === 3 ? compareEma(
+    rows, [toPair(periods), toPair(second)], fee === "" ? NaN : Number(fee),
+    slippage === "" ? NaN : Number(slippage),
+  ) : null;
+  const pct = (value: number) => `${Math.abs(value) < .00005 ? "0.00" : (value * 100).toFixed(2)}%`;
   const summary = [
     ticker,
     source,
@@ -215,46 +224,59 @@ export function Lab({
           ) : (
             <span>Load a feed or CSV with Volume for every bar.</span>
           ))}
-        {tab === 3 && (
+        {tab === 3 && result && (
           <>
-            <label>
-              EMA pair{" "}
-              <select value={periods} onChange={(e) => pair(e.target.value)}>
-                {["5/12", "9/20", "20/50", "50/200"].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Fee per side (bps){" "}
-              <input
-                type="number"
-                min="0"
-                max="500"
-                value={fee}
-                onChange={(e) => F(+e.target.value)}
-              />
-            </label>
-            {result ? (
-              <>
-                <Plot series={[result.curve]} />
-                <b>Return {num((result.curve.at(-1)! - 1) * 100)}%</b>
-                <span>Hold before fees {num(result.hold * 100)}%</span>
-                <span>Drawdown {num(result.dd * 100)}%</span>
-                <span>
-                  {result.wins}/{result.trades} closed trades won ·{" "}
-                  {result.open ? "Position open" : "Flat"}
-                </span>
-              </>
+            <div style={{ flexBasis: "100%" }}>
+              <strong>Historical scenario comparison</strong>
+              <small>{ticker} · {source} · same evaluation window and costs</small>
+            </div>
+            {([
+              ["Scenario A · EMA", periods, pair],
+              ["Scenario B · EMA", second, setSecond],
+            ] as const).map(([name, value, update]) => (
+              <label key={name}>
+                {name}
+                <select value={value} onChange={(event) => update(event.target.value)}>
+                  {["5/12", "9/20", "20/50", "50/200"].map((option) => (
+                    <option key={option}>{option}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            {([
+              ["Fees per side (bps)", fee, F],
+              ["Slippage per side (bps)", slippage, setSlippage],
+            ] as const).map(([name, value, update]) => (
+              <label key={name}>
+                {name}
+                <input type="number" min="0" max="500" step="any" value={value}
+                  onChange={(event) => update(event.target.value)} />
+              </label>
+            ))}
+            {"error" in result ? (
+              <p role="status" style={{ flexBasis: "100%" }}>{result.error}</p>
             ) : (
-              <span>
-                Use OHLC data with more than {l} bars and fees from 0–500.
-              </span>
+              <>
+                <span style={{ flexBasis: "100%" }}>{result.start} to {result.end} · {result.bars} evaluation bars</span>
+                <Plot series={[...result.strategies.map((item) => item.curve), result.hold.curve]}
+                  label="Normalized equity for scenario A, scenario B and buy and hold" />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", flexBasis: "100%" }}>
+                  {[...result.strategies, result.hold].map((item, i) => (
+                    <div key={i} style={{ flex: "1 1 180px", padding: "10px 12px", border: "1px solid #2d4056", borderRadius: 10 }}>
+                      <strong style={{ color: colors[i] }}>{["A · " + periods, "B · " + second, "Buy and hold"][i]}</strong>
+                      <div>Return {pct(item.return)}</div>
+                      <div>Maximum drawdown {pct(item.drawdown)}</div>
+                      <div>Bars invested {pct(item.exposure)}</div>
+                      {i < 2 && <small>{item.winning}/{item.closed} profitable exits · {item.open ? "Open at end" : "Flat at end"}</small>}
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
-            <small>
-              Long when fast EMA exceeds slow, otherwise cash. Next open fills,
-              fractional units, marked at close. No slippage or dividends.
-              Historical simulation only.
+            <small style={{ flexBasis: "100%" }}>
+              Prior-close EMA signals fill at the next open. Buy and hold enters on the first evaluation bar.
+              Both use fractional units and the same entered costs. Open holdings are marked at the last close,
+              without a final sale. No dividends or taxes. Historical simulation only; not a forecast.
             </small>
           </>
         )}

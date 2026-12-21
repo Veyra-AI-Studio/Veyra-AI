@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Plus, UserRound, PenLine, Trash2, Pencil, FileText, Download, Check } from 'lucide-react';
-import { type Tier, type Item, limits, names } from './plans';
+import { type Tier, type Item, limits } from './plans';
 import { type Chat } from './shared';
 import { Modal } from './parts';
 
@@ -43,7 +43,6 @@ type Options = {
   update: (items: Item[]) => void;
   close: () => void;
   apply: (v: Item) => void;
-  compare: () => void;
   error: string;
   bulk: () => void;
   hasChats: boolean;
@@ -56,7 +55,6 @@ export function Collection({
   update,
   apply,
   close,
-  compare,
   error,
   bulk,
   hasChats,
@@ -183,18 +181,14 @@ export function Collection({
           </div>
           <div className="row space">
             <span className="small">
-              {names[tier]} · {list.length} of {cap} saved
+              {list.length} of {cap} saved
             </span>
             {list.length < cap ? (
               <button className="soft" onClick={() => edit({ kind })}>
                 <Plus size={15} />
                 New {label}
               </button>
-            ) : tier === 'standard' ? (
-              <button className="soft" onClick={compare}>
-                View Plus
-              </button>
-            ) : null}
+            ) : <small>Storage limit reached</small>}
           </div>
           {error && <p className="error">{error}</p>}
           {!list.length ? (
