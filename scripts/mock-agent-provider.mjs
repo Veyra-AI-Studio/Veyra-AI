@@ -9,7 +9,7 @@ globalThis.fetch = async (url, options) => {
     assert.equal(new Headers(options.headers).has('Authorization'), false);
     assert.equal(options.body, undefined);
     const readme = Buffer.from('# Sample docs\nLocal setup is documented here.');
-    return Response.json({ type: 'file', encoding: 'base64', size: readme.length, content: readme.toString('base64') });
+    return Response.json({ type: 'file', path: 'README.md', sha: 'a'.repeat(40), encoding: 'base64', size: readme.length, content: readme.toString('base64') });
   }
   assert.equal(url, 'https://api.openai.com/v1/responses');
   assert.equal(options.headers.Authorization, 'Bearer fake-agent-test-key');

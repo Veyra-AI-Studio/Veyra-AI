@@ -59,6 +59,31 @@ async function getJson(fetcher, path, signal) {
   }
 }
 
+async function readText(fetcher, repo, signal) {
+  const data = await getJson(fetcher, '/repos/' + repo + '/readme', signal);
+  if (
+    data?.type !== 'file' || data.encoding !== 'base64' ||
+    !Number.isInteger(data.size) || data.size < 0 || data.size > readmeBytes ||
+    typeof data.content !== 'string'
+  ) throw Error('Unexpected README response');
+  const raw = atob(data.content);
+  if (raw.length !== data.size) throw Error('Unexpected README size');
+  const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+    .decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
+  return { data, text };
+}
+
+export async function publicReadmeSnapshot(selection, allowlist, signal, fetcher = fetch) {
+  const repo = scopedRepo(selection, allowlist);
+  if (!repo) return null;
+  const { data, text } = await readText(fetcher, repo, signal);
+  if (
+    typeof data.path !== 'string' || data.path.trim() !== data.path || !/^README(?:\.(?:md|markdown|rst|txt|adoc))?$/i.test(data.path) ||
+    typeof data.sha !== 'string' || data.sha.length !== 40 || !/^[a-f0-9]{40}$/.test(data.sha)
+  ) throw Error('Only a plain-text, root README is supported');
+  return { repo, path: data.path, blobSha: data.sha, text, source: 'https://github.com/' + repo + '#readme' };
+}
+
 function noArguments(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length)
     throw Error('This tool takes no arguments');
@@ -103,15 +128,7 @@ export function githubTools(selection, allowlist, fetcher = fetch) {
     }),
     safeTool('github_readme', 'Read a short README excerpt from the user-selected public GitHub repository.', async (signal) => {
       // No authorization header is sent; a private repository is not accessible.
-      const data = await getJson(fetcher, endpoint + '/readme', signal);
-      if (
-        data?.type !== 'file' || data.encoding !== 'base64' ||
-        !Number.isInteger(data.size) || data.size < 0 || data.size > readmeBytes ||
-        typeof data.content !== 'string'
-      ) throw Error('Unexpected README response');
-      const raw = atob(data.content);
-      if (raw.length !== data.size) throw Error('Unexpected README size');
-      const body = new TextDecoder().decode(Uint8Array.from(raw, (c) => c.charCodeAt(0)));
+      const { text: body } = await readText(fetcher, repo, signal);
       return {
         source: source + '#readme',
         excerptTruncated: body.length > 4800,

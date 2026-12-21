@@ -11,3 +11,5 @@ export * as markets from './app/api/markets/route';
 export * as status from './app/api/status/route';
 
 export * as agent from './app/api/agent/route';
+
+export * as agentReadme from './app/api/agent/readme/route';

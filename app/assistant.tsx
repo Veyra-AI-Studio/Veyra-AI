@@ -65,6 +65,7 @@ import {
 import { type Engine, releaseModel, answer, hasNative, hasLocal } from './engine';
 import { toolLabel } from '../agents/protocol.mjs';
 import { AgentSettings } from './agent-settings';
+import { ReadmePreview } from './readme-preview';
 import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
 
 import { Plans, usePlans } from './membership';
@@ -74,6 +75,7 @@ import { Collection, downloadChat } from './collection';
 type Overlay =
   | 'plans'
   | 'agentSettings'
+  | 'readmePatch'
   | 'tools'
   | 'search'
   | 'saved'
@@ -1027,6 +1029,13 @@ export default function Assistant({
               {config.githubRepos.map((repo) => <option key={repo} value={repo}>{repo}</option>)}
             </select>
           )}
+          {agentEnabled && githubRepo && (
+            <button type="button" className="icon" title="Review a README patch"
+              aria-label="Review a README patch" disabled={pending}
+              onClick={() => present('readmePatch')}>
+              <FileText size={16} />
+            </button>
+          )}
           {agentAvailable && (
             <button type="button" className="icon" title="Agent settings and history"
               aria-label="Agent settings and history" disabled={pending}
@@ -1378,6 +1387,8 @@ export default function Assistant({
         />
       )}
       {modal === 'agentSettings' && agentAvailable && <AgentSettings close={close} />}
+      {modal === 'readmePatch' && agentEnabled && config?.githubRepos?.includes(githubRepo) &&
+        <ReadmePreview key={githubRepo} repo={githubRepo} close={close} />}
       {modal === 'plans' && (
         <Plans state={plans} brand={brand.name} close={close} result={planResult} alert={notify} />
       )}
