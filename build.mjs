@@ -28,8 +28,9 @@ await build({
 
 // Only extract browser runtime files after verifying the pinned package.
 const file = 'dist/huggingface-transformers-3.8.1.tgz';
-// npm is a shell script on some platforms and a .cmd shim on Windows, so invoke it
-// through a shell on Windows where execFileSync cannot spawn it directly.
+// npm is a shell script on some platforms and a .cmd shim on Windows. A .cmd cannot
+// be spawned without a shell, and shell: true with an argument array raises DEP0190,
+// so build one quoted command line for Windows and keep the argv form elsewhere.
 const packArgs = [
   'pack',
   '@huggingface/transformers@3.8.1',
@@ -38,7 +39,12 @@ const packArgs = [
   '--pack-destination',
   'dist',
 ];
-if (process.platform === 'win32') execFileSync('npm.cmd', packArgs, { shell: true });
+if (process.platform === 'win32')
+  execFileSync(
+    [process.env.ComSpec || 'cmd.exe', '/d', '/s', '/c',
+      ['npm.cmd', ...packArgs.map((a) => '"' + a.replaceAll('"', '""') + '"')].join(' ')].join(' '),
+    { shell: true, windowsVerbatimArguments: true },
+  );
 else execFileSync('npm', packArgs);
 if (
   createHash('sha256').update(readFileSync(file)).digest('hex') !==
