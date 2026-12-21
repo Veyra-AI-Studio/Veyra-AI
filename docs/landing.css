@@ -73,3 +73,4 @@ section:not(.hero){padding:36px 0}
 .brand img,.finder label img{border-radius:50%;flex:none}
 .finder label{display:flex;align-items:center;gap:10px;font-weight:800;flex-wrap:wrap}
 .finder label small{margin-left:auto;color:var(--accent);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+@media(max-width:560px){.ai nav{height:auto;min-height:72px;padding-block:10px;gap:8px;flex-wrap:wrap}.ai nav .links{gap:8px;flex-wrap:wrap}}
