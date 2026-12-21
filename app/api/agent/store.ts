@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 
-export const toolKeys = ['calculate', 'current_time'] as const;
+export const toolKeys = ['calculate', 'current_time', 'github_repo', 'github_readme'] as const;
 type ToolKey = (typeof toolKeys)[number];
 const isTool = (value: unknown): value is ToolKey => toolKeys.some((key) => key === value);
 export type AgentProfile = { name: string; calculator: boolean; clock: boolean; saveHistory: boolean };
