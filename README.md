@@ -110,3 +110,20 @@ confirm it produces your draft. If the source changed, you can keep your draft
 while loading the new baseline and review a fresh diff. Verification expires
 after one minute or when the draft changes. It does not run repository code or
 write to GitHub.
+
+#### Draft GitHub PRs (maintainer opt-in)
+
+Leave publishing variables unset for the read-only experience. To enable the
+optional owner-only flow, set `VEYRA_GITHUB_PUBLISH_REPO` to one public, writable
+repository already on the read allowlist. Save a *fine-grained*, single-repository
+token as the server secret `VEYRA_GITHUB_PUBLISH_TOKEN` with **Contents: Read and
+write** and **Pull requests: Read and write**. Do not use a classic PAT or commit
+the token. Store and rotate it using your host's secret manager.
+
+In patch review, run the preflight, confirm the destination and exact change,
+then select **Approve & open draft PR**. Approval sends the reviewed public
+README to the Veyra server for revalidation; the server then writes it to a new,
+dedicated branch and opens a draft. It never writes to the default branch,
+merges, or deploys. The same approval cannot write twice. Approval metadata is
+stored, but the app does not persist the proposed text. If GitHub does not
+confirm a write, inspect the linked branch before taking any further action.

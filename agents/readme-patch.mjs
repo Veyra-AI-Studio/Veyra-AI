@@ -99,7 +99,7 @@ export function reviewRows(patch) {
   });
 }
 
-function replayReadmePatch(path, source, patch) {
+export function replayReadmePatch(path, source, patch) {
   const base = lines(source);
   const prefix = 'diff --git a/' + path + ' b/' + path + '\n--- a/' + path + '\n+++ b/' + path + '\n';
   if (typeof patch !== 'string' || patch.length > 130_000 || !patch.startsWith(prefix) || !patch.endsWith('\n'))

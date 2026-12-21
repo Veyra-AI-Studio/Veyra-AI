@@ -3,6 +3,43 @@ import assert from 'node:assert/strict';
 import { setTimeout } from 'node:timers/promises';
 
 globalThis.fetch = async (url, options) => {
+  const prefix = 'https://api.github.com/repos/example/docs';
+  const baseSha = 'b'.repeat(40);
+  const nextSha = 'c'.repeat(40);
+  if (url.startsWith(prefix) && url !== prefix + '/readme') {
+    const route = url.slice(prefix.length);
+    const headers = new Headers(options.headers);
+    if (route === '/readme?ref=' + baseSha) {
+      assert.equal(headers.has('authorization'), false);
+      const readme = Buffer.from('# Sample docs\nLocal setup is documented here.');
+      return Response.json({ type: 'file', path: 'README.md', sha: 'a'.repeat(40), encoding: 'base64',
+        size: readme.length, content: readme.toString('base64') });
+    }
+    assert.equal(headers.get('authorization'), 'Bearer github_pat_' + 'T'.repeat(40));
+    if (route === '') return Response.json({ full_name: 'example/docs', private: false,
+      visibility: 'public', default_branch: 'main', archived: false });
+    if (route === '/git/ref/heads/main') return Response.json({ ref: 'refs/heads/main', object: { type: 'commit', sha: baseSha } });
+    const request = JSON.parse(options.body);
+    const branch = 'veyra/readme-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    if (route === '/git/refs') {
+      assert.equal(options.method, 'POST');
+      assert.deepEqual(request, { ref: 'refs/heads/' + branch, sha: baseSha });
+      return Response.json({ ref: request.ref, object: { sha: baseSha } });
+    }
+    if (route === '/contents/README.md') {
+      assert.equal(options.method, 'PUT');
+      assert.equal(request.branch, branch);
+      assert.equal(request.sha, 'a'.repeat(40));
+      assert.match(Buffer.from(request.content, 'base64').toString(), /Reviewed local setup/);
+      return Response.json({ content: { path: 'README.md' }, commit: { sha: nextSha } });
+    }
+    assert.equal(route, '/pulls');
+    assert.equal(request.draft, true);
+    assert.equal(request.head, branch);
+    assert.equal(request.base, 'main');
+    return Response.json({ number: 31, draft: true, head: { ref: branch, sha: nextSha },
+      base: { ref: 'main', repo: { full_name: 'example/docs' } } });
+  }
   if (url === 'https://api.github.com/repos/example/docs/readme') {
     assert.equal(options.method, 'GET');
     assert.equal(options.redirect, 'error');

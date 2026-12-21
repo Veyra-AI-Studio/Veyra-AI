@@ -9,6 +9,7 @@ import { setTimeout } from 'node:timers/promises';
 import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { agentMediaType, readAgentStream } from '../agents/protocol.mjs';
+import { readmePatch } from '../agents/readme-patch.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'veyra-entry-'));
 // Symlinks need a privilege Windows does not grant by default, so copy the three
 // directories instead; the test only reads from them.
@@ -24,12 +25,15 @@ const base = 'http://127.0.0.1:38971';
 // file URL there. The entry script stays relative: it is resolved from cwd.
 const preload = (f) => (process.platform === 'win32' ? pathToFileURL(resolve(f)).href : resolve(f));
 const users = { admin: 'only-for-agent-tests-1', other: 'only-for-agent-tests-2', reviewer: 'only-for-agent-tests-3' };
-const start = async () => {
+const start = async (publishing = false) => {
   const server = spawn(process.execPath, [
     '--import', preload('scripts/mock-agent-provider.mjs'), resolve('server.mjs'),
   ], {
     cwd: dir,
-    env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users), VEYRA_GITHUB_READ_REPOS: 'Example/Docs' },
+    env: { PORT: '38971', PUBLIC_URL: base, OPENAI_API_KEY: 'fake-agent-test-key', USERS_JSON: JSON.stringify(users), VEYRA_GITHUB_READ_REPOS: 'Example/Docs',
+      ...(publishing ? { VEYRA_GITHUB_PUBLISH_REPO: 'example/docs',
+        VEYRA_GITHUB_PUBLISH_TOKEN: 'github_pat_' + 'T'.repeat(40) } : {}),
+    },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   for await (const chunk of server.stdout) {
@@ -188,6 +192,33 @@ try {
   for (let i = 0; i < 5; i++) assert.equal((await get(readmePath, headers)).status, 200);
   assert.equal((await get(readmePath, headers)).status, 429);
   assert.equal((await get(readmePath, other)).status, 200, 'quota is scoped to the account');
+  assert.equal(config.githubPublishRepo, undefined, 'draft publishing is off by default');
+  const writePath = base + '/api/agent/readme-publish';
+  for (const auth of [{}, other, headers]) {
+    const response = await fetch(writePath, {
+      method: 'POST', headers: { ...auth, Origin: base, 'Content-Type': 'application/json' }, body: '{}',
+    });
+    assert.ok([401, 403].includes(response.status));
+  }
+  assert.equal((await get('/api/agent/readme-publish', headers)).status, 405);
+  await stop(child);
+  child = await start(true);
+  assert.equal((await (await get('/api/config', headers)).json()).githubPublishRepo, 'example/docs');
+  assert.equal((await (await get('/api/config', other)).json()).githubPublishRepo, undefined);
+  const draft = '# Sample docs\nReviewed local setup.';
+  const approval = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', repo: 'example/docs', path: snapshot.path,
+    blobSha: snapshot.blobSha, draft, patch: readmePatch(snapshot.path, snapshot.text, draft).patch, approve: true };
+  const publish = (auth, origin, payload = approval) => fetch(writePath, {
+    method: 'POST', headers: { ...auth, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  assert.equal((await publish(other, base)).status, 403);
+  assert.equal((await publish(headers, 'https://wrong.example')).status, 403);
+  assert.equal((await publish(headers, base, { ...approval, approve: false })).status, 400);
+  const published = await publish(headers, base);
+  assert.equal(published.status, 201, JSON.stringify(await published.clone().json()));
+  assert.equal((await published.json()).url, 'https://github.com/example/docs/pull/31');
+  assert.equal((await publish(headers, base)).status, 409);
+  console.log('Owner-only draft approval, authenticated mock publishing, and duplicate prevention passed.');
   console.log('README preview fetch, authorization, scope and quotas passed.');
   console.log('Selected GitHub README, source link, unauthorized selection, and tool history passed.');
   console.log('Agent profile and metadata retention, restart, isolation, stop, and temporary chats passed.');
