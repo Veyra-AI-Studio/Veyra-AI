@@ -130,6 +130,6 @@ export function createWorkspace(owner: string, name: string, repo: string | null
 
 export function deleteWorkspace(key: string) {
   const db = env.DB!;
-  return db.batch(['agent_memory','agent_runs','agent_profiles'].map(table =>
-    db.prepare('DELETE FROM ' + table + ' WHERE owner=?').bind(key)));
+  return db.batch([db.prepare('DELETE FROM daily_tasks WHERE agent_key=?').bind(key), ...['agent_memory','agent_runs','agent_profiles'].map(table =>
+    db.prepare('DELETE FROM ' + table + ' WHERE owner=?').bind(key))]);
 }
