@@ -2,16 +2,28 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, symlinkSync, cpSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import './mock-agent-provider.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
-const dir = mkdtempSync(join(tmpdir(),'veyra-tasks-'));
-const root = process.cwd();
-if (process.platform === 'win32') cpSync(resolve('drizzle'),join(dir,'drizzle'),{recursive:true});
-else symlinkSync(resolve('drizzle'),join(dir,'drizzle'),'dir');
-process.chdir(dir);
-process.env.OPENAI_API_KEY='fake-agent-test-key';
-process.env.VEYRA_DAILY_TASKS='true';
-try {
+// The worker owns its SQLite connection. On Windows its files remain locked
+// until that process exits, so the parent removes the temporary state afterwards.
+if (!process.argv.includes('--fixture')) {
+  const dir = mkdtempSync(join(tmpdir(), 'veyra-tasks-'));
+  try {
+    if (process.platform === 'win32') cpSync(resolve('drizzle'), join(dir, 'drizzle'), { recursive: true });
+    else symlinkSync(resolve('drizzle'), join(dir, 'drizzle'), 'dir');
+    const child = spawnSync(process.execPath, [fileURLToPath(import.meta.url), '--fixture'], {
+      cwd: dir,
+      env: { ...process.env, OPENAI_API_KEY: 'fake-agent-test-key', VEYRA_DAILY_TASKS: 'true' },
+      stdio: 'inherit',
+    });
+    if (child.error) throw child.error;
+    process.exitCode = child.status ?? 1;
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 150 });
+  }
+} else {
+  await import('./mock-agent-provider.mjs');
   const { env, daily, current, agent } = await import('../dist/api.mjs');
   const accounts = new Map([['user',true]]);
   function request(data,owner='user',id='',origin='https://example.org') {
@@ -49,7 +61,4 @@ try {
   env.VEYRA_DAILY_TASKS='false';
   assert.equal((await request(task)).status,403);
   console.log('Recurring agent consent, tenant isolation, quotas, execution, deduplication, pause and deletion passed.');
-} finally {
-  process.chdir(root);
-  rmSync(dir,{recursive:true,force:true});
 }
