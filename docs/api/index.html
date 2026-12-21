@@ -7,42 +7,72 @@
 <link rel="icon" href="../veyra-ai.png">
 <style>
 
-:root{color-scheme:dark;--bg:#100e1b;--panel:#191529;--ink:#f7f3ff;--sub:#c9c2dd;--line:#493c62;--accent:#d6c3ff}
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-padding-top:1rem}
-body{margin:0;background:radial-gradient(ellipse 78rem 28rem at top center,#251941,transparent),var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
-.wrap{max-width:76rem;margin:auto;padding:0 clamp(1rem,4vw,3rem)}
-a{color:var(--accent);text-underline-offset:.18em}a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:2px solid #eadfff;outline-offset:4px}
-.top-nav,.brand,.links,.actions,footer{display:flex;align-items:center;gap:.8rem 1.1rem;flex-wrap:wrap}.top-nav{justify-content:space-between;padding:1.2rem 0;border-bottom:1px solid var(--line)}
-.brand{color:var(--ink);font-size:1.1rem;font-weight:750;text-decoration:none}.brand img{border-radius:.6rem}.links a[aria-current]{font-weight:750}
-.doc-layout>aside{max-height:calc(100vh - 2rem);overflow:auto}.doc-sidebar a{text-decoration:none;overflow-wrap:anywhere}
-main{min-width:0}section,header.docs-intro{padding:clamp(1.2rem,3vw,2.2rem);margin:1.25rem 0;border:1px solid var(--line);border-radius:1rem;background:var(--panel)}
-header.docs-intro{background:linear-gradient(145deg,#30224b,#191529 70%)}
-h1,h2,h3{line-height:1.18;margin:0 0 .6rem}h1{font-size:clamp(2.45rem,6vw,4.3rem);letter-spacing:-.046em}h1 em{color:var(--accent);font-style:normal}
-h2{font-size:clamp(1.5rem,3.8vw,2rem);letter-spacing:-.025em}h3{font-size:1.05rem}p{color:var(--sub);margin:.55rem 0 1rem;max-width:75ch}.meta{color:#e0caff;text-transform:uppercase;letter-spacing:.1em;font-size:.74rem;font-weight:730}
-.docs-status{border-left:3px solid var(--accent);padding:.45rem .8rem;margin:1rem 0;background:#181126;border-radius:.35rem}.actions a{display:inline-flex;align-items:center;padding:.55rem .85rem;border:1px solid var(--line);border-radius:.55rem}.actions .primary{background:#d1bbff;color:#1c102f;font-weight:750}.actions .primary:hover{background:#e0cfff}
+@font-face{font-family:Manrope;src:url(../manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light;--paper:#f9f7f1;--ink:#1b2233;--muted:#575d6a;--line:#dcdad4;--accent:#b64528;--action:#20263a;--panel:#fffefa}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-padding-top:1rem}body{margin:0;background:var(--paper);color:var(--ink);font:500 1rem/1.6 Manrope,Arial,sans-serif}
+a{color:inherit;text-underline-offset:4px}a:hover{color:var(--accent)}:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.wrap{width:min(1180px,90%);margin:auto}.top-nav,.brand,.links,.actions,footer{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap}
+.top-nav{min-height:86px;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0}.top-nav a,.actions a,.brand{text-decoration:none}
+.brand{font-size:23px;font-weight:800;letter-spacing:-1.2px;gap:9px}.brand img{border-radius:50%;flex:none}.links,footer,.actions{font-size:14px;font-weight:700}
+.links a:last-child{border:1px solid var(--line);padding:8px 18px;border-radius:30px}
+.doc-layout{display:grid;grid-template-columns:clamp(9rem,17vw,12.5rem) minmax(0,1fr);gap:clamp(1rem,4vw,3.2rem);align-items:start}
+.doc-layout>aside{position:sticky;top:1rem;margin:1.5rem 0;max-height:calc(100vh - 2rem);overflow:auto}
+.doc-sidebar{display:grid;gap:.2rem;padding:.9rem;border:1px solid var(--line);border-radius:20px;background:var(--panel)}
+.doc-sidebar a,.doc-sidebar strong{padding:.38rem .55rem;overflow-wrap:anywhere}.doc-sidebar a{text-decoration:none;border-radius:9px}.doc-sidebar a:hover{background:#f3e7db}
+.doc-skip{position:absolute;z-index:10;transform:translateY(-180%);background:var(--panel);padding:.6rem}.doc-skip:focus{transform:none}
+main{min-width:0}section,.docs-intro{margin:0;padding:clamp(1.65rem,4vw,3rem) 0;border-bottom:1px solid var(--line)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(3rem,6.45vw,5.8rem);font-weight:800;letter-spacing:-.075em;line-height:1.01;margin:.65rem 0 1rem}
+h1 em{font-family:Georgia,serif;font-weight:400;color:var(--accent);letter-spacing:-.057em}
+h2{font-size:clamp(1.9rem,3.7vw,3.37rem);line-height:1.09;letter-spacing:-.055em;margin:.4rem 0 .8rem}h3{font-size:1.16rem;letter-spacing:-.04em;line-height:1.25;margin:0 0 .45rem}
+p{color:var(--muted);margin:.55rem 0 .9rem;max-width:74ch}.meta{color:var(--accent);font:600 .75rem/1.6 ui-monospace,monospace;letter-spacing:.09em;text-transform:uppercase}
+.docs-status{border-left:3px solid var(--accent);padding:.65rem .9rem;margin:1rem 0;background:var(--panel);border-radius:0 12px 12px 0}
+.actions{margin-top:1.15rem}.actions a{display:inline-flex;align-items:center;padding:.6rem .9rem;border:1px solid var(--line);border-radius:30px;background:var(--panel)}
+.actions .primary,.demo-controls button{background:var(--action);color:white;border-color:var(--action);font-weight:750}.actions .primary:hover,.demo-controls button:hover{background:#38435e}
 .docs-routes,.feature-cards{margin:.9rem 0;display:grid;gap:.65rem}.feature-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
-.docs-routes>div,.feature-cards>article{min-width:0;background:#151021;border:1px solid var(--line);padding:.8rem .95rem;border-radius:.65rem}.feature-cards p{margin:0}.docs-routes dt{font-weight:720}.docs-routes dd{margin:.3rem 0 0;color:var(--sub);overflow-wrap:anywhere}
-code{overflow-wrap:anywhere;font:500 .92em/1.6 ui-monospace,monospace;color:#f0e3ff}pre{margin:.55rem 0 1rem;padding:.9rem;background:#110d1d;border:1px solid var(--line);border-radius:.6rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}pre code{font-size:.84rem}footer{padding:1.1rem 0 2rem}
-.clip{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:.35rem .7rem;border:1px solid #7966a0;border-radius:.48rem;background:#211834;color:#fff;font:inherit;cursor:pointer}.clip:hover{background:#352653}.clip-status{color:#e1d4ff;margin-inline-start:.55rem}.clip[hidden]{display:none}
-@media(max-width:760px){.doc-layout>aside{max-height:none;overflow:visible}.top-nav{gap:.55rem}.links{gap:.7rem}.docs-intro .actions{margin-top:.9rem}}
-.doc-layout{display:grid;grid-template-columns:clamp(9rem,17vw,13rem) minmax(0,1fr);gap:clamp(1rem,3vw,2.5rem);align-items:start}.doc-layout>aside{position:sticky;top:1rem;margin:1.5rem 0}.doc-layout .doc-sidebar{display:flex;flex-direction:column;align-items:stretch;gap:.25rem;padding:1rem;border:1px solid #b9acff4d;border-radius:1rem;background:#151127;color:#eee9ff}.doc-sidebar a{padding:.42rem .5rem;color:#ded2ff;border-radius:.4rem}.doc-sidebar a:hover,.doc-sidebar a:focus-visible{background:#2a2049}.doc-sidebar strong{padding:0 .5rem .4rem}.doc-skip{position:absolute;z-index:4;transform:translateY(-180%);background:#16112b;padding:.6rem;color:#fff}.doc-skip:focus{transform:none}.doc-layout section{scroll-margin-top:1rem}
-#live-demo{padding:clamp(1rem,3vw,1.6rem);border:1px solid #b9acff59;border-radius:1rem;background:linear-gradient(145deg,#241b3d,#141224);color:#f3efff}#live-demo h2,#live-demo h3{color:#fff}#live-demo label{display:block;font-weight:650;margin:.8rem 0 .35rem}.demo-controls{display:flex;align-items:stretch;gap:.5rem;flex-wrap:wrap}.demo-controls select,.demo-controls button{font:inherit;padding:.63rem .8rem;border-radius:.55rem;border:1px solid #b3a5ff;color:#fff;min-height:44px}.demo-controls select{background:#16122a;flex:1 1 14rem;width:100%;min-width:0}.demo-controls button{background:#ab93ff;color:#12082e;font-weight:750;cursor:pointer}.demo-controls :focus-visible,#live-demo summary:focus-visible,.doc-sidebar a:focus-visible{outline:2px solid #eee4ff;outline-offset:3px}.demo-request{overflow-wrap:anywhere;font-size:.9rem}.demo-request code{color:#e5d7ff}#demo-output{margin-top:1rem;padding:1rem;border:1px solid #b9acff4d;border-radius:.65rem;background:#160f2b}#demo-output h3{margin-top:0}#demo-output a,#live-demo a{color:#ded0ff}#demo-output summary{cursor:pointer}#live-demo [hidden],#demo-form[hidden]{display:none!important}#demo-status:not(:empty){margin-top:.8rem}#demo-json{white-space:pre-wrap;overflow-wrap:anywhere}
-@media(max-width:760px){.doc-layout{grid-template-columns:minmax(0,1fr);gap:.5rem}.doc-layout>aside{position:static;margin:.7rem 0}.doc-layout .doc-sidebar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:.6rem}.doc-sidebar strong{grid-column:1/-1}}
+.docs-routes>div,.feature-cards>article,#demo-output{min-width:0;background:var(--panel);border:1px solid var(--line);padding:.85rem 1rem;border-radius:16px}
+.feature-cards p{margin:0}.docs-routes dt{font-weight:750}.docs-routes dd{margin:.3rem 0 0;color:var(--muted);overflow-wrap:anywhere}
+code{overflow-wrap:anywhere;font:500 .92em/1.6 ui-monospace,monospace;color:#8b3521}
+pre{margin:.55rem 0 1rem;padding:.9rem;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}pre code{color:var(--ink);font-size:.84rem}
+footer{padding:1.25rem 0 2rem;color:var(--muted)}#live-demo label{display:block;font-weight:750;margin:.75rem 0 .35rem}
+.demo-controls{display:flex;flex-wrap:wrap;gap:.6rem}.demo-controls select,.demo-controls button,.clip{min-height:44px;font:inherit;padding:.5rem .85rem;border-radius:24px;border:1px solid var(--line)}
+.demo-controls select{flex:1 1 13rem;width:100%;min-width:0;border-radius:12px;background:var(--panel);color:var(--ink)}
+button,summary{cursor:pointer}.demo-request{overflow-wrap:anywhere;font-size:.92rem}#demo-output{margin-top:1rem}
+#demo-status:not(:empty){margin-top:.65rem;color:var(--muted)}#demo-json{white-space:pre-wrap;overflow-wrap:anywhere}
+.clip{background:var(--panel);color:var(--ink)}.clip:hover{background:#f2e8dd}.clip-status{margin-left:.55rem;color:var(--muted)}
+.entry{position:fixed;z-index:6;inset:0;display:grid;place-items:center;background:var(--paper);pointer-events:none}.entry-card,.loading{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:.8rem;box-shadow:0 22px 55px #19112e0c}
+.entry-card{width:min(85vw,230px);text-align:center;font-size:1.1rem}.entry-card strong,.entry-card small{display:block}.entry-card small,.loading small{color:var(--muted)}
+.loading{display:flex;align-items:center;gap:1rem;margin-top:1rem}.sunrise{position:relative;isolation:isolate;overflow:hidden;border-radius:48% 48% 8px 8px;background:linear-gradient(#f6a879,#ffdfad);width:74px;aspect-ratio:1.1;flex:none}
+.entry-card .sunrise{width:100%;margin:0 auto .7rem}.sun,.hill{position:absolute;display:block}.sun{width:34%;aspect-ratio:1;border-radius:50%;background:#fff6cf;left:33%;top:31%;animation:rise 1.35s ease-in-out infinite alternate}
+.hill{width:118%;height:65%;border-radius:50%;bottom:-34%;background:#b66b60;left:-36%;transform:rotate(10deg)}.hill.near{background:#67435a;left:25%;bottom:-44%;transform:rotate(-14deg)}
+@keyframes rise{from{transform:translateY(13%)}to{transform:translateY(-21%)}}
+@media(prefers-reduced-motion:reduce){.sun{animation:none}}
+@media(max-width:760px){.doc-layout{display:block}.doc-layout>aside{position:static;max-height:none;overflow:visible;margin-bottom:0}.doc-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-sidebar strong{grid-column:1/-1}.top-nav{min-height:72px}.links{gap:9px}.brand{font-size:19px}}
 
-#live-demo[open] summary{cursor:pointer}@media(max-width:360px){.doc-layout .doc-sidebar{grid-template-columns:1fr}.doc-sidebar strong{grid-column:auto}}
 </style>
 </head>
-<body class="ai"><div class="wrap">
+<body class="ai">
+<div class="entry" id="page-loading" hidden aria-hidden="true"><div class="entry-card"><div class="sunrise" aria-hidden="true"><span class="sun"></span><span class="hill far"></span><span class="hill near"></span></div><strong>Veyra AI</strong><small>Opening the API page</small></div></div>
+<script>
+(() => {
+  const loader = document.getElementById('page-loading');
+  let reveal, deadline;
+  const finish = () => { clearTimeout(reveal); clearTimeout(deadline); loader.hidden = true; };
+  reveal = setTimeout(() => { if (document.readyState === 'loading') loader.hidden = false; }, 180);
+  deadline = setTimeout(finish, 1500);
+  document.addEventListener('DOMContentLoaded', finish, { once: true });
+  addEventListener('pageshow', finish, { once: true });
+})();
+</script>
+<div class="wrap">
 <nav class="top-nav" aria-label="Main navigation"><a class="brand" href="../"><img width="36" height="36" alt="" src="../veyra-ai.png">Veyra AI</a>
 <div class="links"><a href="../">Home</a><a href="./" aria-current="page">API docs</a><a href="https://github.com/lowtidecoder/veyra-api">GitHub ↗</a></div></nav>
-<a class="doc-skip" href="#main">Skip to API documentation</a>
-<div class="doc-layout"><aside><nav class="doc-sidebar" aria-label="On this page">
-<strong>Developer guide</strong><a href="#whats-new">What’s new</a><a href="#live-demo">Live demo</a><a href="#quickstart">Quick start</a><a href="#endpoints">Endpoints</a><a href="#npm">Node.js client</a><a href="#troubleshooting">Troubleshooting</a><a href="#privacy">Privacy</a>
+<a class="doc-skip" href="#main">Skip to content</a>
+<div class="doc-layout"><aside><nav class="doc-sidebar" aria-label="Page sections">
+<strong>On this page</strong><a href="#whats-new">What’s new</a><a href="#live-demo">Live demo</a><a href="#quickstart">Quick start</a><a href="#endpoints">Endpoints</a><a href="#npm">Node.js client</a><a href="#troubleshooting">Troubleshooting</a><a href="#privacy">Privacy</a>
 </nav></aside><main id="main">
 <header class="docs-intro">
-<p class="meta">Developer guide / SDK 1.0.0</p>
+<p class="meta">Veyra Support · v1.0.0</p>
 <h1>Veyra AI <em>/ API</em></h1>
 <p>Give a bot answers from published help docs. The API returns a matching FAQ with source links, or tells you when there’s no match. It doesn’t run a model or read Discord conversations.</p>
 <div class="docs-status"><strong>The public FAQ API is live.</strong> <a href="https://veyra-public-support.lowtidecoder.workers.dev/health">Check service health ↗</a>. The API serves published FAQs only. The demo sends your chosen public topic only when you press Run.</div>
@@ -70,6 +100,7 @@ code{overflow-wrap:anywhere;font:500 .92em/1.6 ui-monospace,monospace;color:#f0e
 <p class="demo-request"><strong>Request:</strong> <code id="demo-url"></code></p>
 </form>
 <p id="demo-fallback"><a href="https://veyra-public-support.lowtidecoder.workers.dev/v1/demo/music-lavalink">Open a sample response directly</a> or <a href="https://veyra-public-support.lowtidecoder.workers.dev/v1/knowledge">browse all published FAQs</a>.</p>
+<div id="demo-loading" class="loading" hidden aria-hidden="true"><div class="sunrise" aria-hidden="true"><span class="sun"></span><span class="hill far"></span><span class="hill near"></span></div><div><strong>Finding an answer</strong><br><small>Checking Veyra’s public help docs</small></div></div>
 <div id="demo-status" role="status" aria-live="polite"></div>
 <div id="demo-output" hidden>
 <h3 id="demo-question"></h3><p id="demo-answer"></p>
@@ -92,7 +123,7 @@ npm start</code></pre>
 <p>A match returns <code>matched: true</code>, an answer and its sources. For a question the guide doesn’t cover, the API returns <code>matched: false</code> instead of inventing an answer.</p>
 </section>
 <section id="endpoints" aria-labelledby="endpoints-title">
-<p class="meta">02 / Reference</p><h2 id="endpoints-title">Endpoints</h2>
+<p class="meta">02 / Reference</p><h2 id="endpoints-title">Endpoints</h2><p>For tools and integrations: <a href="https://github.com/lowtidecoder/veyra-api/blob/main/openapi.yaml">OpenAPI reference ↗</a></p>
 <dl class="docs-routes">
 <div><dt><code>GET /v1/demo/{topic-id}</code></dt><dd>Fetch a preset public answer by ID. The browser demo uses this read-only route; it doesn’t accept a question or a request body.</dd></div>
 <div><dt><code>GET /health</code></dt><dd>Check whether your instance is running and which API version it serves.</dd></div>
@@ -138,6 +169,7 @@ if (origin) {
   const TOPICS=new Set(['local-chat','self-host','echo','project-issues','cerberus-open','cerberus-privacy','music-playback','music-queue','music-lavalink']);
   const byId=id=>document.getElementById(id);
   const form=byId('demo-form'),topic=byId('demo-topic'),status=byId('demo-status'),output=byId('demo-output'),links=byId('demo-sources');
+  const loading=byId('demo-loading');
   let active=null;
   const endpoint=id=>BASE+'/v1/demo/'+id;
   const showRequest=()=>{byId('demo-url').textContent=TOPICS.has(topic.value)?'GET '+endpoint(topic.value):'';};
@@ -164,7 +196,7 @@ if (origin) {
     output.hidden=false;
   }
   topic.addEventListener('change',()=>{
-    active?.abort();active=null;status.textContent='';output.hidden=true;showRequest();
+    active?.abort();active=null;loading.hidden=true;status.textContent='';output.hidden=true;showRequest();
   });
   form.addEventListener('submit',async event=>{
     event.preventDefault();
@@ -172,7 +204,7 @@ if (origin) {
     if(!TOPICS.has(id))return;
     active?.abort();
     const controller=new AbortController();active=controller;
-    output.hidden=true;status.textContent='Looking up this public topic…';
+    output.hidden=true;loading.hidden=false;status.textContent='Looking up this public topic…';
     let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},8000);
     try{
@@ -190,7 +222,7 @@ if (origin) {
       render(JSON.parse(raw),id);status.textContent='Published FAQ answer received.';
     }catch{
       if(active===controller){status.textContent=timedOut?'The request timed out. Try again.':'The live demo couldn’t load an answer. Try again or check service health.';}
-    }finally{clearTimeout(timer);if(active===controller)active=null;}
+    }finally{clearTimeout(timer);if(active===controller){active=null;loading.hidden=true;}}
   });
   showRequest();form.hidden=false;
 })();
