@@ -95,3 +95,11 @@ link. The server sends only fixed GET requests to GitHub, not your prompt, and
 uses no GitHub token. Repository text it reads may be passed to the cloud model
 as untrusted source data. Private repos, arbitrary files and refs, shell commands,
 issues, commits, and pull-request writes are not supported.
+
+**Preview a README patch:** With an approved repository selected, use the
+document button next to the repository picker. Veyra loads the current public
+root README and shows its source revision. Edit or paste a replacement, review
+the unified diff, and download it as a `.patch` file. The edit and diff stay in
+your browser; no model or GitHub write is involved. Closing the dialog discards
+the unsaved draft. The preview accepts plain UTF-8 READMEs up to 45 KB and 1,000
+lines. Refresh the preview if the source changes before you apply the patch.
