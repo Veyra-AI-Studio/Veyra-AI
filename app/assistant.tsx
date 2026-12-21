@@ -204,6 +204,7 @@ export default function Assistant({
   const [activeAgent, selectAgent] = useState({ id: '', name: '', repo: '' });
   const availableRepos = (config?.githubRepos || []).filter(repo => !activeAgent.id || repo === activeAgent.repo);
   const [agentMode, setAgentMode] = useState(false);
+  const [article, setArticle] = useState('');
   const [githubRepo, chooseGithubRepo] = useState('');
   const [style, pick] = useState<Style>('Balanced');
   const [native, setNative] = useState(false),
@@ -249,7 +250,7 @@ export default function Assistant({
   useEffect(() => {
     if (!agentAvailable) {
       setAgentMode(false);
-      chooseGithubRepo('');
+      chooseGithubRepo(''); setArticle('');
     }
   }, [agentAvailable]);
   const activeId = connection ? 'external' : engine === 'local' ? model.id : engine;
@@ -376,7 +377,7 @@ export default function Assistant({
   function reset(next: string | null = null, t = false) {
     setFocus(chats.find((c) => c.id === next)?.focus);
     setAgentMode(false);
-    chooseGithubRepo('');
+    chooseGithubRepo(''); setArticle('');
     cancel();
     temp(t);
     saveTemp(null);
@@ -496,6 +497,7 @@ export default function Assistant({
     const previous = turns.at(turns.at(-1)?.role === 'assistant' ? -2 : -1);
     const agent = retry ? previous?.agent === true : agentEnabled;
     const agentId = agent ? (retry ? previous?.agentId : activeAgent.id) : undefined;
+    const research = agent && !retry ? article.trim() || undefined : undefined;
     const repo = !retry && agent && config.githubRepos?.includes(githubRepo) ? githubRepo : undefined;
     if (agent && !agentAvailable) {
       fail('Switch to Veyra Cloud to rerun this agent task.');
@@ -539,7 +541,7 @@ export default function Assistant({
     busy(agent ? 'Agent is planning…' : engine === 'local' ? 'Loading local AI…' : 'Thinking…');
     stream('');
     if (!retry) {
-      chooseGithubRepo('');
+      chooseGithubRepo(''); setArticle('');
       type('');
       attach(null);
     }
@@ -583,6 +585,7 @@ export default function Assistant({
         temporary,
         repo,
         agentId,
+        research,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -912,6 +915,14 @@ export default function Assistant({
             </button>
           </div>
         )}
+        {agentEnabled && <details className="articleLookup">
+          <summary>{article.trim() ? 'Wikipedia · ' + article.trim() : 'Add a research source'}</summary>
+          <label>English Wikipedia article title
+            <input maxLength={100} disabled={pending} value={article} placeholder="Solar energy"
+              onChange={event => setArticle(event.target.value)} />
+          </label>
+          <small>Only the title goes to Wikipedia. The model receives the summary for this request. Clear the title to skip.</small>
+        </details>}
         <textarea
           spellCheck={focus ? false : undefined}
           className={focus ? 'devInput' : ''}
@@ -1022,7 +1033,7 @@ export default function Assistant({
               aria-pressed={agentEnabled}
               disabled={pending}
               title="Use approved read-only tools in Agent Mode"
-              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); }}
+              onClick={() => { setAgentMode(!agentEnabled); chooseGithubRepo(''); setArticle(''); }}
             >
               <Sparkles size={15} />
               {activeAgent.id ? 'Agent · ' + activeAgent.name : 'Agent Mode'}
@@ -1395,7 +1406,7 @@ export default function Assistant({
         />
       )}
       {modal === 'agentSettings' && agentAvailable && <AgentSettings key={activeAgent.id} id={activeAgent.id} select={agent => {
-          chooseGithubRepo('');
+          chooseGithubRepo(''); setArticle('');
           selectAgent(agent);
         }} close={close} repos={config?.githubRepos}
         openPublicationLog={config?.githubPublishHistory ? () => present('publicationLog') : undefined} />}
