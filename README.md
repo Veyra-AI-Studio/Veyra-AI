@@ -65,7 +65,7 @@ npm install @lowtidecoder/veyra-support@1.0.0
 
 ## Agent Mode
 
-Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. The beta prereleases keep the `veyra-ai-<version>.tar.gz` bundle and its checksum on [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases); stable releases are the tagged source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
+Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. Every release, beta prerelease and stable tag alike, keeps the `veyra-ai-<version>.tar.gz` bundle and its `.sha256` checksum on [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases); the tag itself is the source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
 
 ## For developers
 

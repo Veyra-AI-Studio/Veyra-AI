@@ -1,0 +1,47 @@
+name: Stable release archive
+
+# A stable tag (v1.7.0, v1.8.3 — no -beta suffix) gets the same bundle and checksum
+# the beta prereleases ship: a tarball built from the tagged commit, verified by a
+# clean npm ci + build + entry checks, uploaded to the GitHub release.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing stable tag to archive, e.g. v1.7.0'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    if: github.repository == 'lowtidecoder/Veyra-AI'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build the release archive from the tagged commit
+        run: |
+          set -euo pipefail
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          git checkout --detach "$tag"
+          bash scripts/archive-release.sh dist-release
+          ls -l dist-release
+      - name: Upload to the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          gh release upload "$tag" dist-release/*.tar.gz dist-release/*.sha256 --clobber
+      - name: Summary
+        run: |
+          echo "### Release archive" >> "$GITHUB_STEP_SUMMARY"
+          cat dist-release/*.sha256 >> "$GITHUB_STEP_SUMMARY"
