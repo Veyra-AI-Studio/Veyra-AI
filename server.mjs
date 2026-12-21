@@ -1,3 +1,4 @@
+import { echoStatus } from './agents/echo.mjs';
 import {updater} from './updater.mjs';
 const releases = updater();
 import { createServer } from 'node:http';
@@ -112,6 +113,13 @@ createServer(async (req, res) => {
     if (url.origin !== origin) return fail(400);
     const route = routes.get(url.pathname);
     const id = user(req);
+    if (url.pathname === '/api/echo/checks') {
+      if (req.method !== 'GET') return fail(405);
+      const result = echoStatus(env, accounts, req.headers);
+      if (!result) return fail(403);
+      res.setHeader('Content-Type','application/json');
+      return res.end(JSON.stringify(result));
+    }
     if (url.pathname === '/api/releases') {
       if (id !== 'admin') return fail(403);
       res.setHeader('Content-Type','application/json');
