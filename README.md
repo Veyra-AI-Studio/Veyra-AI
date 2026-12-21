@@ -205,3 +205,13 @@ only the current request and their own note. Chats are still visible to the
 account. Deleting an agent clears its settings, note and history while keeping
 chat messages. Account schedules and publication activity remain under the
 default agent. Usage limits apply across all agents on the same account.
+
+#### Cited research
+
+In Agent Mode, open **Add a research source**, enter an exact English Wikipedia
+article title such as Solar energy and send your question. The first model step
+requests the selected summary. The server contacts a fixed Wikipedia endpoint
+with the title only, rejects redirects and passes a bounded plain-text extract
+as untrusted tool output. The selection clears after sending. The runtime adds
+missing source URLs for successful Wikipedia and public GitHub reads. A source
+link indicates a retrieved reference and does not verify every generated claim.
