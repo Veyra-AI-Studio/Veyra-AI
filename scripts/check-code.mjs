@@ -96,3 +96,26 @@ assert.equal(
   2,
 );
 console.log('Code Pro task gating on client and server is in step.');
+
+// Mock the Coding Responses transport. Never send an actual key or paid request.
+let codingBody;
+globalThis.fetch = async (url, opts) => {
+  assert.equal(url, 'https://api.openai.com/v1/responses');
+  assert.equal(opts.headers.Authorization, 'Bearer test-only-key');
+  assert.equal(opts.redirect, 'error');
+  assert.equal(opts.credentials, 'omit');
+  codingBody=JSON.parse(opts.body);
+  return Response.json({status:'completed',output:[{type:'reasoning'},{type:'message',content:[{type:'output_text',text:'Mock coding response'}]}]});
+};
+const connection={index:3, key:'test-only-key', model:'gpt-6.2-sol', mode:'responses'};
+assert.equal(await app.answer('cloud',app.defaults,'Balanced',[turn],new AbortController().signal,()=>{},undefined,connection),'Mock coding response');
+assert.equal(codingBody.model,'gpt-6.2-sol');
+assert.equal(codingBody.store,false);
+assert.equal(codingBody.max_output_tokens,4096);
+assert.ok(!('tools' in codingBody));
+assert.match(codingBody.input[0].content,/minimal fix/);
+assert.match(codingBody.input[1].content,/print\(3\)/);
+await assert.rejects(app.answer('cloud',app.defaults,'Balanced',[turn],new AbortController().signal,()=>{},undefined,{...connection,model:'unrelated'}),/supported OpenAI/);
+globalThis.fetch=async()=>Response.json({status:'incomplete',output:[]});
+await assert.rejects(app.answer('cloud',app.defaults,'Balanced',[turn],new AbortController().signal,()=>{},undefined,connection),/output limit/);
+console.log('Coding Responses endpoint, direct session key, bounded output, no tools, safe errors and input checks passed.');

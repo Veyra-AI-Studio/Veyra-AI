@@ -10,7 +10,7 @@ const memberId = () => 'member_' + randomBytes(16).toString('hex');
 const ttl = 7 * 24 * 60 * 60 * 1000;
 const cookie = (name, value, age, secure) => name + '=' + value + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + age + (secure ? '; Secure' : '');
 const cookieValue = (req, name) => (req.headers.cookie || '').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='))?.slice(name.length+1);
-const safeReturn = value => ['/?plans=compare', '/?plans=stripe'].includes(value) ? value : '/';
+const safeReturn = value => ['/?plans=compare', '/?plans=stripe', '/?workspace=chat', '/?workspace=code', '/?workspace=plugins', '/?workspace=providers'].includes(value) || typeof value==='string' && /^\/\?workspace=providers&provider=[0-8]$/.test(value) ? value : '/';
 const reserved = new Set(['admin','owner','support','root','system','local-preview','guest','offline']);
 const fakeSalt = randomBytes(16).toString('hex');
 

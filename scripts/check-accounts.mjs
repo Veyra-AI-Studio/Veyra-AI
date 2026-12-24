@@ -61,6 +61,10 @@ try {
   assert.equal((await get('/api/agent',alice)).status,403);
   assert.equal((await get('/api/releases',alice)).status,403);
   assert.equal((await post('/login',{username:'alice',password:'incorrect-password'})).status,401);
+  const redirect=await post('/login',{username:'alice',password,return_to:'/?workspace=providers&provider=3'});
+  assert.equal(redirect.headers.get('location'),'/?workspace=providers&provider=3');
+  const badRedirect=await post('/login',{username:'alice',password,return_to:'/?workspace=providers&provider=3\"onfocus=evil'});
+  assert.equal(badRedirect.headers.get('location'),'/');
   const admin=await post('/login',{username:'admin',password:adminPassword,return_to:'https://evil.test'});
   assert.equal(admin.status,303);assert.equal(admin.headers.get('location'),'/');
   const adminCfg=await config(cookieOf(admin));

@@ -1,3 +1,11 @@
+## Studio preview (v1.8.0-beta.1)
+
+The new home gallery connects directly to your signed-in workspace. In Code, select **OpenAI Coding API** to open the existing provider-key workflow. Use an eligible account and key, and load the model list before selecting a coding model (GPT-6.2 Sol recommended). Requests go directly from the session to the OpenAI Responses API with response storage disabled; provider terms, browser access, model access and charges apply. This does not connect the Codex desktop or CLI, execute shell commands, or reuse ChatGPT subscriptions. See [OpenAI code generation](https://developers.openai.com/api/docs/guides/code-generation). Existing provider and Code Pro entitlements are unchanged.
+
+Plugins → Import plugin metadata accepts local JSON from the [Veyra Plugins SDK](https://github.com/Veyra-AI-Studio/Veyra-Plugins), a complete MCP tools/list result, or inline OpenAPI 3.x. Review tools and permissions and save a local metadata record. This preview does not fetch remote manifests, store credentials, run scripts, make tool calls or install third-party code. Do not paste secrets or non-public data. Plugin records stay in browser storage until removed.
+
+The account preview requires an invitation. Preserve and back up durable database storage before enabling production public registration. Email verification and account recovery are not included in the preview.
+
 <div align="center">
 
 <img src="docs/veyra-ai.png" alt="Veyra AI logo" width="104">
