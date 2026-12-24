@@ -12,7 +12,7 @@
     "test": "node --test updater.test.mjs agents/*.test.mjs && node scripts/check-search.mjs && npm run test:code && npm run test:billing && node scripts/check-research.mjs",
     "test:billing": "node scripts/check-billing.mjs",
     "test:code": "node scripts/check-code.mjs",
-    "test:entry": "node scripts/check-entry.mjs && node scripts/check-daily.mjs",
+    "test:entry": "node scripts/check-entry.mjs && node scripts/check-daily.mjs && node scripts/check-accounts.mjs",
     "check": "npm run build && npm test && npm run test:entry",
     "package:local": "node scripts/package-local.mjs"
   },

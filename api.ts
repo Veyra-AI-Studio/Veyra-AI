@@ -1,6 +1,7 @@
 export { env } from './runtime.mjs';
 export { current } from './app/auth';
 export { defaults } from './app/shared';
+export { initial as initialPlan } from './app/plans';
 export * as config from './app/api/config/route';
 export * as billing from './app/api/billing/route';
 export * as webhook from './app/api/billing/webhook/route';

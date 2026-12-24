@@ -338,3 +338,28 @@ before publishing or sharing.
 Expand **Tool results** below a finished chat reply for calculator results,
 UTC timestamps, archive status and the number of source characters read.
 These summaries belong to the chat, not the separate server run log.
+
+### Hosted sign-in and member registration (preview)
+
+The hosted Node server serves a dedicated `/login` page. Existing `USERS_JSON`
+accounts keep their credentials and the `admin` role. Login uses an HttpOnly,
+SameSite cookie; HTTPS adds the Secure and host-only protections. Sign out from the
+workspace sidebar. Existing Basic-auth automation for configured accounts remains supported.
+
+Registration is **off by default**. For an isolated preview set
+`VEYRA_REGISTRATION_ENABLED=true`, `VEYRA_REGISTRATION_PREVIEW=true`, and
+`VEYRA_REGISTRATION_INVITE` to a private random code of at least 16 characters.
+Use `PUBLIC_URL` for the exact public HTTPS origin (Render's documented
+`RENDER_EXTERNAL_URL` is also accepted). No production API keys, billing credentials
+or existing user data should be present in the preview.
+
+New accounts require a unique username and matching password of at least 16
+characters; passwords are salted and scrypt-hashed. Member sessions are independently
+revocable and expire after seven days. Preview members get on-device chat and
+user-supplied provider options, not the operator's paid server integrations,
+administrator permissions or billing. The account store has a 100-member cap;
+public self-service registration should be enabled only on an appropriately
+secured service with a durable data volume. SQLite is stored in `data/veyra.sqlite`.
+A free Render instance loses local files on sleep, restart or redeploy, so **do not
+use that instance for real accounts**. Email verification, password recovery and
+cross-device chat synchronization are not included in this preview.

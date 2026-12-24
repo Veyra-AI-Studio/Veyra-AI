@@ -759,6 +759,9 @@ export default function Assistant({
             Brand studio
           </button>
         )}
+        {!portable && config?.scope && !['offline','guest'].includes(config.scope) && (
+          <form method="post" action="/logout"><button className="studio" type="submit"><UserRound size={19} />Sign out</button></form>
+        )}
         <button className="account" onClick={() => present('settings')} aria-label="Settings">
           <span className="avatar">
             {prefs.name ? prefs.name[0].toUpperCase() : <UserRound size={18} />}

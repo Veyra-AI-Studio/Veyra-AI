@@ -25,6 +25,7 @@ export default function Entry({
     "checking" | "landing" | "opening" | "chat" | "error"
   >("checking");
   const [signedIn, setSignedIn] = useState(false);
+  const [registration, setRegistration] = useState(false);
   const [page, setPage] = useState("");
   useEffect(() => {
     let active = true;
@@ -34,9 +35,10 @@ export default function Entry({
     fetch("/api/config", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw Error();
-        const data = (await r.json()) as { scope: string; brand: Brand };
+        const data = (await r.json()) as { scope: string; brand: Brand; registration?: boolean };
         if (!active) return;
         setBrand(data.brand);
+        setRegistration(data.registration === true);
         setSignedIn(Boolean(data.scope && data.scope !== "guest"));
         setPhase(
           data.scope && data.scope !== "guest" && !section
@@ -435,6 +437,7 @@ export default function Entry({
                 <ArrowRight size={19} />
               </a>
             )}
+            {!signedIn && registration && <p><a className="enterBtn" href="/register">Create account <ArrowRight size={19} /></a></p>}
             {!signedIn && (
               <small>
                 By signing in, you agree to the <a href="/?page=terms">Terms</a>{" "}
