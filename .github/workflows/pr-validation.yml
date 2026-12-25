@@ -103,3 +103,24 @@ jobs:
             dist/Veyra-Local-*-windows-x64.exe.sha256
           if-no-files-found: error
           retention-days: 14
+
+  verify-local-windows:
+    name: Verify unsigned executable on Windows
+    needs: local-windows-preview
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: veyra-local-unsigned-preview
+          path: artifacts
+      - name: Verify checksum and Authenticode status
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -LiteralPath artifacts -Filter 'Veyra-Local-*-windows-x64.exe' -File)
+          if ($files.Count -ne 1) { throw 'Expected exactly one Windows executable.' }
+          & ./scripts/verify-windows-release.ps1 -Artifact $files[0].FullName -ChecksumFile ($files[0].FullName + '.sha256')
