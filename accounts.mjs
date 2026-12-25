@@ -34,29 +34,29 @@ export function memberAuth({ db, env, accounts, origin }) {
     attempts.set(name,n);
     return n <= 6;
   };
-  const rowFor = owner => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE id=?').bind(owner).first();
-  const nameFor = name => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE username=?').bind(name).first();
-  const fingerprint = owner => accounts.has(owner) ? 'configured:' + sha(accounts.get(owner)) : rowFor(owner)?.hash;
+  const rowFor = async owner => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE id=?').bind(owner).first();
+  const nameFor = async name => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE username=?').bind(name).first();
+  const fingerprint = async owner => accounts.has(owner) ? 'configured:' + sha(accounts.get(owner)) : (await rowFor(owner))?.hash;
   async function hash(password, salt) {
     active++;
     try {
       return (await derive(password, Buffer.from(salt,'hex'), 32, {N:32768,r:8,p:3,maxmem:64*1024*1024})).toString('hex');
     } finally { active--; }
   }
-  function signedIn(req) {
+  async function signedIn(req) {
     const token = cookieValue(req,sessionName);
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return;
     const row = db.prepare('SELECT owner,credential,expires FROM member_sessions WHERE token_hash=?').bind(sha(token)).first();
-    if (row && row.expires > Date.now() && fingerprint(row.owner) === row.credential) return row.owner;
+    if (row && row.expires > Date.now() && await fingerprint(row.owner) === row.credential) return row.owner;
   }
-  function start(req,res,owner,destination) {
+  async function start(req,res,owner,destination) {
     const previous = cookieValue(req,sessionName);
     if (previous && /^[a-f0-9]{64}$/.test(previous))
       db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(sha(previous)).run();
     db.prepare('DELETE FROM member_sessions WHERE expires<=?').bind(Date.now()).run();
     db.prepare('DELETE FROM member_sessions WHERE owner=? AND token_hash IN (SELECT token_hash FROM member_sessions WHERE owner=? ORDER BY expires DESC LIMIT -1 OFFSET 9)').bind(owner,owner).run();
     const token = randomBytes(32).toString('hex');
-    db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').bind(sha(token),owner,fingerprint(owner),Date.now()+ttl).run();
+    db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').bind(sha(token),owner,await fingerprint(owner),Date.now()+ttl).run();
     res.writeHead(303,{Location:destination,'Set-Cookie':[cookie(sessionName,token,ttl/1000,secure),cookie(blockedName,'',0,secure)]});
     res.end();
   }
@@ -103,25 +103,25 @@ export function memberAuth({ db, env, accounts, origin }) {
           (invitation && !equal(invitation,data.get('invite')||''))) {
         error('Check your username, matching passwords, agreement and invitation.');return true;
       }
-      if (nameFor(normalized)) {error('This username is unavailable.',409);return true;}
+      if (await nameFor(normalized)) {error('This username is unavailable.',409);return true;}
       const salt=randomBytes(16).toString('hex'), derived=await hash(password,salt), owner=memberId();
       const result=db.prepare('INSERT OR IGNORE INTO member_accounts SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM member_accounts)<100').bind(owner,normalized,salt,derived,Date.now()).run();
       if (!result.meta.changes) {error('Registration is unavailable; choose another username or contact the owner.',409);return true;}
-      start(req,res,owner,destination);return true;
+      await start(req,res,owner,destination);return true;
     }
     if (Buffer.byteLength(password)>256 || !username || username.length>48) {error('Invalid username or password.',401);return true;}
     if(accounts.has(username) && equal(accounts.get(username),password)) {
-      start(req,res,username,destination);return true;
+      await start(req,res,username,destination);return true;
     }
-    const row=nameFor(normalized);
+    const row=await nameFor(normalized);
     const candidate=await hash(password,row?.salt || fakeSalt);
     if (!row || !equal(candidate,row.hash)) {error('Invalid username or password.',401);return true;}
-    start(req,res,row.id,destination); return true;
+    await start(req,res,row.id,destination); return true;
   }
-  const username = owner => {
+  const username = async owner => {
     if (!owner) return;
     if (accounts.has(owner) && !/^member_[a-f0-9]{32}$/i.test(owner)) return owner;
-    return rowFor(owner)?.username;
+    return (await rowFor(owner))?.username;
   };
   return {handle,signedIn,username,enabled,preview,member: id=>!!id && !accounts.has(id) && /^member_[a-f0-9]{32}$/.test(id),basicBlocked: req=>cookieValue(req,blockedName)==='1'};
 }
