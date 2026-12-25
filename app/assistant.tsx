@@ -3,7 +3,7 @@ import {findChats, scopes, type Scope} from './chat-search';
 import { Banner, Updates, Health } from './signals';
 import { restore, type Connection } from './connect';
 import { Markets } from './markets';
-import { premium } from './connect';
+import { providerAllowed } from './connect';
 import { useWall } from './wall';
 import { Preferences } from './preferences';
 import { standard, collection, type Model, validId } from './models';
@@ -227,11 +227,11 @@ export default function Assistant({
     restore();
   }, []);
   useEffect(() => {
-    if (!paid && connection && premium(connection.index)) connect(undefined);
-  }, [paid, connection]);
+    if (connection && !providerAllowed(connection.index, paid, portable)) connect(undefined);
+  }, [paid, portable, connection]);
   const engine: Engine = connection
     ? 'cloud'
-    : prefs.automatic && config?.cloud
+    : !portable && prefs.automatic && config?.cloud
       ? 'cloud'
       : native && !prefs.compact
         ? 'native'
@@ -485,9 +485,8 @@ export default function Assistant({
   }
   async function send(retry = false, confirmed = false) {
     if (
-      !paid &&
-      ((connection && premium(connection.index)) ||
-        (focus && ['Review', 'Optimize', 'Document'].includes(focus.task)))
+      (connection && !providerAllowed(connection.index, paid, portable)) ||
+      (!paid && focus && ['Review', 'Optimize', 'Document'].includes(focus.task))
     ) {
       notify('This feature is not enabled for your workspace. Choose a connected or local model.');
       return;

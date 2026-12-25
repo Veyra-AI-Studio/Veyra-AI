@@ -1,0 +1,58 @@
+# Provider testing: Local and Render
+
+## Two separate ways to connect
+
+- **Veyra Local:** use on-device models without an API key, or use the Connect panel to enter an API key that belongs to you. A personal provider can bill its own account. Local keys are kept in the current browser session, not embedded into the downloadable executable or transferred to the Render workspace. Browser connectivity may vary by provider.
+- **Veyra Cloud (test workspace):** a designated signed-in tester may send a small explicit test request to a server-configured model. The operator stores the provider's key on Render, not in the visitor's browser. The server selects the pinned model and endpoint. This is a separate test panel, not an entitlement upgrade or a new agent capability.
+
+## Configure the Render preview service
+
+1. Open [Veyra Auth Preview](https://dashboard.render.com/web/srv-dcm6j9ajnfac73cl1g40) in your own Render account. Do not change the production service to test experimental providers.
+2. Under **Environment**, add only the provider secrets and non-secret configuration that you need. Follow [Render's environment-variable instructions](https://render.com/docs/configure-environment-variables). Do not overwrite an existing key with a blank template value; don't place a real key into Git, chat, screenshots, or any browser-delivered file.
+3. Choose **Save only** until an approved build is ready. Saving and deploying may restart the instance; preserve the database before redeploying.
+4. Configure an exact, comma-separated list of approved tester usernames and provider IDs. Merely having a key is not permission to use it. Keep public self-registration disabled or invitation-restricted until storage, abuse prevention, and account recovery are ready.
+5. In each provider dashboard, set the lowest supported project spend or usage cap and pick a text model with published pricing. Disable automatic recharge and paid fallback if the provider supports them.
+
+The hosted test flow requires explicit provider credential, model pinning and a conservative maximum-cost estimate for each request. Application quota accounting is a reservation, not a billing guarantee; provider-side controls are still essential, especially with Render's ephemeral SQLite storage.
+
+### Environment variable checklist
+
+Use a separate testing project/key at each provider. Create a tester's account first and verify its ownership before entering their exact username. Leave the allowlists empty to disable hosted testing.
+
+```dotenv
+# Comma-separated exact approved usernames and permitted provider IDs:
+VEYRA_HOSTED_TEST_USERS=
+VEYRA_HOSTED_TEST_PROVIDERS=
+```
+
+Each selected provider also needs three values: a private API key, a model identifier from its documentation or dashboard, and its conservative per-request cost ceiling in millionths of a US dollar. A cost of 10,000 microdollars means $0.01. Even for a zero-price model the reservation must be positive (a value of 1 is acceptable only when the configured model's cost is actually $0). Do not copy an example cost to a model without confirming its price and token limits.
+
+| Provider ID | Credential | Pinned model | Cost reservation |
+| --- | --- | --- | --- |
+| openai | `OPENAI_API_KEY` | `OPENAI_TEST_MODEL` | `OPENAI_TEST_MAX_COST_MICROS` |
+| openrouter | `OPENROUTER_API_KEY` | `OPENROUTER_MODEL` | `OPENROUTER_TEST_MAX_COST_MICROS` |
+| groq | `GROQ_API_KEY` | `GROQ_MODEL` | `GROQ_TEST_MAX_COST_MICROS` |
+| gemini | `GEMINI_API_KEY` | `GEMINI_MODEL` | `GEMINI_TEST_MAX_COST_MICROS` |
+| anthropic | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL` | `ANTHROPIC_TEST_MAX_COST_MICROS` |
+| deepseek | `DEEPSEEK_API_KEY` | `DEEPSEEK_MODEL` | `DEEPSEEK_TEST_MAX_COST_MICROS` |
+| mistral | `MISTRAL_API_KEY` | `MISTRAL_MODEL` | `MISTRAL_TEST_MAX_COST_MICROS` |
+| cerebras | `CEREBRAS_API_KEY` | `CEREBRAS_MODEL` | `CEREBRAS_TEST_MAX_COST_MICROS` |
+| sambanova | `SAMBANOVA_API_KEY` | `SAMBANOVA_MODEL` | `SAMBANOVA_TEST_MAX_COST_MICROS` |
+| nvidia | `NVIDIA_API_KEY` | `NVIDIA_MODEL` | `NVIDIA_TEST_MAX_COST_MICROS` |
+| together | `TOGETHER_API_KEY` | `TOGETHER_MODEL` | `TOGETHER_TEST_MAX_COST_MICROS` |
+| cohere | `COHERE_API_KEY` | `COHERE_MODEL` | `COHERE_TEST_MAX_COST_MICROS` |
+| cloudflare | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | `CLOUDFLARE_MODEL` | `CLOUDFLARE_TEST_MAX_COST_MICROS` |
+
+For OpenRouter, select one concrete model ID (such as an eligible `:free` model), not an automatic routing or fallback alias. Perplexity is not enabled in this test panel; its current Agent API requires a separate adapter and search-cost controls. Hugging Face tokens are for model discovery, not this hosted chat endpoint.
+
+Test caps are 2 requests per minute and 5 per UTC day for each tester, 25 per UTC day across all testers, with reserved cost ceilings of $0.05/tester/day and $0.25/all testers/day. Input is limited to 4 KiB and the configured provider is asked for at most 512 output tokens. Existing cloud quotas also apply; an unsuccessful request consumes its reservation. Limits depend on durable quota storage and correct pricing configuration.
+
+## Test without exposing secrets
+
+- Confirm a signed-out visitor and an unapproved member cannot access the hosted test endpoint.
+- An approved member opens Settings → Connect → Hosted test access, chooses a configured provider, and deliberately submits a small non-sensitive prompt. The response should appear in the panel without exposing the operator's key.
+- Check that unknown providers are rejected, model selection cannot be overridden, and exceeding quotas returns an appropriate message without a provider request.
+- In Veyra Local, confirm switching back to on-device mode and disconnecting a personal key works. No local key should be sent to Veyra Cloud.
+- Test providers individually with expendable test credits only after the operator explicitly enables the provider. Never run a real paid inference just to check a configuration without authorization.
+
+Review provider-specific data handling, trial restrictions, and rate limits before using a shared provider or making this available to a public audience.

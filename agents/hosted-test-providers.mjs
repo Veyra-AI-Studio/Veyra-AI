@@ -1,0 +1,154 @@
+// Deliberately separate from Agent Mode and normal cloud conversation. The operator
+// pins a single text model per provider, explicitly approves testers, and reserves
+// an estimated cost before every upstream request. Nothing here takes a URL or
+// credentials from a browser.
+import { looksSensitive } from './sensitive.mjs';
+
+const compatible = (id, label, prefix, endpoint, options = {}) =>
+  ({ id, label, prefix, endpoint, format: 'compatible', ...options });
+const providers = Object.freeze([
+  compatible('openai', 'OpenAI', 'OPENAI', 'https://api.openai.com/v1/chat/completions', {
+    modelEnv: 'OPENAI_TEST_MODEL', tokenField: 'max_completion_tokens',
+  }),
+  compatible('openrouter', 'OpenRouter', 'OPENROUTER', 'https://openrouter.ai/api/v1/chat/completions', {
+    modelPattern: /^(?!openrouter\/)[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.:-]+$/,
+  }),
+  compatible('groq', 'Groq', 'GROQ', 'https://api.groq.com/openai/v1/chat/completions', {
+    tokenField: 'max_completion_tokens',
+  }),
+  { id: 'gemini', label: 'Google Gemini', prefix: 'GEMINI', format: 'gemini', modelPattern: /^[A-Za-z0-9_-]+$/ },
+  compatible('deepseek', 'DeepSeek', 'DEEPSEEK', 'https://api.deepseek.com/chat/completions'),
+  compatible('mistral', 'Mistral', 'MISTRAL', 'https://api.mistral.ai/v1/chat/completions'),
+  compatible('cerebras', 'Cerebras', 'CEREBRAS', 'https://api.cerebras.ai/v1/chat/completions', {
+    tokenField: 'max_completion_tokens',
+  }),
+  compatible('sambanova', 'SambaNova', 'SAMBANOVA', 'https://api.sambanova.ai/v1/chat/completions'),
+  compatible('nvidia', 'NVIDIA NIM', 'NVIDIA', 'https://integrate.api.nvidia.com/v1/chat/completions'),
+  compatible('together', 'Together AI', 'TOGETHER', 'https://api.together.ai/v1/chat/completions'),
+  { id: 'anthropic', label: 'Anthropic Claude', prefix: 'ANTHROPIC', endpoint: 'https://api.anthropic.com/v1/messages', format: 'anthropic' },
+  { id: 'cohere', label: 'Cohere', prefix: 'COHERE', endpoint: 'https://api.cohere.com/v2/chat', format: 'cohere' },
+  // Perplexity Sonar support ended; its migration to Agent API is intentionally pending.
+  compatible('cloudflare', 'Cloudflare Workers AI', 'CLOUDFLARE', '', {
+    keyEnv: 'CLOUDFLARE_API_TOKEN', modelPattern: /^@cf\/[A-Za-z0-9_./:-]+$/,
+  }),
+]);
+export const testLimits = Object.freeze({ inputBytes: 4096, outputTokens: 512, userMinute: 2,
+  userDay: 5, totalDay: 25, userMicros: 50_000, totalMicros: 250_000 });
+const csv = (value) => typeof value === 'string' ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+export function isHostedTester(env, username) {
+  // Exact, validated login username. Add only AFTER verifying a tester owns
+  // an existing account; otherwise a public registration could claim its name.
+  return typeof username === 'string' && /^[a-zA-Z0-9_-]{1,48}$/.test(username) &&
+    csv(env.VEYRA_HOSTED_TEST_USERS).includes(username);
+}
+function containsProviderSecret(env, text) {
+  return [...providers.map((v) => v.keyEnv || `${v.prefix}_API_KEY`), 'PERPLEXITY_API_KEY'].some((name) => {
+    const secret = env[name];
+    return typeof secret === 'string' && secret.length >= 8 && text.includes(secret);
+  });
+}
+function configured(env, provider) {
+  if (!provider || !csv(env.VEYRA_HOSTED_TEST_PROVIDERS).includes(provider.id)) return null;
+  const key = env[provider.keyEnv || `${provider.prefix}_API_KEY`];
+  const model = env[provider.modelEnv || `${provider.prefix}_MODEL`];
+  const rawCost = env[`${provider.prefix}_TEST_MAX_COST_MICROS`];
+  const cost = Number(rawCost);
+  if (typeof key !== 'string' || !/^[\x21-\x7e]{8,4096}$/.test(key) ||
+      typeof model !== 'string' || model.length > 150 ||
+      !(provider.modelPattern || /^[a-zA-Z0-9_.:/-]+$/).test(model) || looksSensitive(model) || containsProviderSecret(env, model) ||
+      !/^[1-9][0-9]{0,4}$/.test(rawCost || '') || !Number.isSafeInteger(cost) || cost > testLimits.userMicros)
+    return null;
+  let endpoint = provider.endpoint;
+  if (provider.id === 'gemini') endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+  if (provider.id === 'cloudflare') {
+    const account = env.CLOUDFLARE_ACCOUNT_ID;
+    if (typeof account !== 'string' || !/^[a-f0-9]{32}$/i.test(account)) return null;
+    endpoint = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`;
+  }
+  return { ...provider, key, model, cost, endpoint };
+}
+export function configuredTestProviders(env) {
+  return providers.map((p) => configured(env, p)).filter(Boolean)
+    .map(({ id, label, model }) => ({ id, label, model }));
+}
+export function isConfiguredTestProvider(env, id) {
+  return !!configured(env, providers.find((p) => p.id === id));
+}
+async function reserve(db, key, window, amount, limit) {
+  const row = await db.prepare(`INSERT INTO quota (key,window,used) VALUES (?,?,?)
+    ON CONFLICT(key) DO UPDATE SET used=CASE WHEN quota.window=excluded.window THEN quota.used+excluded.used ELSE excluded.used END,
+    window=excluded.window WHERE quota.window<>excluded.window OR quota.used+excluded.used<=?
+    RETURNING used`).bind(key, window, amount, limit).first();
+  return !!row && row.used <= limit;
+}
+export async function reserveHostedTest(env, uid, id, now = Date.now()) {
+  const p = configured(env, providers.find((p) => p.id === id));
+  if (!p || !uid) return false;
+  const day = Math.floor(now / 86400000), minute = Math.floor(now / 60000);
+  const db = env.DB;
+  // These atomic increments deliberately never refund failed attempts. A later
+  // reservation can fail after earlier counters increment; that fails closed.
+  return await reserve(db, `hosted-test/user/minute/${uid}`, minute, 1, testLimits.userMinute) &&
+    await reserve(db, `hosted-test/user/day/${uid}`, day, 1, testLimits.userDay) &&
+    await reserve(db, `hosted-test/all/day`, day, 1, testLimits.totalDay) &&
+    await reserve(db, `hosted-test/cost/user/${uid}`, day, p.cost, testLimits.userMicros) &&
+    await reserve(db, `hosted-test/cost/all`, day, p.cost, testLimits.totalMicros);
+}
+async function readSmallJson(res) {
+  if (!res.body) return null;
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let text = '', total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 65536) { await reader.cancel(); return null; }
+      text += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(text + decoder.decode());
+  } catch { return null; }
+  finally { reader.releaseLock(); }
+}
+const validText = (value) => typeof value === 'string' ? value.trim() : '';
+export async function generateHostedTest(env, id, messages, signal, fetcher = fetch) {
+  const p = configured(env, providers.find((v) => v.id === id));
+  if (!p) return { status: 403, error: 'Provider test access is unavailable.' };
+  const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` };
+  let payload = { model: p.model, messages, stream: false, [p.tokenField || 'max_tokens']: testLimits.outputTokens };
+  if (p.format === 'anthropic') {
+    delete headers.Authorization;
+    headers['x-api-key'] = p.key;
+    headers['anthropic-version'] = '2023-06-01';
+  }
+  if (p.format === 'gemini') {
+    delete headers.Authorization;
+    headers['x-goog-api-key'] = p.key;
+    payload = { contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { maxOutputTokens: testLimits.outputTokens, candidateCount: 1 } };
+  }
+  if (p.id === 'openrouter') payload.provider = { require_parameters: true, allow_fallbacks: false };
+  // Opt out of OpenAI stored Chat Completions. Never send an unknown extension
+  // to other APIs; their own retention policies still apply.
+  if (p.id === 'openai') payload.store = false;
+  try {
+    const res = await fetcher(p.endpoint, { method: 'POST', headers, body: JSON.stringify(payload),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(30_000)]), redirect: 'error', cache: 'no-store' });
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return { status: res.status === 429 ? 429 : 502, error: res.status === 429 ? 'Provider test quota reached.' : 'Provider test could not respond.' };
+    }
+    const data = await readSmallJson(res);
+    // Some providers bundle reasoning separately; only present final text.
+    let text = p.format === 'anthropic' ? data?.content?.filter?.((v) => v?.type === 'text').map((v) => validText(v.text)).join('\n') :
+      p.format === 'cohere' ? data?.message?.content?.filter?.((v) => v?.type === 'text').map((v) => validText(v.text)).join('\n') :
+      p.format === 'gemini' ? data?.candidates?.[0]?.content?.parts?.filter?.((v) => !v?.thought && typeof v?.text === 'string').map((v) => validText(v.text)).join('\n') :
+      validText(data?.choices?.[0]?.message?.content);
+    // Defense in depth against accidental credential echo by an upstream.
+    if (!text || text.length > 16_384 || containsProviderSecret(env, text)) return { status: 502, error: 'Provider returned an unusable test reply.' };
+    return { status: 200, text, provider: p.id, model: p.model };
+  } catch {
+    return { status: 502, error: 'Provider test could not respond.' };
+  }
+}

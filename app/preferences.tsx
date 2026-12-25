@@ -1,3 +1,4 @@
+import { HostedTest } from './hosted-test';
 import { Desktop } from './desktop';
 import { cloudWorkspaceUrl } from './shared';
 import { AccountBilling } from './account-billing';
@@ -164,19 +165,23 @@ export function Preferences(p: Props) {
         {p.only && section === 'Desktop' ? (
           <Desktop connect={p.directory} />
         ) : p.only && section !== 'Library' ? (
-          <Discover source={section} preview={preview} connect={p.directory} />
+          <Discover source={section} preview={preview} connect={p.directory} portable={p.portable} />
         ) : (
           <>
             {tab === 'Appearance' ? (
               p.appearance
             ) : tab === 'Connect' ? (
-              <Connect
-                wanted={p.startConnect ? p.wanted : ''}
-                paid={p.paid}
-                busy={p.busy}
-                connection={p.connection}
-                set={p.connect}
-              />
+              <>
+                <Connect
+                  wanted={p.startConnect ? p.wanted : ''}
+                  paid={p.paid}
+                  portable={!!p.portable}
+                  busy={p.busy}
+                  connection={p.connection}
+                  set={p.connect}
+                />
+                {!p.portable && <HostedTest />}
+              </>
             ) : tab === 'Models' ? (
               <>
                 {!adding && (

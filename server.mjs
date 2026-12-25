@@ -23,6 +23,7 @@ import {
   status,
   config,
   chat,
+  testProviders,
   agent,
   watches,
   daily,
@@ -79,6 +80,7 @@ const routes = new Map(
     '/api/status': status,
     '/api/markets': markets,
     '/api/chat': chat,
+    '/api/test-providers': testProviders,
     '/api/agent': agent,
     '/api/agent/watches': watches,
     '/api/agent/daily': daily,
@@ -126,8 +128,9 @@ createServer(async (req, res) => {
     const id = user(req);
     if (await auth.handle(req,res,url,id)) return;
     if (auth.member(id)) {
-      // Open registrations do not inherit operator-funded integrations or billing.
-      if (route && !(req.method === 'GET' && [config,status,models,billing].includes(route))) return fail(403);
+      // Open registration alone does not grant operator-funded integrations.
+      // The narrow test route checks its own explicit tester/provider allowlists.
+      if (route && route !== testProviders && !(req.method === 'GET' && [config,status,models,billing].includes(route))) return fail(403);
       if (route === billing) {
         res.setHeader('Content-Type','application/json');
         return res.end(JSON.stringify({...initialPlan,loggedIn:true,cloud:false,signin:'/login'}));
@@ -181,7 +184,7 @@ createServer(async (req, res) => {
       body: bytes ? Buffer.concat(chunks) : undefined,
     });
     const answer = await current.run(id, () => currentUsername.run(
-      route === config && req.method === 'GET' ? auth.username(id) : undefined,
+      (route === config && req.method === 'GET') || route === testProviders ? auth.username(id) : undefined,
       () => route[req.method](request),
     ));
     res.writeHead(answer.status, Object.fromEntries(answer.headers));

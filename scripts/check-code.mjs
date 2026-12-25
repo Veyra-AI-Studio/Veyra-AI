@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 const result = await build({
   stdin: {
@@ -119,3 +121,82 @@ await assert.rejects(app.answer('cloud',app.defaults,'Balanced',[turn],new Abort
 globalThis.fetch=async()=>Response.json({status:'incomplete',output:[]});
 await assert.rejects(app.answer('cloud',app.defaults,'Balanced',[turn],new AbortController().signal,()=>{},undefined,connection),/output limit/);
 console.log('Coding Responses endpoint, direct session key, bounded output, no tools, safe errors and input checks passed.');
+
+// Standalone local BYOK has no hosted account entitlement or shared provider key.
+// Hosted premium gates remain fixed; local-only LM Studio is not shown on the web.
+const ownKeyDir=mkdtempSync(join(process.cwd(),'.check-byok-'));
+const ownKeyFile=join(ownKeyDir,'entry.mjs');
+let byok;
+try {
+  await build({
+    stdin:{contents:"export * from './app/connect'; export { Preferences } from './app/preferences'; export { renderToStaticMarkup } from 'react-dom/server'; export { createElement } from 'react'",resolveDir:process.cwd()},
+    jsx:'automatic',format:'esm',platform:'node',bundle:true,packages:'external',outfile:ownKeyFile,
+  });
+  byok=await import(pathToFileURL(ownKeyFile).href);
+} finally {
+  rmSync(ownKeyDir,{recursive:true,force:true});
+}
+for (const i of [3,4,7]) {
+  assert.equal(byok.providerAllowed(i,false,true),true);
+  assert.equal(byok.providerAllowed(i,false,false),false);
+  assert.equal(byok.providerAllowed(i,true,false),true);
+}
+assert.equal(byok.providerAllowed(9,false,true),true);
+assert.equal(byok.providerAllowed(9,true,false),false);
+assert.equal(byok.providerAllowed(50,true,true),false);
+assert.equal(byok.requiresProviderKey(9),true);
+assert.equal(byok.requiresProviderKey(6),false);
+const markup=(portable,index)=>byok.renderToStaticMarkup(byok.createElement(byok.Connect,{wanted:'provider:'+index,portable,paid:false,busy:false,set(){}}));
+assert.match(markup(true,3),/OpenAI · GPT API key/);
+assert.match(markup(true,3),/Veyra Local includes no shared cloud key/);
+assert.match(markup(false,3),/isn’t enabled for this account/);
+assert.doesNotMatch(markup(false,3),/LM Studio/);
+assert.match(markup(true,9),/LM Studio API token \(required\)/);
+assert.match(markup(true,9),/127\.0\.0\.1:1234/);
+const prefsMarkup=portable=>byok.renderToStaticMarkup(byok.createElement(byok.Preferences,{
+  wanted:'', directory(){}, startConnect:true, only:false, appearance:null, paid:false,
+  managedBilling:false, connect(){}, active:'', label:'', local:false, native:false,
+  cloud:false, busy:false, extra:[], select(){}, portable, name:'', rename(){}, save(){},
+  clear(){}, history:false, close(){}, discord:'', voice:false, uncached:false
+}));
+assert.match(prefsMarkup(false),/Test a server model/);
+assert.doesNotMatch(prefsMarkup(true),/Test a server model/);
+
+const mockTurns=[{role:'system',content:'Only mock chat'},{role:'user',content:'Hello'}];
+let calls=0;
+for (let index=0;index<byok.providers.length;index++) {
+  const provider=byok.providers[index], key='personal-test-key';
+  globalThis.fetch=async(url,opts)=>{
+    calls++;
+    assert.equal(opts.credentials,'omit');
+    assert.equal(opts.redirect,'error');
+    assert.equal(opts.referrerPolicy,'no-referrer');
+    assert.equal(url,provider.base+(opts.method==='GET'?'/models':index===4?'/messages':'/chat/completions'));
+    if(index===4){
+      assert.equal(opts.headers['x-api-key'],key);
+      assert.equal(opts.headers.Authorization,undefined);
+    } else assert.equal(opts.headers.Authorization,'Bearer '+key);
+    if(opts.method==='GET'){
+      assert.equal(opts.body,undefined);
+      return Response.json({data:[{id:'mock-model'},{id:'mock-model'},{id:17}]});
+    }
+    assert.ok(!opts.body.includes(key));
+    assert.equal(JSON.parse(opts.body).model,'mock-model');
+    return Response.json(index===4?{content:[{type:'text',text:'ok'}]}:{choices:[{message:{content:'ok'}}]});
+  };
+  const conn={index,key,model:'mock-model'};
+  assert.deepEqual(await byok.request(conn),['mock-model']);
+  assert.equal(await byok.request(conn,mockTurns),'ok');
+}
+assert.equal(calls,20);
+globalThis.fetch=async()=>{throw Error('Unexpected network call');};
+await assert.rejects(byok.request({index:3,key:'',model:''}),/your own provider API key/);
+await assert.rejects(byok.request({index:9,key:'',model:''}),/your own provider API key/);
+await assert.rejects(byok.request({index:444,key:'personal-test-key',model:''}),/supported provider/);
+await assert.rejects(byok.request({index:3,key:'bad\nkey',model:''}),/your own provider API key/);
+await assert.rejects(byok.request({index:1,key:'personal-test-key',model:'mock-model',mode:'responses'},mockTurns),/OpenAI coding model/);
+globalThis.fetch=async()=>new Response('personal-test-key invalid JSON');
+await assert.rejects(byok.request({index:3,key:'personal-test-key',model:''}), e=>e.message==='Provider returned invalid response data.');
+globalThis.fetch=async()=>new Response('provider echoed personal-test-key',{status:400});
+await assert.rejects(byok.request({index:3,key:'personal-test-key',model:''}),e=>!e.message.includes('personal-test-key'));
+console.log('Portable BYOK access, hosted gates, local-only LM Studio UI, fixed direct origins, user-key-only transport, and safe failures passed.');
