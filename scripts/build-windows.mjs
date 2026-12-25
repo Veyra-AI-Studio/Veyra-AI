@@ -36,13 +36,9 @@ try {
  mkdirSync(dirname(output),{recursive:true});
  const target=process.env.VEYRA_LAUNCHER_TEST_NATIVE==='1'?process.platform==='linux'?'linux':'darwin':'windows';
  if(target==='windows'){
-  // Optional icon from the existing Veyra brand. Metadata never depends on this tool.
-  const iconOut=join(stage,'icon.png');
-  const iconArgs=[join(stage,'www','veyra-ai.png'),'-resize','256x256!','-strip','-define','png:exclude-chunks=date,time','PNG32:'+iconOut];
-  let iconBuild=spawnSync('magick',iconArgs,{stdio:'ignore'});
-  if(iconBuild.status!==0) iconBuild=spawnSync('convert',iconArgs,{stdio:'ignore'});
-  const icon=iconBuild.status===0?readFileSync(iconOut):null;
-  if(!icon)console.warn('No ImageMagick icon conversion; embedding version metadata without an icon.');
+  // The checked-in icon was resized from public/veyra-ai.png. Use identical bytes
+  // on every runner; do not require a machine-specific image converter.
+  const icon=readFileSync('local/windows/icon.png');
   writeFileSync(join(stage,'version.syso'),windowsResource(version,icon));
  }
  const build=spawnSync(go,['build','-trimpath','-buildvcs=false','-ldflags','-s -w -X main.version='+version,'-o',output,'.'],{cwd:stage,stdio:'inherit',env:{...process.env,GOOS:target,GOARCH:'amd64',CGO_ENABLED:'0',GOTOOLCHAIN:'local',GO111MODULE:'off',GOPROXY:'off',GOSUMDB:'off',GOCACHE:process.env.GOCACHE||join(tmpdir(),'veyra-go-build-cache')}});

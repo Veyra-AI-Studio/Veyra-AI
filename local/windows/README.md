@@ -42,8 +42,4 @@ and `/PATENTS-GO.txt`. The bundled browser asset licenses are also preserved.
 
 The Windows binary includes an actual PE VERSIONINFO resource containing
 ProductName (Veyra Local), ProductVersion, FileVersion and publisher-neutral
-description fields. If ImageMagick is installed on the build machine, the
-existing Veyra logo is converted to a 256×256 PNG icon and embedded in the PE
-icon group. The resource generator is deterministic source code and does not
-depend on a third-party resource compiler; missing ImageMagick omits only the
-icon, not VERSIONINFO.
+description fields. The checked-in 256×256 PNG icon is derived from the existing Veyra logo and embedded in the PE icon group. The resource generator is deterministic source code and does not depend on an external resource compiler or an installed image converter.
