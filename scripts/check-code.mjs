@@ -129,7 +129,7 @@ const ownKeyFile=join(ownKeyDir,'entry.mjs');
 let byok;
 try {
   await build({
-    stdin:{contents:"export * from './app/connect'; export { Preferences } from './app/preferences'; export { renderToStaticMarkup } from 'react-dom/server'; export { createElement } from 'react'",resolveDir:process.cwd()},
+    stdin:{contents:"export * from './app/connect'; export { Preferences } from './app/preferences'; export { groupProviders, listProviders } from './app/hosted-test'; export { renderToStaticMarkup } from 'react-dom/server'; export { createElement } from 'react'",resolveDir:process.cwd()},
     jsx:'automatic',format:'esm',platform:'node',bundle:true,packages:'external',outfile:ownKeyFile,
   });
   byok=await import(pathToFileURL(ownKeyFile).href);
@@ -213,3 +213,15 @@ await assert.rejects(byok.request({index:3,key:'personal-test-key',model:''}), e
 globalThis.fetch=async()=>new Response('provider echoed personal-test-key',{status:400});
 await assert.rejects(byok.request({index:3,key:'personal-test-key',model:''}),e=>!e.message.includes('personal-test-key'));
 console.log('Portable BYOK access, hosted gates, local-only LM Studio UI, fixed direct origins, user-key-only transport, and safe failures passed.');
+
+
+const modelsForPicker=byok.listProviders({providers:[
+  {id:'nvidia',label:'NVIDIA NIM',model:'mock-fast'},{id:'groq',label:'Groq',model:'mock-groq'},
+  {id:'nvidia',label:'NVIDIA NIM',model:'mock-code'},{id:'nvidia',label:'NVIDIA NIM',model:'mock-fast'},
+  {id:'invalid/provider',label:'Invalid',model:'bad'},{id:'openai',label:'OpenAI',model:''}
+]});
+assert.deepEqual(byok.groupProviders(modelsForPicker),[
+  {id:'nvidia',label:'NVIDIA NIM',models:['mock-fast','mock-code']},
+  {id:'groq',label:'Groq',models:['mock-groq']}
+]);
+console.log('Company/model picker groups approved options and prevents cross-company selection.');

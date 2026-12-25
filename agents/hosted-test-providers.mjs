@@ -1,5 +1,5 @@
 // Deliberately separate from Agent Mode and normal cloud conversation. The operator
-// pins a single text model per provider, explicitly approves testers, and reserves
+// allowlists text models per provider, explicitly approves testers, and reserves
 // an estimated cost before every upstream request. Nothing here takes a URL or
 // credentials from a browser.
 import { looksSensitive } from './sensitive.mjs';
@@ -33,7 +33,7 @@ const providers = Object.freeze([
   }),
 ]);
 export const testLimits = Object.freeze({ inputBytes: 4096, outputTokens: 512, userMinute: 2,
-  userDay: 5, totalDay: 25, userMicros: 50_000, totalMicros: 250_000 });
+  userDay: 5, totalDay: 25, userMicros: 50_000, totalMicros: 250_000, modelsPerProvider: 10 });
 const csv = (value) => typeof value === 'string' ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
 export function isHostedTester(env, username) {
   // Exact, validated login username. Add only AFTER verifying a tester owns
@@ -47,32 +47,48 @@ function containsProviderSecret(env, text) {
     return typeof secret === 'string' && secret.length >= 8 && text.includes(secret);
   });
 }
-function configured(env, provider) {
-  if (!provider || !csv(env.VEYRA_HOSTED_TEST_PROVIDERS).includes(provider.id)) return null;
+function configuredModels(env, provider) {
+  if (!provider || !csv(env.VEYRA_HOSTED_TEST_PROVIDERS).includes(provider.id)) return [];
   const key = env[provider.keyEnv || `${provider.prefix}_API_KEY`];
-  const model = env[provider.modelEnv || `${provider.prefix}_MODEL`];
   const rawCost = env[`${provider.prefix}_TEST_MAX_COST_MICROS`];
   const cost = Number(rawCost);
   if (typeof key !== 'string' || !/^[\x21-\x7e]{8,4096}$/.test(key) ||
-      typeof model !== 'string' || model.length > 150 ||
-      !(provider.modelPattern || /^[a-zA-Z0-9_.:/-]+$/).test(model) || looksSensitive(model) || containsProviderSecret(env, model) ||
       !/^[1-9][0-9]{0,4}$/.test(rawCost || '') || !Number.isSafeInteger(cost) || cost > testLimits.userMicros)
-    return null;
+    return [];
+  // The optional explicit list replaces the legacy pinned model. A malformed,
+  // empty, or overlong explicit list disables the provider rather than falling back.
+  const list = env[`${provider.prefix}_TEST_MODELS`];
+  const models = list === undefined
+    ? [env[provider.modelEnv || `${provider.prefix}_MODEL`]]
+    : typeof list === 'string' && list.length <= testLimits.modelsPerProvider * 151
+      ? list.split(',').map(s => s.trim()) : [];
+  if (!models.length || models.length > testLimits.modelsPerProvider ||
+      models.some(model => typeof model !== 'string' || !model.length || model.length > 150 ||
+        !(provider.modelPattern || /^[a-zA-Z0-9_.:/-]+$/).test(model) || model.includes('://') ||
+        looksSensitive(model) || containsProviderSecret(env, model))) return [];
   let endpoint = provider.endpoint;
-  if (provider.id === 'gemini') endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
   if (provider.id === 'cloudflare') {
     const account = env.CLOUDFLARE_ACCOUNT_ID;
-    if (typeof account !== 'string' || !/^[a-f0-9]{32}$/i.test(account)) return null;
+    if (typeof account !== 'string' || !/^[a-f0-9]{32}$/i.test(account)) return [];
     endpoint = `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`;
   }
-  return { ...provider, key, model, cost, endpoint };
+  return [...new Set(models)].map(model => ({ ...provider, key, model, cost,
+    endpoint: provider.id === 'gemini'
+      ? `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`
+      : endpoint }));
+}
+function configured(env, provider, model) {
+  const options = configuredModels(env, provider);
+  // Old clients may omit the model only when the choice is unambiguous.
+  return model === undefined ? (options.length === 1 ? options[0] : null)
+    : options.find(p => p.model === model) || null;
 }
 export function configuredTestProviders(env) {
-  return providers.map((p) => configured(env, p)).filter(Boolean)
+  return providers.flatMap(p => configuredModels(env, p))
     .map(({ id, label, model }) => ({ id, label, model }));
 }
-export function isConfiguredTestProvider(env, id) {
-  return !!configured(env, providers.find((p) => p.id === id));
+export function isConfiguredTestProvider(env, id, model) {
+  return !!configured(env, providers.find((p) => p.id === id), model);
 }
 async function reserve(db, key, window, amount, limit) {
   const row = await db.prepare(`INSERT INTO quota (key,window,used) VALUES (?,?,?)
@@ -81,8 +97,8 @@ async function reserve(db, key, window, amount, limit) {
     RETURNING used`).bind(key, window, amount, limit).first();
   return !!row && row.used <= limit;
 }
-export async function reserveHostedTest(env, uid, id, now = Date.now()) {
-  const p = configured(env, providers.find((p) => p.id === id));
+export async function reserveHostedTest(env, uid, id, now = Date.now(), model) {
+  const p = configured(env, providers.find((p) => p.id === id), model);
   if (!p || !uid) return false;
   const day = Math.floor(now / 86400000), minute = Math.floor(now / 60000);
   const db = env.DB;
@@ -112,8 +128,8 @@ async function readSmallJson(res) {
   finally { reader.releaseLock(); }
 }
 const validText = (value) => typeof value === 'string' ? value.trim() : '';
-export async function generateHostedTest(env, id, messages, signal, fetcher = fetch) {
-  const p = configured(env, providers.find((v) => v.id === id));
+export async function generateHostedTest(env, id, messages, signal, fetcher = fetch, model) {
+  const p = configured(env, providers.find((v) => v.id === id), model);
   if (!p) return { status: 403, error: 'Provider test access is unavailable.' };
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key}` };
   let payload = { model: p.model, messages, stream: false, [p.tokenField || 'max_tokens']: testLimits.outputTokens };

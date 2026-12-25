@@ -146,3 +146,42 @@ test('operator cost reservations are independently capped, including across prov
   assert.equal(raw.prepare('SELECT used FROM quota WHERE key=?').get('hosted-test/cost/all').used,240000);
   raw.close();
 });
+
+
+test('explicit model lists replace legacy models, deduplicate, and fail closed on malformed lists', async () => {
+  const env={...fixture(),GROQ_TEST_MODELS:'mock-fast, mock-code,mock-fast'};
+  assert.deepEqual(configuredTestProviders(env).map(p=>p.model),['mock-fast','mock-code']);
+  for (const selected of [undefined,'mock-chat-model','mock-code-other']) {
+    const r=await generateHostedTest(env,'groq',messages,signal(),()=>assert.fail('not allowlisted'),selected);
+    assert.equal(r.status,403);
+  }
+  const response=await generateHostedTest(env,'groq',messages,signal(),(url,opts)=>{
+    assert.equal(url,'https://api.groq.com/openai/v1/chat/completions');
+    assert.equal(JSON.parse(opts.body).model,'mock-code');
+    return mockReply();
+  },'mock-code');
+  assert.equal(response.model,'mock-code');
+  for (const value of ['', 'mock-fast,', 'mock-fast,https://example.com', 'mock-fast,'+env.GROQ_API_KEY, Array.from({length:11},(_,i)=>'model-'+i).join(',')]) {
+    assert.deepEqual(configuredTestProviders({...env,GROQ_TEST_MODELS:value}),[]);
+  }
+  const gem={...fixture('gemini','GEMINI'),GEMINI_TEST_MODELS:'mock-chat,mock-code'};
+  const result=await generateHostedTest(gem,'gemini',messages,signal(),(url,opts)=>{
+    assert.equal(url,'https://generativelanguage.googleapis.com/v1beta/models/mock-code:generateContent');
+    assert.equal(opts.headers['x-goog-api-key'],gem.GEMINI_API_KEY);
+    return Response.json({candidates:[{content:{parts:[{text:'Works'}]}}]});
+  },'mock-code');
+  assert.equal(result.model,'mock-code');
+  assert.deepEqual(configuredTestProviders({...gem,GEMINI_TEST_MODELS:'mock-chat,../evil'}),[]);
+  assert.deepEqual(configuredTestProviders({...fixture('openrouter','OPENROUTER','vendor/model'),OPENROUTER_TEST_MODELS:'vendor/model,openrouter/auto'}),[]);
+});
+
+test('switching models does not reset quotas or allow a mismatched model', async () => {
+  const {raw,DB}=database(), now=12*3600000;
+  const env={...fixture(),GROQ_TEST_MODELS:'mock-fast,mock-code',DB};
+  assert.equal(await reserveHostedTest(env,'alice','groq',now,'unlisted'),false);
+  assert.equal(await reserveHostedTest(env,'alice','groq',now,'mock-fast'),true);
+  assert.equal(await reserveHostedTest(env,'alice','groq',now,'mock-code'),true);
+  assert.equal(await reserveHostedTest(env,'alice','groq',now,'mock-fast'),false);
+  assert.equal(raw.prepare('SELECT used FROM quota WHERE key=?').get('hosted-test/cost/all').used,2000);
+  raw.close();
+});
