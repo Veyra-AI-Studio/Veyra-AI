@@ -56,3 +56,7 @@ Test caps are 2 requests per minute and 5 per UTC day for each tester, 25 per UT
 - Test providers individually with expendable test credits only after the operator explicitly enables the provider. Never run a real paid inference just to check a configuration without authorization.
 
 Review provider-specific data handling, trial restrictions, and rate limits before using a shared provider or making this available to a public audience.
+
+### NVIDIA NIM preview endpoints
+
+Use the [NVIDIA API catalog](https://build.nvidia.com/models?filters=nimType%3Anim_type_preview) to choose a text-chat model and obtain an NVIDIA Developer API key. NVIDIA's free endpoints are for development/testing, not production. For example, the [Nemotron 3.5 Lightning API reference](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3-5-lightning-30b-a3b-infer) documents `nvidia/nemotron-3.5-lightning-30b-a3b`. Verify it is available to your key and suitable for the existing chat adapter before setting `NVIDIA_MODEL`. Set `NVIDIA_API_KEY` and a conservative positive `NVIDIA_TEST_MAX_COST_MICROS` reservation in the private Render environment, then allowlist `nvidia` and your approved tester usernames. The reservation is not a billing guarantee. Never put the key in browser code or GitHub. The Settings → Connect → Hosted test access section offers the NVIDIA test selector only to configured testers; the catalog link is informational.

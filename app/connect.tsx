@@ -314,12 +314,12 @@ export function Connect({
       </div>
       {page === "Providers" ? (
         <section className="providerStudio" aria-label="Provider and model setup" aria-busy={loading}>
-          <header className="providerStudioIntro">
+          <div className="providerStudioIntro">
             <span className="providerStudioEyebrow"><Plug size={15} aria-hidden="true" /> Model connections</span>
             <h3>Use your own provider</h3>
-            <p>Pick a provider and enter your own API key to load the models you can access. Free quotas, paid credits and subscriptions are managed by the provider, not Veyra.</p>
+            <p>Choose a provider, enter your key, and load the models available to you. Your provider manages usage and billing.</p>
             <p className="providerStudioNote">{portable ? "Veyra Local includes no shared cloud key. OpenAI, Claude and other hosted AI require your own eligible provider API key, even if you have a Veyra account or a consumer AI subscription. Choose an on-device model to work without a key." : "Your own-key connections are separate from the hosted Veyra service. Veyra account eligibility still applies."}</p>
-          </header>
+          </div>
 
           {connection && (
             <div className="providerStudioActive">
@@ -336,12 +336,12 @@ export function Connect({
             </div>
           )}
 
-          <div className="providerStudioCards all" aria-label="Supported providers">
+          <div className="providerStudioCards" aria-label="Supported providers">
             {visibleProviders.map(({p,item}) => (
               <button type="button" key={item} className="providerStudioCard" data-hue="violet"
                 aria-pressed={item === index} disabled={loading || busy} onClick={() => pickProvider(item)}>
                 <ProviderArt index={item}/>
-                <span><strong>{providerArt[item]?.name || p.name}</strong><small>{providerArt[item]?.detail || "Authenticated desktop models"}{!providerAllowed(item, paid, portable)?' · Not enabled':''}</small></span>
+                <span className="providerStudioCardText"><strong>{providerArt[item]?.name || p.name}</strong><small>{providerArt[item]?.detail || "Authenticated desktop models"}</small>{!providerAllowed(item, paid, portable) && <small className="providerStudioLocked">Not enabled</small>}</span>
                 {item === index && <Check className="providerStudioCheck" size={16} aria-hidden="true" />}
               </button>
             ))}

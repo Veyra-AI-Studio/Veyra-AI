@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Cloud, ShieldCheck } from 'lucide-react';
+import { Cloud, ShieldCheck, Cpu, ArrowUpRight } from 'lucide-react';
 
 type HostedProvider = { id: string; label: string; model: string };
 function listProviders(data: unknown): HostedProvider[] {
@@ -60,6 +60,12 @@ export function HostedTest() {
       <div className="providerStudioEyebrow"><Cloud size={15}/> Hosted test access</div>
       <h3>Test a server model</h3>
       <p>Available only to approved testers. The server holds the API key, and sends your test prompt to the selected provider. Do not submit sensitive or personal information.</p>
+    </div>
+    <div className="nvidiaCatalogCard">
+      <div className="nvidiaCatalogHeading"><Cpu size={22} aria-hidden="true"/><div><strong>NVIDIA NIM</strong><small>Free preview endpoints · development and testing</small></div></div>
+      <p>Browse NVIDIA's chat and coding models. To test one here, the workspace administrator configures an eligible model and server-side key. Preview endpoints are not for public production use.</p>
+      <a className="providerStudioLink" href="https://build.nvidia.com/models?filters=nimType%3Anim_type_preview" target="_blank" rel="noopener noreferrer">Browse NVIDIA preview models <ArrowUpRight size={14} aria-hidden="true"/></a>
+      {providers.some(p => p.id === 'nvidia') ? <button className="soft providerStudioLoad" type="button" disabled={busy} onClick={() => {select('nvidia');setReply('');setStatus('');}}>Select NVIDIA NIM for testing</button> : <small>{status === 'Checking tester access…' ? 'Checking NVIDIA access…' : 'NVIDIA is not configured for this account.'}</small>}
     </div>
     {providers.length > 0 && <form className="providerStudioSetup" onSubmit={run}>
       <label className="providerStudioField">Configured provider<select value={selected} onChange={e => { select(e.target.value); setReply(''); setStatus(''); }} disabled={busy}>

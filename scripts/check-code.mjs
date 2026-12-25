@@ -153,14 +153,27 @@ assert.match(markup(false,3),/isn’t enabled for this account/);
 assert.doesNotMatch(markup(false,3),/LM Studio/);
 assert.match(markup(true,9),/LM Studio API token \(required\)/);
 assert.match(markup(true,9),/127\.0\.0\.1:1234/);
-const prefsMarkup=portable=>byok.renderToStaticMarkup(byok.createElement(byok.Preferences,{
+const prefsMarkup=(portable,overrides={})=>byok.renderToStaticMarkup(byok.createElement(byok.Preferences,{
   wanted:'', directory(){}, startConnect:true, only:false, appearance:null, paid:false,
   managedBilling:false, connect(){}, active:'', label:'', local:false, native:false,
   cloud:false, busy:false, extra:[], select(){}, portable, name:'', rename(){}, save(){},
-  clear(){}, history:false, close(){}, discord:'', voice:false, uncached:false
+  clear(){}, history:false, close(){}, discord:'', voice:false, uncached:false, ...overrides
 }));
 assert.match(prefsMarkup(false),/Test a server model/);
 assert.doesNotMatch(prefsMarkup(true),/Test a server model/);
+assert.match(markup(false,0),/<div class="providerStudioIntro">/);
+assert.doesNotMatch(markup(false,0),/<header class="providerStudioIntro">/);
+assert.match(prefsMarkup(false),/Browse NVIDIA preview models/);
+assert.doesNotMatch(prefsMarkup(true),/Browse NVIDIA preview models/);
+const hostedAccount=prefsMarkup(false,{startConnect:false,startAccount:true,username:'verified-name',name:'Custom display'});
+assert.match(hostedAccount,/class="vpAccountDetails"[\s\S]*?<strong>verified-name<\/strong>/);
+assert.match(hostedAccount,/aria-label="Display name"[^>]*value="Custom display"/);
+assert.match(hostedAccount,/<form[^>]*action="\/logout"[^>]*method="post"/);
+assert.doesNotMatch(hostedAccount,/Test a server model/);
+const localAccount=prefsMarkup(true,{startConnect:false,startAccount:true,name:'Local name'});
+assert.match(localAccount,/No account required/);
+assert.match(localAccount,/Sign in to Veyra Cloud/);
+assert.doesNotMatch(localAccount,/action="\/logout"/);
 
 const mockTurns=[{role:'system',content:'Only mock chat'},{role:'user',content:'Hello'}];
 let calls=0;

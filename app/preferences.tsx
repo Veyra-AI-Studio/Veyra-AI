@@ -32,6 +32,7 @@ type Props = {
   wanted: string;
   directory: (id?: string) => void;
   startConnect: boolean;
+  startAccount?: boolean;
   only: boolean;
   appearance: React.ReactNode;
   connection?: Connection;
@@ -59,7 +60,7 @@ type Props = {
   uncached: boolean;
 };
 export function Preferences(p: Props) {
-  const [tab, view] = useState(p.only ? 'Models' : p.startConnect ? 'Connect' : 'Appearance'),
+  const [tab, view] = useState(p.only ? 'Models' : p.startConnect ? 'Connect' : p.startAccount ? 'Account' : 'Appearance'),
     [adding, add] = useState(false),
     [id, type] = useState(''),
     [problem, warn] = useState(''),
@@ -378,7 +379,15 @@ export function Preferences(p: Props) {
               </>
             ) : tab === 'Account' ? (
               <>
-                {p.username && <p className="accountLabel">Signed in as <strong>{p.username}</strong></p>}
+                <div className="vpAccountCard">
+                  <span className="vpAccountAvatar" aria-hidden="true">{p.username ? p.username.charAt(0).toUpperCase() : <UserRound />}</span>
+                  <div className="vpAccountDetails">
+                    <small>{p.portable ? 'Local workspace' : p.username ? 'Your Veyra account' : 'Guest workspace'}</small>
+                    <strong>{p.username || p.name || 'My workspace'}</strong>
+                    <p>{p.portable ? 'No account required' : p.username ? 'Signed in' : 'Not signed in'}</p>
+                  </div>
+                  {!p.portable && p.username && <form className="vpAccountSignout" method="post" action="/logout"><button type="submit"><LogOut /> Sign out</button></form>}
+                </div>
                 {p.portable && <div className="localCloudAccount">
                   <b>Veyra Cloud (optional)</b>
                   <p>Keep using Local without signing in, or open the hosted Render workspace in a separate browser tab. Local chats, model keys and settings are not uploaded or synced.</p>
@@ -386,7 +395,7 @@ export function Preferences(p: Props) {
                 </div>}
                 <label>
                   Display name
-                  <input
+                  <input aria-label="Display name"
                     value={p.name}
                     onChange={(e) => p.rename(e.target.value)}
                     onBlur={p.save}
@@ -402,7 +411,7 @@ export function Preferences(p: Props) {
                   ['Discord', p.discord, MessageCircle],
                   ['GitHub', 'https://github.com/Veyra-AI-Studio/Veyra-AI', GitBranch],
                 ])}
-                {!p.portable && <p>Use Sign out in the sidebar to end your workspace session.</p>}
+                {!p.portable && p.username && <p>Your display name is separate from the username you use to sign in.</p>}
               </>
             ) : (
               <>

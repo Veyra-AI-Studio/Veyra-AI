@@ -88,6 +88,7 @@ type Overlay =
   | 'plugins'
   | 'providers'
   | 'settings'
+  | 'account'
   | 'models'
   | 'studio'
   | 'download'
@@ -366,7 +367,7 @@ export default function Assistant({
     search('');
     if (m === 'search') setScope('All');
     show(m);
-    if (m === 'settings' || m === 'providers') identify(prefs.name);
+    if (m === 'settings' || m === 'providers' || m === 'account') identify(prefs.name);
 
   }
   function cancel() {
@@ -782,7 +783,7 @@ export default function Assistant({
         {portable && (
           <a className="studio cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={19} />Sign in to Veyra Cloud</a>
         )}
-        <button className="account" onClick={() => present('settings')} aria-label={accountUsername ? 'Settings, signed in as ' + accountUsername : 'Settings'}>
+        <button className="account" onClick={() => present('account')} aria-label={accountUsername ? 'Settings, signed in as ' + accountUsername : 'Settings'}>
           <span className="avatar">
             {(accountUsername || prefs.name) ? (accountUsername || prefs.name)[0].toUpperCase() : <UserRound size={18} />}
           </span>
@@ -819,7 +820,7 @@ export default function Assistant({
         </button>
       </div>
       <Health />
-      {accountUsername && <button className="accountIdentity" onClick={() => present('settings')} title={'Signed in as ' + accountUsername} aria-label={'Account settings, signed in as ' + accountUsername}><UserRound size={16}/><span>{accountUsername}</span></button>}
+      {accountUsername && <button className="accountIdentity" onClick={() => present('account')} title={'Signed in as ' + accountUsername} aria-label={'Account settings, signed in as ' + accountUsername}><UserRound size={16}/><span>{accountUsername}</span></button>}
       {portable && <a className="accountIdentity cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" title="Open a separate cloud sign-in"><Cloud size={16}/><span>Cloud sign-in</span></a>}
       <div className={'temp ' + (temporary ? 'checked' : '')}>
         <button
@@ -1535,10 +1536,11 @@ export default function Assistant({
           </div>
         </Modal>
       )}
-      {(modal === 'settings' || modal === 'models' || modal === 'providers') && (
+      {(modal === 'settings' || modal === 'models' || modal === 'providers' || modal === 'account') && (
         <Modal title={modal === 'models' ? 'Model market' : 'Settings'} close={close}>
           <Preferences
             startConnect={modal === 'providers'}
+            startAccount={modal === 'account'}
             wanted={wanted}
             directory={(id = '') => {
               prefer(id);
