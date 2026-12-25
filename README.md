@@ -67,6 +67,15 @@ npm install @lowtidecoder/veyra-support@1.0.0
 
 Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. Every release, beta prerelease and stable tag alike, keeps the `veyra-ai-<version>.tar.gz` bundle and its `.sha256` checksum on [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases); the tag itself is the source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
 
+## Community and release security
+
+- [Report bugs or request features](https://github.com/Veyra-AI-Studio/Veyra-AI/issues).
+- [Browse official releases](https://github.com/Veyra-AI-Studio/Veyra-AI/releases).
+- [Verify Windows downloads](docs/windows-release-verification.md) before running them.
+- Join the [Veyra AI Discord](https://discord.gg/SpGRKHrmAe) to share feedback and discuss contributions.
+
+Windows binaries without trusted code signing are identified as unsigned. Never disable operating system security protections to install them.
+
 ## For developers
 
 Use Node.js 24 or later. Run `npm ci`, `npm run build` and `npm test` before submitting a change. Keep provider credentials and optional Stripe billing secrets out of Git.
