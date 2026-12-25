@@ -43,13 +43,13 @@ export function memberAuth({ db, env, accounts, origin }) {
       return (await derive(password, Buffer.from(salt,'hex'), 32, {N:32768,r:8,p:3,maxmem:64*1024*1024})).toString('hex');
     } finally { active--; }
   }
-  function signedIn(req) {
+  async function signedIn(req) {
     const token = cookieValue(req,sessionName);
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return;
     const row = db.prepare('SELECT owner,credential,expires FROM member_sessions WHERE token_hash=?').bind(sha(token)).first();
     if (row && row.expires > Date.now() && fingerprint(row.owner) === row.credential) return row.owner;
   }
-  function start(req,res,owner,destination) {
+  async function start(req,res,owner,destination) {
     const previous = cookieValue(req,sessionName);
     if (previous && /^[a-f0-9]{64}$/.test(previous))
       db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(sha(previous)).run();
@@ -60,7 +60,7 @@ export function memberAuth({ db, env, accounts, origin }) {
     res.writeHead(303,{Location:destination,'Set-Cookie':[cookie(sessionName,token,ttl/1000,secure),cookie(blockedName,'',0,secure)]});
     res.end();
   }
-  function logout(req,res) {
+  async function logout(req,res) {
     const token=cookieValue(req,sessionName);
     if (token && /^[a-f0-9]{64}$/.test(token)) db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(sha(token)).run();
     res.writeHead(303,{Location:'/?page=home','Set-Cookie':[cookie(sessionName,'',0,secure),cookie(blockedName,'1',ttl/1000,secure)]});
@@ -86,7 +86,7 @@ export function memberAuth({ db, env, accounts, origin }) {
     }
     if (req.method!=='POST') {res.writeHead(405,{Allow:'GET, POST'});res.end();return true;}
     if (!safeTransport || req.headers.origin!==origin || req.headers['sec-fetch-site']==='cross-site') {res.writeHead(403);res.end();return true;}
-    if (mode==='logout') { logout(req,res);return true; }
+    if (mode==='logout') { await logout(req,res);return true; }
     if (!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) {res.writeHead(415);res.end();return true;}
     let bytes=0; const chunks=[];
     for await (const chunk of req) {if ((bytes+=chunk.length)>4096) {res.writeHead(413);res.end();return true;}chunks.push(chunk);}
@@ -107,16 +107,16 @@ export function memberAuth({ db, env, accounts, origin }) {
       const salt=randomBytes(16).toString('hex'), derived=await hash(password,salt), owner=memberId();
       const result=db.prepare('INSERT OR IGNORE INTO member_accounts SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM member_accounts)<100').bind(owner,normalized,salt,derived,Date.now()).run();
       if (!result.meta.changes) {error('Registration is unavailable; choose another username or contact the owner.',409);return true;}
-      start(req,res,owner,destination);return true;
+      await start(req,res,owner,destination);return true;
     }
     if (Buffer.byteLength(password)>256 || !username || username.length>48) {error('Invalid username or password.',401);return true;}
     if(accounts.has(username) && equal(accounts.get(username),password)) {
-      start(req,res,username,destination);return true;
+      await start(req,res,username,destination);return true;
     }
     const row=nameFor(normalized);
     const candidate=await hash(password,row?.salt || fakeSalt);
     if (!row || !equal(candidate,row.hash)) {error('Invalid username or password.',401);return true;}
-    start(req,res,row.id,destination); return true;
+    await start(req,res,row.id,destination); return true;
   }
   return {handle,signedIn,enabled,preview,member: id=>!!id && !accounts.has(id) && /^member_[a-f0-9]{32}$/.test(id),basicBlocked: req=>cookieValue(req,blockedName)==='1'};
 }
