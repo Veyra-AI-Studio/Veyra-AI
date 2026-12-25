@@ -99,3 +99,19 @@
 
 .gateway .localLegacyLink{font-size:13px;color:#bbb3dc;text-decoration:underline;text-underline-offset:3px;justify-content:center;margin-top:13px}
 .localWindowsNote{border:1px solid #c1adff38;background:#201b35;border-radius:12px;padding:14px;margin:16px 0;color:#e4d9ff}.localWindowsNote strong{font-size:15px}.localWindowsNote p{font-size:13px;line-height:1.6;margin:7px 0 0}
+
+/* Keep footer navigation independent of the gateway's global nav/link layout. */
+.gateway .studioFooter{text-align:left;width:100%;box-sizing:border-box}
+.gateway .studioFooter .footerInner{box-sizing:border-box;width:100%;max-width:1200px;padding:28px clamp(20px,4vw,48px) 0;margin-inline:auto}
+.gateway .studioFooter .footerGrid{grid-template-columns:minmax(220px,1.35fr) repeat(3,minmax(0,1fr));gap:28px;align-items:start;padding-bottom:22px}
+.gateway .studioFooter .footerBrand{display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+.gateway .studioFooter .footerBrand p{margin:12px 0 14px;max-width:260px}
+.gateway .studioFooter .footerMark,.gateway .studioFooter .footerDownload{display:inline-flex;align-items:center;justify-content:flex-start;align-self:flex-start;width:auto;max-width:100%;margin:0;text-align:left}
+.gateway .studioFooter nav.footerGroup{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;padding:0;margin:0;border:0;box-shadow:none;background:none;text-align:left;min-width:0}
+.gateway .studioFooter nav.footerGroup h2{margin:3px 0 8px}
+.gateway .studioFooter nav.footerGroup a{display:flex;justify-content:flex-start;align-items:center;min-height:30px;width:fit-content;max-width:100%;padding:3px 0;margin:0;border:0;text-align:left}
+.gateway .studioFooter .footerBottom{justify-content:center;gap:8px 24px;min-height:48px;padding:8px 0;text-align:center}
+.gateway .studioFooter .footerBottom a{display:inline-flex;justify-content:center;align-items:center;gap:6px;margin:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:850px){.gateway .studioFooter .footerGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.gateway .studioFooter .footerBrand{grid-row:auto}}
+@media(max-width:580px){.gateway .studioFooter .footerInner{padding:24px 20px 0}.gateway .studioFooter .footerGrid{gap:20px 16px}.gateway .studioFooter .footerBrand{grid-column:1/-1}.gateway .studioFooter nav.footerGroup a{min-height:44px}.gateway .studioFooter .footerBottom{flex-direction:column;align-items:center;gap:0}.gateway .studioFooter .footerBottom a{min-height:44px}}
+@media(max-width:360px){.gateway .studioFooter .footerGrid{grid-template-columns:1fr;gap:16px}.gateway .studioFooter .footerBrand{grid-column:auto}}
