@@ -103,3 +103,63 @@
 @media(max-width:850px){.gateway .studioFooter .footerGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.gateway .studioFooter .footerBrand{grid-row:auto}}
 @media(max-width:580px){.gateway .studioFooter .footerInner{padding:24px 20px 0}.gateway .studioFooter .footerGrid{gap:20px 16px}.gateway .studioFooter .footerBrand{grid-column:1/-1}.gateway .studioFooter nav.footerGroup a{min-height:44px}.gateway .studioFooter .footerBottom{flex-direction:column;align-items:center;gap:0}.gateway .studioFooter .footerBottom a{min-height:44px}}
 @media(max-width:360px){.gateway .studioFooter .footerGrid{grid-template-columns:1fr;gap:16px}.gateway .studioFooter .footerBrand{grid-column:auto}}
+
+/* The download reminder is not a workspace sidebar. Keep it in the page flow
+   and override the generic <aside> rules for both small and large screens. */
+.gateway .studioHome .localOffer {
+  position:relative;
+  z-index:auto;
+  flex:none;
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) auto 36px;
+  align-items:center;
+  gap:12px;
+  width:min(100%,760px);
+  min-width:0;
+  max-width:100%;
+  margin:24px auto 0;
+  padding:14px 16px;
+  border:1px solid #bfaeff30;
+  border-radius:14px;
+  background:#141323;
+  box-shadow:0 8px 24px #05051035;
+  text-align:left;
+  color:#f1efff;
+}
+.localOfferIcon {
+  width:42px;height:42px;display:grid;place-items:center;flex:none;
+  color:#c5b6ff;background:#bfaeff13;border:1px solid #bfaeff30;border-radius:11px;
+}
+.localOfferBody {min-width:0;overflow-wrap:anywhere}
+.localOfferBody strong {display:block;font-size:14px;font-weight:700;line-height:1.35}
+.localOfferBody p {font-size:12px;line-height:1.5;color:#aaa8c3;margin:4px 0 0}
+.gateway .studioHome .localOfferAction {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:40px;padding:8px 12px;border-radius:9px;border:1px solid #bfaeff48;
+  background:#272143;color:#e6dcff;font-size:12px;font-weight:650;line-height:1.35;
+  white-space:nowrap;text-decoration:none;
+}
+.gateway .studioHome .localOfferAction:hover {background:#352b58;border-color:#bfaeff88;color:#fff;text-decoration:none}
+.gateway .studioHome .localOfferClose {
+  width:36px;height:36px;border-radius:9px;color:#aaa8c3;background:transparent;
+  border:1px solid transparent;align-self:center;
+}
+.gateway .studioHome .localOfferClose:hover {color:#fff;background:#ffffff0c;border-color:#ffffff15}
+.gateway .studioHome .localOffer :is(a,button):focus-visible {outline:2px solid #bfaeff;outline-offset:3px}
+@media(max-width:600px) {
+  .gateway .studioHome .localOffer {
+    grid-template-columns:36px minmax(0,1fr) 44px;
+    padding:12px;gap:9px;
+  }
+  .localOfferIcon {width:36px;height:36px}
+  .localOfferBody {grid-column:2;grid-row:1}
+  .gateway .studioHome .localOfferClose {grid-column:3;grid-row:1;width:44px;height:44px}
+  .gateway .studioHome .localOfferAction {
+    grid-column:2 / -1;grid-row:2;justify-self:start;max-width:100%;
+    min-height:44px;white-space:normal;
+  }
+}
+@media(max-width:360px) {
+  .gateway .studioHome .localOffer {gap:7px;padding:10px}
+  .localOfferBody strong {font-size:13px}
+}

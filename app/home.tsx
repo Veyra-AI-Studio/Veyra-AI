@@ -59,8 +59,9 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
     </section>
     {localOffer&&!signedIn&&!error&&<aside className="localOffer" aria-label="Veyra Local download" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();dismissLocalOffer();}}}>
       <div className="localOfferIcon"><Download size={19} aria-hidden="true"/></div>
-      <div className="localOfferBody"><strong>Prefer to work on your device?</strong><p>Veyra Local runs without an account. Open the cloud workspace separately whenever you want.</p><a href="/?page=download" onClick={dismissLocalOffer}>Get Veyra Local <ArrowRight size={15} aria-hidden="true"/></a></div>
-      <button type="button" className="localOfferClose" onClick={dismissLocalOffer} aria-label="Dismiss local download reminder"><X size={19}/></button>
+      <div className="localOfferBody"><strong>Prefer to work locally?</strong><p>Run Veyra on your device. No account required.</p></div>
+      <a className="localOfferAction" href="/?page=download" onClick={dismissLocalOffer}>Download Veyra Local <ArrowRight size={15} aria-hidden="true"/></a>
+      <button type="button" className="localOfferClose" onClick={dismissLocalOffer} aria-label="Dismiss local download reminder"><X size={19} aria-hidden="true"/></button>
     </aside>}
     {!signedIn&&<p className="studioFinePrint studioLegal">By signing in, you agree to the <a href="/?page=terms">Terms</a> and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.</p>}
   </main>
