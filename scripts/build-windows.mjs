@@ -15,8 +15,18 @@ const config=JSON.parse(readFileSync(join(www,'api/config.json'),'utf8'));
 if(release.version!==version||config.scope!=='local'||config.admin!==false||config.cloud!==false||('username' in config)) throw Error('Invalid local release metadata');
 const files=['index.html','client.js','client.css','favicon.svg','release.json','api/config.json','api/billing.json','dusk.png','orb.png','veyra-ai.png','veyra-echo.png','inter.woff2','manrope.woff2','LICENSE-inter.txt','LICENSE-manrope.txt','client.js.LEGAL.txt','auth.css','billing.html','legal.html','echo.html','echo-terms.html','echo-privacy.html','echo.webp','engine/cache.js','engine/local.js','engine/veyra.js','engine/LICENSE-onnxruntime.txt','engine/LICENSE-transformers.txt','engine/README.md'];
 const required=new Set(['index.html','client.js','client.css','release.json','api/config.json','api/billing.json','engine/cache.js','engine/local.js','engine/veyra.js']);
+// Fail closed if a bundled component is missing its expected license notice.
+for (const [asset, notice] of [
+ ['inter.woff2','LICENSE-inter.txt'],
+ ['manrope.woff2','LICENSE-manrope.txt'],
+ ['engine/transformers.min.js','engine/LICENSE-transformers.txt'],
+]) {
+ if (files.includes(asset) && readdirSync(dirname(join(www,asset))).includes(asset.split('/').at(-1))) required.add(notice);
+}
+required.add('client.js.LEGAL.txt');
 const engine=join(www,'engine');
 for(const f of readdirSync(engine)) if(/^(transformers\.min\.js|ort-wasm[a-z0-9._-]+\.(mjs|wasm))$/.test(f))files.push('engine/'+f);
+if (files.some(name=>/^engine\/ort-wasm.*\.(mjs|wasm)$/.test(name))) required.add('engine/LICENSE-onnxruntime.txt');
 const stage=mkdtempSync(join(tmpdir(),'veyra-windows-'));
 try {
  const root=realpathSync(www);
