@@ -146,8 +146,8 @@ jobs:
             }
             if (-not $ready) { throw 'Local service did not start.' }
             if ($config.scope -ne 'local' -or $config.admin -ne $false -or $config.cloud -ne $false) { throw 'Unexpected local configuration.' }
-            $home = Invoke-WebRequest -Uri 'http://127.0.0.1:47831/' -TimeoutSec 5
-            if ($home.StatusCode -ne 200 -or $home.Content -notmatch 'Veyra') { throw 'Local homepage unavailable.' }
+            $homepageResponse = Invoke-WebRequest -Uri 'http://127.0.0.1:47831/' -TimeoutSec 5
+            if ($homepageResponse.StatusCode -ne 200 -or $homepageResponse.Content -notmatch 'Veyra') { throw 'Local homepage unavailable.' }
           } finally {
             $process.Refresh()
             if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
