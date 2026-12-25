@@ -13,7 +13,7 @@ import { Status, Banner } from "./signals";
 import Assistant from "./assistant";
 import { Home } from "./home";
 import type { Brand } from "./shared";
-const repo = "https://github.com/lowtidecoder/Veyra-AI";
+const repo = "https://github.com/Veyra-AI-Studio/Veyra-AI";
 export default function Entry({
   initialBrand,
   hosted = false,
@@ -232,13 +232,13 @@ export default function Entry({
             <div>
               <a
                 className="enterBtn"
-                href="https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-Echo"
+                href="https://render.com/deploy?repo=https://github.com/Veyra-AI-Studio/Veyra-Echo"
               >
                 Deploy to Render <ArrowUpRight size={16} />
               </a>
               <a
                 className="webLink"
-                href="https://github.com/lowtidecoder/Veyra-Echo"
+                href="https://github.com/Veyra-AI-Studio/Veyra-Echo"
               >
                 Bot setup guide <ArrowRight size={16} />
               </a>
@@ -384,49 +384,45 @@ export default function Entry({
       ) : (
         <Home brand={brand} signin={signin} signedIn={signedIn} registration={registration} error={phase === "error"} hosted={hosted} />
       )}
-      {page !== "download" && (
-        <a className="localLink" href="/?page=download">
-          <Download size={16} />
-          Download Veyra Local
-        </a>
-      )}
-      <a
-        className="echoLink"
-        href={discord || "/?page=discord"}
-        target="_blank"
-        rel="noreferrer"
-      >
-        <MessagesSquare size={16} />
-        <strong>Veyra Echo</strong> · Discord community{" "}
-        <ArrowUpRight size={14} />
-      </a>
-      <div className="entryBase">
-        <a href={repo + "#readme"} target="_blank" rel="noreferrer">
-          <Code2 size={17} />
-          Open-source app · MIT
-        </a>
-        <a
-          className="credit"
-          href="https://guns.lol/lowtidecoder"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Made with love by LowTideCoder <span aria-hidden="true">♥</span>
-        </a>
-        <div>
-          <a
-            style={{ textDecoration: "underline" }}
-            target="_blank"
-            rel="noreferrer"
-            href="/legal.html"
-          >
-            Legal &amp; privacy
-          </a>
-          <a href="/?page=terms">Terms of Service</a>
-          <a href="/?page=privacy">Privacy Policy</a>
-          <a href="/billing.html">Billing &amp; refunds</a>
+      <footer className="studioFooter" aria-label="Site footer">
+        <div className="footerInner">
+          <div className="footerGrid">
+            <div className="footerBrand">
+              <a className="footerMark" href="/?page=home">
+                <img src={logo} alt="" width="36" height="36" />
+                <span>{name}<small>OPEN-SOURCE AI</small></span>
+              </a>
+              <p>One workspace for chat, code and local AI. Your models, your choice.</p>
+              {page !== "download" && <a className="footerDownload" href="/?page=download"><Download size={16} aria-hidden="true" /> Get Veyra Local <ArrowRight size={15} aria-hidden="true" /></a>}
+            </div>
+            <nav className="footerGroup" aria-label="Explore Veyra">
+              <h2>Explore</h2>
+              <a href="/?page=home">Home</a>
+              <a href="/?page=status">Service status</a>
+              <a href="https://veyra-ai-studio.github.io/Veyra-AI/">Documentation <ArrowUpRight size={13}/></a>
+              <a href="https://veyra-ai-studio.github.io/Veyra-AI/api/">Developer API <ArrowUpRight size={13}/></a>
+            </nav>
+            <nav className="footerGroup" aria-label="Community">
+              <h2>Community</h2>
+              <a href="/echo.html">Veyra Echo</a>
+              <a href={discord || "/?page=discord"}>Discord community <ArrowUpRight size={13}/></a>
+              <a href={repo}>Source on GitHub <ArrowUpRight size={13}/></a>
+              <a href={repo + "/releases"}>Release notes <ArrowUpRight size={13}/></a>
+            </nav>
+            <nav className="footerGroup" aria-label="Legal">
+              <h2>Legal</h2>
+              <a href="/legal.html">Legal &amp; privacy</a>
+              <a href="/?page=terms">Terms of Service</a>
+              <a href="/?page=privacy">Privacy Policy</a>
+              <a href="/billing.html">Billing &amp; refunds</a>
+            </nav>
+          </div>
+          <div className="footerBottom">
+            <a href={repo + "/blob/main/LICENSE"}><Code2 size={15} aria-hidden="true" /> MIT licensed · Open source</a>
+            <a className="footerCredit" href="https://guns.lol/lowtidecoder">Made with love by LowTideCoder <span aria-hidden="true">♥</span></a>
+          </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

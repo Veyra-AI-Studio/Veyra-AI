@@ -3,7 +3,7 @@ import { ProviderArt, providerArt } from './provider-art';
 import type { Brand } from './shared';
 
 const projects = [
-  {name:'Veyra Echo', repo:'lowtidecoder/Veyra-Echo', type:'COMMUNITY PROJECT · DISCORD', image:'/veyra-echo.png', art:'echo', desc:'An open-source Discord AI assistant. Explore its own setup and provider requirements.'},
+  {name:'Veyra Echo', repo:'Veyra-AI-Studio/Veyra-Echo', type:'COMMUNITY PROJECT · DISCORD', image:'/veyra-echo.png', art:'echo', desc:'An open-source Discord AI assistant. Explore its own setup and provider requirements.'},
   {name:'OpenAI Codex', repo:'openai/codex', type:'FEATURED · DEVELOPMENT', image:'', art:'code', desc:'An open-source coding agent. Explore the separate Codex project and its setup.'},
   {name:'Ollama', repo:'ollama/ollama', type:'FEATURED · LOCAL AI', image:'', art:'local', desc:'Run your downloaded models on a computer and connect a local server.'},
   {name:'MCP servers', repo:'modelcontextprotocol/servers', type:'FEATURED · EXTENSIONS', image:'', art:'mcp', desc:'Reference implementations of Model Context Protocol servers. Not auto-installed in Veyra.'},

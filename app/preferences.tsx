@@ -386,7 +386,7 @@ export function Preferences(p: Props) {
                   ['Download Veyra Local', '/?page=download', Download],
                   ['Home', '/?page=home', Globe],
                   ['Discord', p.discord, MessageCircle],
-                  ['GitHub', 'https://github.com/lowtidecoder/Veyra-AI', GitBranch],
+                  ['GitHub', 'https://github.com/Veyra-AI-Studio/Veyra-AI', GitBranch],
                 ])}
                 <p>Close your browser to end the self-hosted login session.</p>
               </>

@@ -378,7 +378,7 @@ export function Lab({
               Download Node order tool
             </a>
             <a
-              href="https://github.com/lowtidecoder/Veyra-AI/blob/main/TRADING.md"
+              href="https://github.com/Veyra-AI-Studio/Veyra-AI/blob/main/TRADING.md"
               target="_blank"
               rel="noreferrer"
             >
