@@ -1,3 +1,4 @@
+import { hostedMemberPool } from './member-pool.mjs';
 import { memberAuth } from './accounts.mjs';
 import { echoStatus } from './agents/echo.mjs';
 import {updater} from './updater.mjs';
@@ -56,7 +57,8 @@ if (accounts.has('admin'))
   env.DB.prepare('INSERT OR IGNORE INTO studio(id,owner,brand) VALUES(1,?,?)')
     .bind('admin', JSON.stringify(defaults))
     .run();
-const auth = memberAuth({db:env.DB,env,accounts,origin});
+const memberPool = await hostedMemberPool(env);
+const auth = memberAuth({db:env.DB,env,accounts,origin,pool:memberPool});
 const digest = (value) => createHash('sha256').update(value).digest();
 async function user(req) {
   const session = await auth.signedIn(req);
