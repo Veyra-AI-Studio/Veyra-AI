@@ -12,7 +12,8 @@ import {
 import { Status, Banner } from "./signals";
 import Assistant from "./assistant";
 import { Home } from "./home";
-import type { Brand } from "./shared";
+import release from "../public/release.json";
+import { cloudWorkspaceUrl, type Brand } from "./shared";
 const repo = "https://github.com/Veyra-AI-Studio/Veyra-AI";
 export default function Entry({
   initialBrand,
@@ -26,6 +27,7 @@ export default function Entry({
     "checking" | "landing" | "opening" | "chat" | "error"
   >("checking");
   const [signedIn, setSignedIn] = useState(false);
+  const [username, setUsername] = useState<string>();
   const [registration, setRegistration] = useState(false);
   const [page, setPage] = useState("");
   useEffect(() => {
@@ -36,10 +38,11 @@ export default function Entry({
     fetch("/api/config", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw Error();
-        const data = (await r.json()) as { scope: string; brand: Brand; registration?: boolean };
+        const data = (await r.json()) as { scope: string; brand: Brand; registration?: boolean; username?: string };
         if (!active) return;
         setBrand(data.brand);
         setRegistration(data.registration === true);
+        setUsername(data.scope !== "guest" ? data.username : undefined);
         setSignedIn(Boolean(data.scope && data.scope !== "guest"));
         setPhase(
           data.scope && data.scope !== "guest" && !section
@@ -114,6 +117,7 @@ export default function Entry({
             {name}
           </a>
           <div className="community">
+            {username && <a className="entryAccount" href="/" title={'Signed in as ' + username}>{username}</a>}
             <a href="/?page=status">Status</a>
             <a
               href={discord || "/?page=discord"}
@@ -147,21 +151,27 @@ export default function Entry({
               <br />
               No Veyra login, API key or subscription required.
             </p>
+            <a className="enterBtn" href={repo + "/releases/tag/v" + release.version}>
+              <Download size={19} /> Windows EXE · {release.version}
+            </a>
+            <small>Windows x64 preview · standalone · signing pending</small>
+            <a className="webLink" href={repo + "/releases/tag/v" + release.version}>Matching ZIP and SHA-256 checksums <ArrowUpRight size={15} /></a>
+            <small><a href={repo + "/blob/v" + release.version + "/docs/code-signing.md"}>Code signing policy and verification</a></small>
             <a
-              className="enterBtn"
-              href="https://veyra-ai-studio.viridmap32.chatgpt.site/Veyra-Local.zip"
+              className="localLegacyLink"
+              href="https://veyra-ai-studio.github.io/Veyra-AI/Veyra-Local.zip"
               download="Veyra-Local.zip"
             >
               <Download size={19} />
-              Download ZIP
+              Download Local v1.6.0 ZIP
             </a>
             <small>
               <a
-                href="https://www.virustotal.com/gui/file/c4056704a2e9ca1d77da72bc13634dd97c7d76943d1cb5a458b7c80b61174e1f?nocache=1"
+                href={repo + "/releases/tag/v1.6.0"}
                 target="_blank"
                 rel="noreferrer"
               >
-                View VirusTotal report ↗
+                Published v1.6.0 release notes ↗
               </a>
             </small>
             <small>
@@ -170,6 +180,8 @@ export default function Entry({
           </div>
           <div className="localSteps">
             <h2>Get started</h2>
+            <div className="localWindowsNote"><strong>Windows executable</strong><p>Get the EXE from the matching release. It opens Veyra Local in your browser without needing Node.js. Check the attached SHA-256 and signing status first. Unsigned beta builds may show a Windows security warning. The ZIP remains available for all platforms.</p></div>
+            <h3>ZIP installation</h3>
             <ol>
               <li>
                 <strong>
@@ -203,11 +215,12 @@ export default function Entry({
               cache is cleared.
             </p>
             <p>
-              Local chat history stays in this browser. Cloud replies, paid
-              features and account sync are available separately on the web.
+              Local chat history stays in this browser. The published Local ZIP
+              is a separate version from the hosted app. You can optionally sign in to
+              the Render workspace without transferring local chats, keys or settings.
             </p>
-            <a className="webLink" href="/">
-              Use Veyra on the web <ArrowRight size={16} />
+            <a className="webLink" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
+              Sign in to Veyra Cloud (optional) <ArrowRight size={16} />
             </a>
           </div>
           <aside className="echoCloud">

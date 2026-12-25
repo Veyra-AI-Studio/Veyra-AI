@@ -140,7 +140,7 @@ export async function loadServiceStatus(signal: AbortSignal, allowFallback: bool
   const backup = new Map<string, StatusRow>();
   if (allowFallback && missing.length) {
     const [saved, direct] = await Promise.all([
-      fetchStatusReport("https://raw.githubusercontent.com/lowtidecoder/Veyra-AI/veyra-health/report.json",
+      fetchStatusReport("https://raw.githubusercontent.com/Veyra-AI-Studio/Veyra-AI/veyra-health/report.json",
         "GitHub report", 4500, 5400000, signal),
       Promise.all(missing.map(async (endpoint) => {
         const row = await probe(endpoint, signal);

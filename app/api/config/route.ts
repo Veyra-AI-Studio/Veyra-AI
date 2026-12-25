@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { currentUsername } from '../../auth';
 import { fallbackModel } from '../../../agents/routing.mjs';
 import { githubAllowlist } from '../../../agents/github.mjs';
 import { publishConfig } from '../../../agents/github-publish.mjs';
@@ -20,7 +21,7 @@ export async function GET() {
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
   const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
-  return json({ ...config, scope, cloud, registration: env.VEYRA_REGISTRATION_ENABLED === 'true' && (env.VEYRA_REGISTRATION_PREVIEW !== 'true' || (env.VEYRA_REGISTRATION_INVITE || '').length >= 16), fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
+  return json({ ...config, scope, username: uid ? currentUsername.getStore() : undefined, cloud, registration: env.VEYRA_REGISTRATION_ENABLED === 'true' && (env.VEYRA_REGISTRATION_PREVIEW !== 'true' || (env.VEYRA_REGISTRATION_INVITE || '').length >= 16), fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
 }
 
 export async function PUT(req: Request) {

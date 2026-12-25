@@ -1,5 +1,5 @@
 export { env } from './runtime.mjs';
-export { current } from './app/auth';
+export { current, currentUsername } from './app/auth';
 export { defaults } from './app/shared';
 export { initial as initialPlan } from './app/plans';
 export * as config from './app/api/config/route';

@@ -1,4 +1,4 @@
 {
-  "version": "1.8.0-beta.1",
-  "notes": "Studio preview: registration, provider gallery, coding API and plugin metadata registry."
+  "version": "1.8.0-beta.2",
+  "notes": "Account identity, optional separate Veyra Cloud sign-in, local download reminder, stock research and paper portfolio, responsive navigation, and release integrity improvements."
 }

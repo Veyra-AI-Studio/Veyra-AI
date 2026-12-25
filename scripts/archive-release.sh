@@ -2,8 +2,8 @@
 set -euo pipefail
 
 version=$(node -p 'require("./package.json").version')
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-  echo "archive-release.sh builds stable releases only; use scripts/archive-beta.sh for a prerelease." >&2
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || {
+  echo "archive-release.sh requires a stable or numbered beta release." >&2
   exit 1
 }
 bundle="veyra-ai-$version"

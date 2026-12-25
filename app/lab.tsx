@@ -143,7 +143,7 @@ export function Lab({
     const [fast, slow] = value.split("/").map(Number);
     return [fast, slow];
   };
-  const result = tab === 3 ? compareEma(
+  const result = tab === 3 || tab === 5 ? compareEma(
     rows, [toPair(periods), toPair(second)], fee === "" ? NaN : Number(fee),
     slippage === "" ? NaN : Number(slippage),
   ) : null;
@@ -309,8 +309,10 @@ export function Lab({
                 )
               }
             >
-              Draft AI review ↗
+              Draft AI chart review ↗
             </button>
+            <button onClick={()=>ask(summary+" · Develop two educational, testable rules-based strategy hypotheses for paper simulation only. Specify entry/exit rules, assumptions, estimated fees/slippage, risk controls, failure modes, and how to evaluate out-of-sample versus a benchmark. Do not predict profits, recommend orders, or use real accounts. "+ (result && !("error" in result) ? "Current EMA simulation "+result.start+" to "+result.end+": "+JSON.stringify(result.strategies.map(item=>({return:item.return,drawdown:item.drawdown,exposure:item.exposure}))) : "Historical simulation unavailable; do not invent results."))}>Draft AI strategy research ↗</button>
+            <small>Uses your selected model only on review; no trade execution or return promises.</small>
           </>
         )}
         {tab === 6 && (
@@ -368,22 +370,9 @@ export function Lab({
         )}
         {tab === 9 && (
           <>
-            <b>Alpaca · US stocks</b>
-            <span>
-              Separate local order tool. Nothing on this page submits orders.
-              Enter a symbol, quantity and limit independently. No attached
-              stops or targets.
-            </span>
-            <a href="/veyra-order.mjs" download>
-              Download Node order tool
-            </a>
-            <a
-              href="https://github.com/Veyra-AI-Studio/Veyra-AI/blob/main/TRADING.md"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Setup and live mode ↗
-            </a>
+            <b>Broker research</b>
+            <span>Open Trading → Portfolio to import read-only account snapshots. Live broker sync is not connected. Paper wallet and strategies never submit orders or move funds.</span>
+            <a href="https://github.com/Veyra-AI-Studio/Veyra-AI/blob/main/TRADING.md" target="_blank" rel="noreferrer">Trading guide ↗</a>
           </>
         )}
       </div>

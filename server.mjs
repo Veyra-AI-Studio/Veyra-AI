@@ -15,6 +15,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   env,
   current,
+  currentUsername,
   defaults,
   initialPlan,
   models,
@@ -179,7 +180,10 @@ createServer(async (req, res) => {
       headers: req.headers,
       body: bytes ? Buffer.concat(chunks) : undefined,
     });
-    const answer = await current.run(id, () => route[req.method](request));
+    const answer = await current.run(id, () => currentUsername.run(
+      route === config && req.method === 'GET' ? auth.username(id) : undefined,
+      () => route[req.method](request),
+    ));
     res.writeHead(answer.status, Object.fromEntries(answer.headers));
     if (answer.body && answer.headers.get('content-type') === agentMediaType)
       await pipeline(Readable.fromWeb(answer.body), res);

@@ -1,4 +1,4 @@
-# Agent Mode acceptance (`lowtidecoder/Veyra-AI#1`)
+# Agent Mode acceptance (`Veyra-AI-Studio/Veyra-AI#1`)
 
 This pass integrates the previously separate Agent Mode beta branches into one review candidate. The following is the scope of the implementation, not a claim that all integrations are deployed or that the issue is closed.
 

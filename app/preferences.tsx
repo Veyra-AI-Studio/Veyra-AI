@@ -1,4 +1,5 @@
 import { Desktop } from './desktop';
+import { cloudWorkspaceUrl } from './shared';
 import { AccountBilling } from './account-billing';
 import { Trial, Discover } from './marketplace';
 import { Connect, manifest, type Connection } from './connect';
@@ -44,6 +45,8 @@ type Props = {
   select: (id: string, extra?: Model[]) => void;
   paid: boolean;
   managedBilling: boolean;
+  username?: string;
+  portable?: boolean;
   name: string;
   rename: (s: string) => void;
   save: () => void;
@@ -370,6 +373,12 @@ export function Preferences(p: Props) {
               </>
             ) : tab === 'Account' ? (
               <>
+                {p.username && <p className="accountLabel">Signed in as <strong>{p.username}</strong></p>}
+                {p.portable && <div className="localCloudAccount">
+                  <b>Veyra Cloud (optional)</b>
+                  <p>Keep using Local without signing in, or open the hosted Render workspace in a separate browser tab. Local chats, model keys and settings are not uploaded or synced.</p>
+                  <a className="cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={18}/> Sign in to Veyra Cloud <ArrowUpRight size={14}/></a>
+                </div>}
                 <label>
                   Display name
                   <input
@@ -383,12 +392,12 @@ export function Preferences(p: Props) {
                 {p.managedBilling && <AccountBilling />}
                 <b>Veyra resources</b>
                 {links([
-                  ['Download Veyra Local', '/?page=download', Download],
-                  ['Home', '/?page=home', Globe],
+                  ['Download Veyra Local', p.portable ? cloudWorkspaceUrl + '?page=download' : '/?page=download', Download],
+                  ['Home', p.portable ? cloudWorkspaceUrl + '?page=home' : '/?page=home', Globe],
                   ['Discord', p.discord, MessageCircle],
                   ['GitHub', 'https://github.com/Veyra-AI-Studio/Veyra-AI', GitBranch],
                 ])}
-                <p>Close your browser to end the self-hosted login session.</p>
+                {!p.portable && <p>Use Sign out in the sidebar to end your workspace session.</p>}
               </>
             ) : (
               <>

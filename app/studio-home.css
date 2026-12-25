@@ -87,3 +87,15 @@
 @media(max-width:850px){.footerGrid{grid-template-columns:minmax(180px,1.4fr) repeat(2,minmax(0,1fr));gap:22px}.footerBrand{grid-row:span 2}.footerGroup{gap:2px}}
 @media(max-width:580px){.footerInner{padding:24px 18px 0}.footerGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;padding-bottom:20px}.footerBrand{grid-column:1/-1;grid-row:auto}.footerBrand p{max-width:100%}.gateway .footerGroup a{min-height:40px;font-size:13px}.footerBottom{padding:12px 0;justify-content:flex-start}.gateway .footerBottom a{min-height:32px}.gateway .mast{flex-wrap:wrap;gap:12px;padding:15px 18px}.gateway .community{gap:11px;flex-wrap:wrap;justify-content:flex-end}.gateway .community a{min-height:36px}}
 @media(max-width:360px){.gateway .mast .community{width:100%;justify-content:space-between}.footerGrid{gap:18px 10px}}
+
+/* A small, dismissible reminder that never blocks the page or sign-in. */
+.localOffer{position:fixed;z-index:8;bottom:calc(20px + env(safe-area-inset-bottom,0px));right:clamp(12px,3vw,40px);width:min(370px,calc(100vw - 24px));display:grid;grid-template-columns:36px minmax(0,1fr) 40px;gap:10px;padding:14px 10px 14px 14px;background:#17162a;border:1px solid #bfaeff50;border-radius:14px;box-shadow:0 12px 42px #060610a0;color:#f4efff}
+.localOfferIcon{width:36px;height:36px;display:grid;place-items:center;background:#272140;color:#d8c8ff;border-radius:10px;flex:none}
+.localOfferBody{min-width:0}.localOfferBody strong{display:block;font-size:13px;line-height:1.35;padding-top:2px}.localOfferBody p{color:#b5b1cf;font-size:12px;line-height:1.45;margin:5px 0 6px}
+.gateway .localOfferBody a{color:#d4c5ff;font-size:13px;font-weight:700;min-height:36px;gap:5px}
+.localOfferClose{display:grid;place-items:center;min-width:40px;min-height:40px;height:40px;background:none;border:0;border-radius:8px;color:#bdb8d5;cursor:pointer}.localOfferClose:hover{background:#ffffff12;color:white}
+.localOfferClose:focus-visible,.gateway .localOffer a:focus-visible{outline:2px solid #bfaeff;outline-offset:2px}
+@media(max-width:580px){.localOffer{bottom:calc(12px + env(safe-area-inset-bottom,0px));right:12px;grid-template-columns:32px minmax(0,1fr) 44px;gap:8px;padding:12px 8px 12px 10px}.localOfferIcon{width:32px;height:32px}.localOfferClose{min-width:44px;min-height:44px}.localOfferBody p{font-size:12px}}
+
+.gateway .localLegacyLink{font-size:13px;color:#bbb3dc;text-decoration:underline;text-underline-offset:3px;justify-content:center;margin-top:13px}
+.localWindowsNote{border:1px solid #c1adff38;background:#201b35;border-radius:12px;padding:14px;margin:16px 0;color:#e4d9ff}.localWindowsNote strong{font-size:15px}.localWindowsNote p{font-size:13px;line-height:1.6;margin:7px 0 0}

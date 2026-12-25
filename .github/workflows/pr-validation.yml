@@ -56,3 +56,50 @@ jobs:
             sleep 1
           done
           exit 1
+
+  local-windows-preview:
+    name: Build unsigned Local Windows preview
+    if: github.repository == 'Veyra-AI-Studio/Veyra-AI' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npm run package:local
+      - name: Build version-matched Windows x64 executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          node scripts/build-windows.mjs dist/Veyra-Local/www "dist/Veyra-Local-${version}-windows-x64.exe"
+          file "dist/Veyra-Local-${version}-windows-x64.exe"
+          (cd dist && sha256sum -c "Veyra-Local-${version}-windows-x64.exe.sha256")
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ github.workspace }}/dist/Veyra-Local-*-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: veyra-local-unsigned-preview
+          path: |
+            dist/Veyra-Local.zip
+            dist/Veyra-Local.zip.sha256
+            dist/Veyra-Local-*-windows-x64.exe
+            dist/Veyra-Local-*-windows-x64.exe.sha256
+          if-no-files-found: error
+          retention-days: 14

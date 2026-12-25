@@ -118,5 +118,10 @@ export function memberAuth({ db, env, accounts, origin }) {
     if (!row || !equal(candidate,row.hash)) {error('Invalid username or password.',401);return true;}
     start(req,res,row.id,destination); return true;
   }
-  return {handle,signedIn,enabled,preview,member: id=>!!id && !accounts.has(id) && /^member_[a-f0-9]{32}$/.test(id),basicBlocked: req=>cookieValue(req,blockedName)==='1'};
+  const username = owner => {
+    if (!owner) return;
+    if (accounts.has(owner) && !/^member_[a-f0-9]{32}$/i.test(owner)) return owner;
+    return rowFor(owner)?.username;
+  };
+  return {handle,signedIn,username,enabled,preview,member: id=>!!id && !accounts.has(id) && /^member_[a-f0-9]{32}$/.test(id),basicBlocked: req=>cookieValue(req,blockedName)==='1'};
 }

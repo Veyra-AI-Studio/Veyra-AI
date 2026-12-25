@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Equities } from "./equities";
+import { PortfolioResearch } from "./portfolio-research";
 import { Modal } from "./parts";
 import { ChartNoAxesCombined, RefreshCw } from "lucide-react";
 type Rate = { date: string; quote: string; rate: number };
@@ -37,7 +38,7 @@ export function Markets({
     [term, edit] = useState(topic),
     [hits, results] = useState<Hit[]>([]),
     [status, report] = useState("");
-  const [view, select] = useState("Analysis");
+  const [view, select] = useState("Stocks & Analysis");
   const [days, range] = useState(30);
   useEffect(() => {
     if (!show || !ratesEnabled || view !== "Currencies") return;
@@ -129,14 +130,16 @@ export function Markets({
     <Modal title="Trading" close={close}>
       <div className="markets">
         <div className="fxbar switchDesk">
-          {["Analysis", "Currencies", "Research"].map((v) => (
+          {["Stocks & Analysis", "Currencies", "Research", "Portfolio"].map((v) => (
             <button aria-pressed={view === v} key={v} onClick={() => select(v)}>
               {v}
             </button>
           ))}
         </div>
-        {view === "Analysis" ? (
+        {view === "Stocks & Analysis" ? (
           <Equities max={max} ask={ask} />
+        ) : view === "Portfolio" ? (
+          <PortfolioResearch ask={ask} />
         ) : view === "Currencies" && !ratesEnabled ? (
           <p role="status">Rates aren’t configured for this account. You can still use Analysis, CSV imports and paper scenarios.</p>
         ) : view === "Currencies" ? (

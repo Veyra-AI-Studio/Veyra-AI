@@ -53,6 +53,7 @@ import {
 } from 'lucide-react';
 import {
   tasks,
+  cloudWorkspaceUrl,
   languages,
   type Focus,
   looksSensitive,
@@ -95,7 +96,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; fallbackModel?: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; username?: string; fallbackModel?: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -161,6 +162,7 @@ export default function Assistant({
   const [wanted, prefer] = useState('');
   const [config, setConfig] = useState<Config | null>(null);
   const brand = config?.brand || initialBrand;
+  const accountUsername = !portable && config?.scope !== 'guest' && config?.scope !== 'offline' ? config?.username : undefined;
   const [prefs, setPrefs] = useState<Prefs>(initPrefs);
   const [chats, setChats] = useState<Chat[]>([]);
   const [folder, filterFolder] = useState('');
@@ -778,11 +780,14 @@ export default function Assistant({
         {!portable && config?.scope && !['offline','guest'].includes(config.scope) && (
           <form method="post" action="/logout"><button className="studio" type="submit"><UserRound size={19} />Sign out</button></form>
         )}
-        <button className="account" onClick={() => present('settings')} aria-label="Settings">
+        {portable && (
+          <a className="studio cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={19} />Sign in to Veyra Cloud</a>
+        )}
+        <button className="account" onClick={() => present('settings')} aria-label={accountUsername ? 'Settings, signed in as ' + accountUsername : 'Settings'}>
           <span className="avatar">
-            {prefs.name ? prefs.name[0].toUpperCase() : <UserRound size={18} />}
+            {(accountUsername || prefs.name) ? (accountUsername || prefs.name)[0].toUpperCase() : <UserRound size={18} />}
           </span>
-          <span className="alias">{prefs.name || 'My workspace'}</span>
+          <span className="alias" title={accountUsername || prefs.name}>{accountUsername || prefs.name || 'My workspace'}</span>
           <Settings size={18} />
         </button>
       </div>
@@ -815,6 +820,8 @@ export default function Assistant({
         </button>
       </div>
       <Health />
+      {accountUsername && <button className="accountIdentity" onClick={() => present('settings')} title={'Signed in as ' + accountUsername} aria-label={'Account settings, signed in as ' + accountUsername}><UserRound size={16}/><span>{accountUsername}</span></button>}
+      {portable && <a className="accountIdentity cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" title="Open a separate cloud sign-in"><Cloud size={16}/><span>Cloud sign-in</span></a>}
       <div className={'temp ' + (temporary ? 'checked' : '')}>
         <button
           aria-label="Temporary chat"
@@ -1562,6 +1569,8 @@ export default function Assistant({
             }}
             paid={paid}
             managedBilling={plans.account.managed}
+            username={accountUsername}
+            portable={portable}
             name={name}
             rename={identify}
             save={() => {

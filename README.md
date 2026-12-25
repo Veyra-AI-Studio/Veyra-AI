@@ -35,7 +35,7 @@ Open **Search chats** and choose **Questions**, **Replies** or **Saved**. Type a
 Install [Docker with Compose](https://docs.docker.com/compose/install/) and Git, then run the following in a terminal.
 
 ```bash
-git clone https://github.com/lowtidecoder/Veyra-AI.git
+git clone https://github.com/Veyra-AI-Studio/Veyra-AI.git
 cd Veyra-AI
 docker compose up --build -d
 ```
@@ -59,7 +59,7 @@ and can incur charges.
 - **Veyra Code** · Paste code or attach a file, then choose Build, Debug, Explain, Refactor or Test. Standard and Plus add Review, Optimize and Document, which writes reference docs for the snippet.
 - **Projects** · Plus members can group chats, branch a conversation and export it as Markdown.
 - **[Trading terminal](TRADING.md)** · Study charts and backtest ideas with read-only Alpaca data.
-- **[Veyra Echo](https://github.com/lowtidecoder/Veyra-Echo)** · Run a separate Discord assistant for your community.
+- **[Veyra Echo](https://github.com/Veyra-AI-Studio/Veyra-Echo)** · Run a separate Discord assistant for your community.
 
 ## Veyra Support API
 
@@ -73,19 +73,19 @@ npm install @lowtidecoder/veyra-support@1.0.0
 
 ## Agent Mode
 
-Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. Every release, beta prerelease and stable tag alike, keeps the `veyra-ai-<version>.tar.gz` bundle and its `.sha256` checksum on [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases); the tag itself is the source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
+Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. Every release, beta prerelease and stable tag alike, keeps the `veyra-ai-<version>.tar.gz` bundle and its `.sha256` checksum on [GitHub Releases](https://github.com/Veyra-AI-Studio/Veyra-AI/releases); the tag itself is the source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
 
 ## For developers
 
 Use Node.js 24 or later. Run `npm ci`, `npm run build` and `npm test` before submitting a change. Keep provider credentials and optional Stripe billing secrets out of Git.
 
-[Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/lowtidecoder/Veyra-AI/issues) · [MIT license](LICENSE)
+[Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Veyra-AI-Studio/Veyra-AI/issues) · [MIT license](LICENSE)
 
 ## Updates
 
 Sign in as `admin` at `/login`. While the app is visible, it checks for stable GitHub releases on startup and every 15 minutes. Review the release, finish drafts, disconnect session keys, then choose **Deploy on Render** and confirm. The **Later** button dismisses the notice for this tab.
 
-[Veyra Local ZIP](https://lowtidecoder.github.io/Veyra-AI/Veyra-Local.zip) checks GitHub directly and offers a manual update. Extract into a fresh folder and restart. For Docker without Render, check out the reviewed release and run `docker compose up --build -d`.
+[Veyra Local ZIP](https://veyra-ai-studio.github.io/Veyra-AI/Veyra-Local.zip) checks GitHub directly and offers a manual update. Extract into a fresh folder and restart. For Docker without Render, check out the reviewed release and run `docker compose up --build -d`.
 
 For one-click deployment, link this repository to its own Render service and set **Auto-Deploy** to **Off**. Copy that service's [deploy hook](https://render.com/docs/deploy-hooks) into its private environment as `RENDER_DEPLOY_HOOK_URL`. Keep the URL secret and use a different hook for each service. Deploy this version manually once.
 
@@ -107,7 +107,7 @@ that volume between restarts.
 #### Read-only GitHub tools
 
 Set `VEYRA_GITHUB_READ_REPOS` in the self-hosted server environment to allow
-specific public repositories (for example `lowtidecoder/Veyra-AI,lowtidecoder/veyra-api`).
+specific public repositories (for example `Veyra-AI-Studio/Veyra-AI,lowtidecoder/veyra-api`).
 Leave it unset to disable the GitHub tools. In Agent Mode, choose a repository
 in the composer for the next message only. It resets after sending; regenerate
 does not reuse the previous GitHub selection.
@@ -371,3 +371,5 @@ secured service with a durable data volume. SQLite is stored in `data/veyra.sqli
 A free Render instance loses local files on sleep, restart or redeploy, so **do not
 use that instance for real accounts**. Email verification, password recovery and
 cross-device chat synchronization are not included in this preview.
+
+**[Code signing policy and Windows download verification](docs/code-signing.md)** · Windows artifacts are not represented as signed unless actual Authenticode validation passes.
