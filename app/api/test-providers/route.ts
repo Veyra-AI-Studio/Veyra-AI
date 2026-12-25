@@ -11,13 +11,18 @@ async function tester() {
   const uid = await identity();
   return uid && isHostedTester(env, currentUsername.getStore()) ? uid : null;
 }
+function durableRequired() {
+  return !!env.RENDER_EXTERNAL_URL && !env.CONTROL;
+}
 export async function GET() {
   if (!(await tester())) return json({ error: 'Hosted provider testing is not enabled for this account.' }, 403);
+  if (durableRequired()) return json({ error: 'Hosted testing is unavailable until persistent quota storage is configured.' }, 503);
   return json({ providers: configuredTestProviders(env) });
 }
 export async function POST(req: Request) {
   const uid = await tester();
   if (!uid) return json({ error: 'Hosted provider testing is not enabled for this account.' }, 403);
+  if (durableRequired()) return json({ error: 'Hosted testing is unavailable until persistent quota storage is configured.' }, 503);
   const parsed = schema.safeParse(await body(req, 32_768));
   if (!parsed.success || parsed.data.messages[0]?.role !== 'user' ||
       parsed.data.messages.at(-1)?.role !== 'user' ||

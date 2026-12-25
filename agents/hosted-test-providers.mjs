@@ -101,14 +101,15 @@ export async function reserveHostedTest(env, uid, id, now = Date.now(), model) {
   const p = configured(env, providers.find((p) => p.id === id), model);
   if (!p || !uid) return false;
   const day = Math.floor(now / 86400000), minute = Math.floor(now / 60000);
-  const db = env.DB;
+  if (env.RENDER_EXTERNAL_URL && !env.CONTROL) return false;
+  const reserveStore = env.CONTROL ? (key, window, amount, limit) => env.CONTROL.reserve(key, window, amount, limit) : (key, window, amount, limit) => reserve(env.DB, key, window, amount, limit);
   // These atomic increments deliberately never refund failed attempts. A later
   // reservation can fail after earlier counters increment; that fails closed.
-  return await reserve(db, `hosted-test/user/minute/${uid}`, minute, 1, testLimits.userMinute) &&
-    await reserve(db, `hosted-test/user/day/${uid}`, day, 1, testLimits.userDay) &&
-    await reserve(db, `hosted-test/all/day`, day, 1, testLimits.totalDay) &&
-    await reserve(db, `hosted-test/cost/user/${uid}`, day, p.cost, testLimits.userMicros) &&
-    await reserve(db, `hosted-test/cost/all`, day, p.cost, testLimits.totalMicros);
+  return await reserveStore(`hosted-test/user/minute/${uid}`, minute, 1, testLimits.userMinute) &&
+    await reserveStore(`hosted-test/user/day/${uid}`, day, 1, testLimits.userDay) &&
+    await reserveStore(`hosted-test/all/day`, day, 1, testLimits.totalDay) &&
+    await reserveStore(`hosted-test/cost/user/${uid}`, day, p.cost, testLimits.userMicros) &&
+    await reserveStore(`hosted-test/cost/all`, day, p.cost, testLimits.totalMicros);
 }
 async function readSmallJson(res) {
   if (!res.body) return null;

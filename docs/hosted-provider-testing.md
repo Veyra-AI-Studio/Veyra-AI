@@ -13,7 +13,7 @@
 4. Configure an exact, comma-separated list of approved tester usernames and provider IDs. Merely having a key is not permission to use it. Keep public self-registration disabled or invitation-restricted until storage, abuse prevention, and account recovery are ready.
 5. In each provider dashboard, set the lowest supported project spend or usage cap and pick a text model with published pricing. Disable automatic recharge and paid fallback if the provider supports them.
 
-The hosted test flow requires explicit provider credential, model allowlisting and a conservative maximum-cost estimate for each request. Application quota accounting is a reservation, not a billing guarantee; provider-side controls are still essential, especially with Render's ephemeral SQLite storage.
+The hosted test flow requires explicit provider credential, model allowlisting and a conservative maximum-cost estimate for each request. On Render it also requires the opt-in [durable control database](durable-control.md); requests fail closed without it. Application quota accounting is a reservation, not a billing guarantee; provider-side controls are still essential, especially with Render's ephemeral SQLite storage.
 
 ### Environment variable checklist
 

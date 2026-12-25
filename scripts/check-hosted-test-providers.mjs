@@ -15,9 +15,9 @@ for(const file of ['dist','public','drizzle']) {
 const base='http://127.0.0.1:38978', password='test-only-member-password', invite='test-only-invite-password';
 const creds={admin:'test-only-admin-password',outsider:'test-only-outsider-password'};
 let child;
-async function start(enabled=true) {
+async function start(enabled=true, render=false) {
   child=spawn(process.execPath,['--import',pathToFileURL(resolve('scripts/mock-hosted-test-provider.mjs')).href,resolve('server.mjs')],{
-    cwd:dir,env:{PORT:'38978',PUBLIC_URL:base,USERS_JSON:JSON.stringify(creds),
+    cwd:dir,env:{PORT:'38978',PUBLIC_URL:base,USERS_JSON:JSON.stringify(creds),...(render?{RENDER_EXTERNAL_URL:'https://preview.example'}:{}),
       VEYRA_REGISTRATION_ENABLED:'true',VEYRA_REGISTRATION_PREVIEW:'true',VEYRA_REGISTRATION_INVITE:invite,
       VEYRA_HOSTED_TEST_USERS:enabled?'alice,admin':'',VEYRA_HOSTED_TEST_PROVIDERS:'groq,nvidia',GROQ_API_KEY:'synthetic-test-groq-key',
       GROQ_MODEL:'mock-legacy-ignored',GROQ_TEST_MODELS:'mock-chat-model,mock-code-model',GROQ_TEST_MAX_COST_MICROS:'1000',NVIDIA_API_KEY:'synthetic-test-nvidia-key',NVIDIA_MODEL:'vendor/mock-nim',NVIDIA_TEST_MAX_COST_MICROS:'1000'},stdio:['ignore','pipe','inherit'] });
@@ -70,5 +70,9 @@ try {
   await stop(); await start(false);
   assert.equal((await get(alice)).status,403);
   assert.equal((await post(alice)).status,403);
+  await stop(); await start(true, true);
+  assert.equal((await get(auth('admin'))).status,503);
+  assert.equal((await post(auth('admin'))).status,503);
+  assert.equal((await post(auth('outsider'))).status,403);
   console.log('Hosted test provider HTTP authorization, model/key isolation, body validation, CSRF, limits, member separation, and disabled mode passed (mock only).');
 } finally {await stop();rmSync(dir,{recursive:true,force:true});}

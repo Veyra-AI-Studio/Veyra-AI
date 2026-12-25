@@ -14,7 +14,23 @@ const safeReturn = value => ['/?plans=compare', '/?plans=stripe', '/?workspace=c
 const reserved = new Set(['admin','owner','support','root','system','local-preview','guest','offline']);
 const fakeSalt = randomBytes(16).toString('hex');
 
-export function memberAuth({ db, env, accounts, origin }) {
+function sqliteAccountStore(db) {
+  return {
+    memberById: id => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE id=?').bind(id).first(),
+    memberByName: name => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE username=?').bind(name).first(),
+    session: token => db.prepare('SELECT owner,credential,expires FROM member_sessions WHERE token_hash=?').bind(token).first(),
+    createMember: (id,name,salt,hash,created) => !!db.prepare('INSERT OR IGNORE INTO member_accounts SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM member_accounts)<100').bind(id,name,salt,hash,created).run().meta.changes,
+    startSession: (previous,owner,credential,token,now,expires) => {
+      if (previous) db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(previous).run();
+      db.prepare('DELETE FROM member_sessions WHERE expires<=?').bind(now).run();
+      db.prepare('DELETE FROM member_sessions WHERE owner=? AND token_hash IN (SELECT token_hash FROM member_sessions WHERE owner=? ORDER BY expires DESC LIMIT -1 OFFSET 9)').bind(owner,owner).run();
+      db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').bind(token,owner,credential,expires).run();
+    },
+    revokeSession: token => db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(token).run(),
+  };
+}
+
+export function memberAuth({ db, store = sqliteAccountStore(db), env, accounts, origin }) {
   const secure = origin.startsWith('https://');
   const safeTransport = secure || ['localhost','127.0.0.1','[::1]'].includes(new URL(origin).hostname);
   const registration = env.VEYRA_REGISTRATION_ENABLED === 'true';
@@ -34,8 +50,8 @@ export function memberAuth({ db, env, accounts, origin }) {
     attempts.set(name,n);
     return n <= 6;
   };
-  const rowFor = async owner => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE id=?').bind(owner).first();
-  const nameFor = async name => db.prepare('SELECT id,username,salt,hash FROM member_accounts WHERE username=?').bind(name).first();
+  const rowFor = async owner => store.memberById(owner);
+  const nameFor = async name => store.memberByName(name);
   const fingerprint = async owner => accounts.has(owner) ? 'configured:' + sha(accounts.get(owner)) : (await rowFor(owner))?.hash;
   async function hash(password, salt) {
     active++;
@@ -46,23 +62,20 @@ export function memberAuth({ db, env, accounts, origin }) {
   async function signedIn(req) {
     const token = cookieValue(req,sessionName);
     if (!token || !/^[a-f0-9]{64}$/.test(token)) return;
-    const row = db.prepare('SELECT owner,credential,expires FROM member_sessions WHERE token_hash=?').bind(sha(token)).first();
+    const row = await store.session(sha(token));
     if (row && row.expires > Date.now() && await fingerprint(row.owner) === row.credential) return row.owner;
   }
   async function start(req,res,owner,destination) {
     const previous = cookieValue(req,sessionName);
-    if (previous && /^[a-f0-9]{64}$/.test(previous))
-      db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(sha(previous)).run();
-    db.prepare('DELETE FROM member_sessions WHERE expires<=?').bind(Date.now()).run();
-    db.prepare('DELETE FROM member_sessions WHERE owner=? AND token_hash IN (SELECT token_hash FROM member_sessions WHERE owner=? ORDER BY expires DESC LIMIT -1 OFFSET 9)').bind(owner,owner).run();
-    const token = randomBytes(32).toString('hex');
-    db.prepare('INSERT INTO member_sessions VALUES(?,?,?,?)').bind(sha(token),owner,await fingerprint(owner),Date.now()+ttl).run();
+    const token = randomBytes(32).toString('hex'), now = Date.now();
+    await store.startSession(previous && /^[a-f0-9]{64}$/.test(previous) ? sha(previous) : null,
+      owner, await fingerprint(owner), sha(token), now, now + ttl);
     res.writeHead(303,{Location:destination,'Set-Cookie':[cookie(sessionName,token,ttl/1000,secure),cookie(blockedName,'',0,secure)]});
     res.end();
   }
-  function logout(req,res) {
+  async function logout(req,res) {
     const token=cookieValue(req,sessionName);
-    if (token && /^[a-f0-9]{64}$/.test(token)) db.prepare('DELETE FROM member_sessions WHERE token_hash=?').bind(sha(token)).run();
+    if (token && /^[a-f0-9]{64}$/.test(token)) await store.revokeSession(sha(token));
     res.writeHead(303,{Location:'/?page=home','Set-Cookie':[cookie(sessionName,'',0,secure),cookie(blockedName,'1',ttl/1000,secure)]});
     res.end();
   }
@@ -86,7 +99,7 @@ export function memberAuth({ db, env, accounts, origin }) {
     }
     if (req.method!=='POST') {res.writeHead(405,{Allow:'GET, POST'});res.end();return true;}
     if (!safeTransport || req.headers.origin!==origin || req.headers['sec-fetch-site']==='cross-site') {res.writeHead(403);res.end();return true;}
-    if (mode==='logout') { logout(req,res);return true; }
+    if (mode==='logout') { await logout(req,res);return true; }
     if (!req.headers['content-type']?.startsWith('application/x-www-form-urlencoded')) {res.writeHead(415);res.end();return true;}
     let bytes=0; const chunks=[];
     for await (const chunk of req) {if ((bytes+=chunk.length)>4096) {res.writeHead(413);res.end();return true;}chunks.push(chunk);}
@@ -105,8 +118,8 @@ export function memberAuth({ db, env, accounts, origin }) {
       }
       if (await nameFor(normalized)) {error('This username is unavailable.',409);return true;}
       const salt=randomBytes(16).toString('hex'), derived=await hash(password,salt), owner=memberId();
-      const result=db.prepare('INSERT OR IGNORE INTO member_accounts SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM member_accounts)<100').bind(owner,normalized,salt,derived,Date.now()).run();
-      if (!result.meta.changes) {error('Registration is unavailable; choose another username or contact the owner.',409);return true;}
+      const created=await store.createMember(owner,normalized,salt,derived,Date.now());
+      if (!created) {error('Registration is unavailable; choose another username or contact the owner.',409);return true;}
       await start(req,res,owner,destination);return true;
     }
     if (Buffer.byteLength(password)>256 || !username || username.length>48) {error('Invalid username or password.',401);return true;}

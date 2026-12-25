@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { connectPostgresControl } from './storage/postgres-control.mjs';
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 mkdirSync('data', { recursive: true });
 const db = new DatabaseSync('data/veyra.sqlite');
@@ -39,4 +40,5 @@ const DB = {
   },
   batch: (items) => transaction(() => items.map((item) => item.run())),
 };
-export const env = { ...process.env, DB };
+const CONTROL = await connectPostgresControl(process.env);
+export const env = { ...process.env, DB, CONTROL };
