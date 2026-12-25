@@ -19,7 +19,7 @@
       property="og:description"
       content="Host a Discord AI bot for your server. Ask questions and get coding help with /echo, using Node.js 24, Discord and Groq. Deploy to Render or run locally."
     />
-    <meta property="og:image" content="https://lowtidecoder.github.io/Veyra-Echo/veyra-echo.png" />
+    <meta property="og:image" content="https://veyra-ai-studio.github.io/Veyra-Echo/veyra-echo.png" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" href="veyra-echo.png" />
     <script type="application/ld+json">
@@ -29,10 +29,10 @@
         "name": "Veyra Echo",
         "url": "https://veyra-ai-studio.viridmap32.chatgpt.site/echo.html",
         "description": "Host a Discord AI bot for your server. Ask questions and get coding help with /echo, using Node.js 24, Discord and Groq. Deploy to Render or run locally.",
-        "image": "https://lowtidecoder.github.io/Veyra-Echo/veyra-echo.png",
+        "image": "https://veyra-ai-studio.github.io/Veyra-Echo/veyra-echo.png",
         "applicationCategory": "CommunicationApplication",
         "operatingSystem": "Windows, macOS, Linux",
-        "license": "https://github.com/lowtidecoder/Veyra-Echo/blob/main/LICENSE"
+        "license": "https://github.com/Veyra-AI-Studio/Veyra-Echo/blob/main/LICENSE"
       }
     </script>
     <style>
@@ -193,14 +193,20 @@
           font-size: clamp(60px, 7vw, 88px);
         }
       }
+
+      .returnHome { color: #c8baff; font-weight: 650; }
+      nav a, footer a { min-height: 40px; display: inline-flex; align-items: center; text-underline-offset: 3px; }
+      a:focus-visible { outline: 2px solid #bfaeff; outline-offset: 3px; border-radius: 4px; }
+      main, p, a, code { overflow-wrap: anywhere; }
+      @media (max-width: 540px) { body { padding: 24px 18px 40px; } nav { gap: 8px 15px; } nav img { width: 40px; height: 40px; } h1 { font-size: clamp(32px, 9vw, 45px); margin: 24px 0 14px; } h2 { font-size: 21px; margin-top: 24px; } }
     </style>
   </head>
   <body>
-    <nav>
+    <nav><a href="/?page=home" class="returnHome">← Veyra Home</a>
       <img src="veyra-echo.png" width="56" height="56" alt="" /><a
-        href="https://veyra-ai-studio.viridmap32.chatgpt.site/?page=download"
+        href="/?page=download"
         >Veyra downloads</a
-      ><a href="https://github.com/lowtidecoder/Veyra-Echo">GitHub ↗</a>
+      ><a href="https://github.com/Veyra-AI-Studio/Veyra-Echo">GitHub ↗</a>
     </nav>
     <main>
       <section class="hero">
@@ -211,7 +217,7 @@
             An open-source AI bot for Discord. Ask a question or work through a bug without filling
             the channel with replies.
           </p>
-          <a class="cta" href="https://github.com/lowtidecoder/Veyra-Echo"
+          <a class="cta" href="https://github.com/Veyra-AI-Studio/Veyra-Echo"
             >Get the bot on GitHub ↗</a
           >
         </div>
@@ -235,7 +241,7 @@
           <p>
             Install a Discord application in one server, then configure the bot token, server ID and
             Groq API key privately. Run the MIT-licensed code on Node.js 24 or
-            <a href="https://render.com/deploy?repo=https://github.com/lowtidecoder/Veyra-Echo"
+            <a href="https://render.com/deploy?repo=https://github.com/Veyra-AI-Studio/Veyra-Echo"
               >deploy a Render worker</a
             >. Hosting and API charges may apply.
           </p>
@@ -249,8 +255,8 @@
     <footer>
       <a href="echo.html">Veyra Echo</a><a href="echo-terms.html">Echo terms</a
       ><a href="echo-privacy.html">Echo privacy</a><a href="billing.html">Billing &amp; refunds</a
-      ><a href="https://veyra-ai-studio.viridmap32.chatgpt.site/?page=terms">Web terms</a
-      ><a href="https://veyra-ai-studio.viridmap32.chatgpt.site/?page=privacy">Web privacy</a>
+      ><a href="/?page=terms">Web terms</a
+      ><a href="/?page=privacy">Web privacy</a>
     </footer>
   </body>
 </html>
