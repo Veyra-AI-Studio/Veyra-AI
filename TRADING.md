@@ -15,3 +15,22 @@ Replace placeholders with a US stock symbol, whole shares and a USD price of at 
 Live mode requires an eligible funded Alpaca account, ALPACA_LIVE_KEY and ALPACA_LIVE_SECRET, plus the explicit --live argument. Live orders risk real losses. The separate tool submits only one DAY limit order per confirmed run. No attached stop, target or automatic exit. It does not use your chart settings. Never retry an uncertain submission without checking the broker dashboard first.
 
 [Alpaca order documentation](https://docs.alpaca.markets/us/docs/orders-at-alpaca) · [Twelve Data](https://twelvedata.com/)
+
+## Stock watchlist, paper strategy research and portfolio dashboard
+
+Trading → Stocks & Analysis offers a session watchlist for stocks/ETFs. Choosing or adding a ticker does not make a price request. Load prices from your own Twelve Data account explicitly or import historical CSV bars. Copilot can draft a strategy research prompt for your selected model; it uses chart data and simulated EMA results, never predicts profitability or submits trades. Test costs, drawdown, benchmark and out-of-sample performance before relying on any research.
+
+Trading → Portfolio is a read-only manual USD snapshot dashboard, not a bank or live broker connection. Download the example JSON format, then prepare your own export with only broker label, UTC date, USD cash and long holdings (symbol, quantity, USD marked value). No credentials or account identifiers are accepted; one snapshot per broker label replaces the previous snapshot. Data stays in the open portfolio panel until it is closed. Totals are reported values, not live balances or reconciled account statements; duplicate accounts across exports cannot be detected. The AI concentration review drafts only explicitly selected holding summaries and dates for review in your configured model. Virtual paper cash adjustments are entirely separate from loaded broker balances and do not move funds. No bank custody, deposit API, withdrawal API or actual securities order is part of the dashboard.
+
+
+### Optional Alpaca Paper snapshot (read-only)
+
+For the initial API-backed connector, use the repository script on your own computer with Node.js 24 and your private paper-account keys. Set `ALPACA_PAPER_KEY` and `ALPACA_PAPER_SECRET` securely in your local environment, then run:
+
+```sh
+node scripts/snapshot-alpaca-paper.mjs > alpaca-paper.json
+```
+
+Import the resulting JSON in Trading → Portfolio. This is an on-demand, simulated-account snapshot, not a continuous connection. The script sends only GET requests to Alpaca's official paper endpoints for account cash and positions. It accepts USD long US equities only and strips account IDs. Never use real-account keys, share API keys with Veyra or paste them into AI chat. The output is classified as Alpaca Paper, separate from reported real balances and Veyra's virtual wallet. No orders or cash transfers are supported.
+
+Live read-only sync for Alpaca and other brokerages would require each broker's approved app registration, scoped OAuth grants, encrypted storage, revocation, and a security review. See [Alpaca's OAuth documentation](https://docs.alpaca.markets/us/docs/using-oauth2-and-trading-api).

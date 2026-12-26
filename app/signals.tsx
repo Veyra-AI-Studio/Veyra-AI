@@ -65,9 +65,9 @@ export function Banner() {
 const newer = (v: string) => {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split('.').map(Number),
-    b = build.version.split('.').map(Number);
+    b = build.version.split('-')[0].split('.').map(Number);
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return false;
+  return build.version.includes('-');
 };
 type Release = {version:string; notes:string; sha?:string; enabled?:boolean; submitted?:boolean};
 export function Updates({blocked,admin,portable}:{blocked:boolean;admin:boolean;portable:boolean}) {

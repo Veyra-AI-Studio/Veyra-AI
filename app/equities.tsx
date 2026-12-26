@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { TradeDesk, type Bar } from "./trade-desk";
+import { stockSymbol } from "./paper-portfolio.mjs";
 export function normalize(input: Bar[]) {
   const rows = new Map<string, Bar>();
   for (const bar of input) {
@@ -55,6 +56,7 @@ export function Equities({
   ask: (s: string) => void;
   max: boolean;
 }) {
+  const [watchlist, setWatchlist] = useState(["AAPL","MSFT","NVDA","AMZN","SPY","QQQ"]);
   const [symbol, type] = useState("AAPL"),
     [key, password] = useState(""),
     [busy, wait] = useState(false),
@@ -206,6 +208,10 @@ export function Equities({
   return (
     <div className="equity">
       <div className="feedbar">
+        <strong>Stock & ETF watchlist</strong>
+        <p>Choose a ticker to research. Prices are loaded only when you request them through your own data provider or CSV; watchlist entries do not imply current quotes.</p>
+        <div className="fxbar">{watchlist.map(item=><button key={item} disabled={busy} aria-pressed={ticker===item} onClick={()=>{A(false);type(item);set(undefined);}}>{item}</button>)}</div>
+        <div className="fxbar"><button disabled={busy||watchlist.length>=20||!stockSymbol(ticker)||watchlist.includes(ticker)} onClick={()=>setWatchlist(previous=>[...previous,ticker])}>Add current ticker</button><button disabled={busy||!watchlist.includes(ticker)} onClick={()=>setWatchlist(previous=>previous.filter(item=>item!==ticker))}>Remove current ticker</button></div>
         {" "}
         <div className="fxbar">
           <input

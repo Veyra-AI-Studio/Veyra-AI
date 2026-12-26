@@ -1,6 +1,6 @@
 {
   "name": "veyra-ai",
-  "version": "1.8.0-beta.1",
+  "version": "1.8.0-beta.2",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,7 +9,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node --test updater.test.mjs agents/*.test.mjs && node scripts/check-search.mjs && npm run test:code && npm run test:billing && node scripts/check-research.mjs && node scripts/check-plugins.mjs",
+    "test": "node --test updater.test.mjs agents/*.test.mjs && node scripts/check-search.mjs && npm run test:code && npm run test:billing && node scripts/check-research.mjs && node scripts/check-plugins.mjs && node scripts/check-windows-resource.mjs",
     "test:billing": "node scripts/check-billing.mjs",
     "test:code": "node scripts/check-code.mjs",
     "test:entry": "node scripts/check-entry.mjs && node scripts/check-daily.mjs && node scripts/check-accounts.mjs",

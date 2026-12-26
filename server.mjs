@@ -15,6 +15,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   env,
   current,
+  currentUsername,
   defaults,
   initialPlan,
   models,
@@ -58,8 +59,8 @@ if (accounts.has('admin'))
     .run();
 const auth = memberAuth({db:env.DB,env,accounts,origin});
 const digest = (value) => createHash('sha256').update(value).digest();
-function user(req) {
-  const session = auth.signedIn(req);
+async function user(req) {
+  const session = await auth.signedIn(req);
   if (session) return session;
   if (auth.basicBlocked(req)) return;
   const raw = req.headers.authorization || '';
@@ -122,7 +123,7 @@ createServer(async (req, res) => {
     const url = new URL(req.url, origin);
     if (url.origin !== origin) return fail(400);
     const route = routes.get(url.pathname);
-    const id = user(req);
+    const id = await user(req);
     if (await auth.handle(req,res,url,id)) return;
     if (auth.member(id)) {
       // Open registrations do not inherit operator-funded integrations or billing.
@@ -179,7 +180,11 @@ createServer(async (req, res) => {
       headers: req.headers,
       body: bytes ? Buffer.concat(chunks) : undefined,
     });
-    const answer = await current.run(id, () => route[req.method](request));
+    const displayUsername = route === config && req.method === 'GET' ? await auth.username(id) : undefined;
+    const answer = await current.run(id, () => currentUsername.run(
+      displayUsername,
+      () => route[req.method](request),
+    ));
     res.writeHead(answer.status, Object.fromEntries(answer.headers));
     if (answer.body && answer.headers.get('content-type') === agentMediaType)
       await pipeline(Readable.fromWeb(answer.body), res);

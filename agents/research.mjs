@@ -22,7 +22,7 @@ export function articleTool(value, fetcher = fetch) {
     async execute(_, { signal } = {}) {
       const timeout = AbortSignal.timeout(7000);
       const res = await fetcher('https://en.wikipedia.org/api/rest_v1/page/summary/' + slug, {
-        headers: { Accept: 'application/json', 'User-Agent': 'VeyraAI/1.7 (https://github.com/lowtidecoder/Veyra-AI)' },
+        headers: { Accept: 'application/json', 'User-Agent': 'VeyraAI/1.7 (https://github.com/Veyra-AI-Studio/Veyra-AI)' },
         redirect: 'error', credentials: 'omit', signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
       if (!res.ok || !res.body) {

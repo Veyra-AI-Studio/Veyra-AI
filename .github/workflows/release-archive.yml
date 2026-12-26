@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing stable tag to archive, e.g. v1.7.0'
+        description: 'Existing stable or beta tag to archive, e.g. v1.8.0-beta.2'
         required: true
 
 permissions:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   archive:
-    if: github.repository == 'lowtidecoder/Veyra-AI'
+    if: github.repository == 'Veyra-AI-Studio/Veyra-AI'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

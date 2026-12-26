@@ -1,4 +1,5 @@
-import { ArrowRight, ArrowUpRight, Blocks, CodeXml, Cpu, GitFork, Globe, KeyRound, Layers3, MessageCircle, ShieldCheck, Terminal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Download, X, ArrowRight, ArrowUpRight, Blocks, CodeXml, Cpu, GitFork, Globe, KeyRound, Layers3, MessageCircle, ShieldCheck, Terminal } from 'lucide-react';
 import { ProviderArt, providerArt } from './provider-art';
 import type { Brand } from './shared';
 
@@ -11,6 +12,16 @@ const projects = [
 
 export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Brand;signin:string;signedIn:boolean;registration:boolean;error:boolean;hosted:boolean}){
   const enter=signedIn?'/':signin;
+  const [localOffer,setLocalOffer]=useState(false);
+  useEffect(()=>{
+    if(signedIn||error) return;
+    try { setLocalOffer(localStorage.getItem('veyra-local-offer-dismissed-v1')!=='1'); }
+    catch { setLocalOffer(true); }
+  },[signedIn,error]);
+  function dismissLocalOffer(){
+    setLocalOffer(false);
+    try { localStorage.setItem('veyra-local-offer-dismissed-v1','1'); } catch {}
+  }
   return <main className="studioHome">
     <section className="studioHero">
       <div className="studioCopy">
@@ -46,6 +57,11 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
       <div className="sectionHeading"><div><span className="studioEyebrow">03 / DISCOVER</span><h2>Explore real projects.</h2><p>A curated collection of public open-source projects from the ecosystem. Illustrations are not screenshots or usage rankings.</p></div><a href="https://github.com/topics/artificial-intelligence" target="_blank" rel="noreferrer">Explore GitHub <ArrowUpRight size={15}/></a></div>
       <div className="projectGallery">{projects.map(p=><a key={p.repo} className="projectTile" href={'https://github.com/'+p.repo} target="_blank" rel="noreferrer"><div className={'projectIllustration '+p.art}>{p.image?<img src={p.image} alt=""/>:p.art==='code'?<><Terminal size={44}/><span>~/workspace<br/>$ codex</span></>:p.art==='local'?<><Cpu size={44}/><span>LOCAL MODEL<br/>READY TO RUN</span></>:<><Blocks size={44}/><span>CLIENT<br/>SERVER</span></>}</div><div><small>{p.type}</small><h3>{p.name} <ArrowUpRight size={16}/></h3><p>{p.desc}</p><span className="projectRepo"><GitFork size={13}/> {p.repo}</span></div></a>)}</div>
     </section>
+    {localOffer&&!signedIn&&!error&&<aside className="localOffer" aria-label="Veyra Local download" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();dismissLocalOffer();}}}>
+      <div className="localOfferIcon"><Download size={19} aria-hidden="true"/></div>
+      <div className="localOfferBody"><strong>Prefer to work on your device?</strong><p>Veyra Local runs without an account. Open the cloud workspace separately whenever you want.</p><a href="/?page=download" onClick={dismissLocalOffer}>Get Veyra Local <ArrowRight size={15} aria-hidden="true"/></a></div>
+      <button type="button" className="localOfferClose" onClick={dismissLocalOffer} aria-label="Dismiss local download reminder"><X size={19}/></button>
+    </aside>}
     {!signedIn&&<p className="studioFinePrint studioLegal">By signing in, you agree to the <a href="/?page=terms">Terms</a> and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.</p>}
   </main>
 }

@@ -1,3 +1,13 @@
+# Veyra AI 1.8.0-beta.2
+
+Review candidate; production remains unchanged.
+
+- Responsive gateway footer, corrected public links and an optional, dismissible Veyra Local download reminder.
+- Real authenticated username in the hosted workspace, account settings and signed-in homepage. Local mode remains usable without an account; its optional Cloud link opens a distinct Render session without sending local data or secrets.
+- Editable stock and ETF watchlist, paper strategy comparison and risk-aware AI research drafts. Imported broker data is local to the open portfolio panel; the virtual wallet is simulated only. Alpaca Paper snapshot export uses a fixed read-only paper API; other live connections are not enabled.
+- Restored canonical organization release and health URLs; same-version stable releases can upgrade a beta. Versioned Local artifacts include SHA-256 checksums.
+- Public account registration, live paid inference and external broker OAuth remain pending durable storage and live staging verification. No funds, real brokerage orders or account transfers are part of this release.
+
 # Veyra AI 1.8.0-beta.1
 
 Preview release: new invite-gated account pages, matching Studio homepage, all-provider visual selection and curated open-source project gallery with illustrative previews. Signed-in workspace links open coding, provider and plugin tools.

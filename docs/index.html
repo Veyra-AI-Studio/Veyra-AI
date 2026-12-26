@@ -3,18 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Veyra AI · Local AI for your desktop</title>
 <meta name="description" content="Write, plan and debug with AI in your browser. Download a model once, then chat locally without an account or API key.">
-<link rel="canonical" href="https://lowtidecoder.github.io/Veyra-AI/">
+<link rel="canonical" href="https://veyra-ai-studio.github.io/Veyra-AI/">
 <link rel="icon" href="veyra-ai.png"><link rel="stylesheet" href="landing.css?v=3">
 <link rel="stylesheet" href="veyra-workspace.css?v=1">
 <script defer src="art.js"></script></head>
 <body class="ai"><div class="wrap">
 <nav><a class="brand" href="./"><img width="36" height="36" alt="" src="veyra-ai.png">Veyra AI</a>
-<div class="links"><a href="https://lowtidecoder.github.io/Veyra-Echo/">Veyra Echo</a><a href="#setup">Setup</a><a href="#updates">What’s new</a><a href="api/">API docs</a><a href="https://github.com/lowtidecoder/Veyra-AI">GitHub ↗</a></div></nav>
+<div class="links"><a href="https://veyra-ai-studio.github.io/Veyra-Echo/">Veyra Echo</a><a href="#setup">Setup</a><a href="#updates">What’s new</a><a href="api/">API docs</a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI">GitHub ↗</a></div></nav>
 <main>
 <section class="hero"><div>
-<a class="kicker" href="https://github.com/lowtidecoder/Veyra-AI/releases/tag/v1.7.0">Stable · v1.7.0 &nbsp; / &nbsp; Release notes ↗</a>
+<a class="kicker" href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases/tag/v1.7.0">Stable · v1.7.0 &nbsp; / &nbsp; Release notes ↗</a>
 <h1>Your ideas.<br><em>Your device.</em></h1><p>Write, plan and debug with AI in your browser. Download a model once, then chat locally without an account or API key.</p>
-<div class="actions"><a class="primary" href="Veyra-Local.zip">Get Veyra Local <span>↓</span></a><a href="#demo">Try the demo ↓</a></div>
+<div class="actions"><a class="primary" href="Veyra-Local.zip">Get published Local ZIP (v1.6.0) <span>↓</span></a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases">Windows EXE and beta releases ↗</a><a href="#demo">Try the demo ↓</a></div>
 <ul class="workspace-facts" aria-label="Ways to use Veyra"><li>On-device chat</li><li>Connect a provider</li><li>Open source</li></ul></div>
 <div class="art" aria-hidden="true"><svg viewBox="0 0 600 556" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b1a4e"/><stop offset=".54" stop-color="#7754a1"/><stop offset="1" stop-color="#ebac9b"/></linearGradient></defs>
  <rect width="600" height="560" fill="url(#sky)"/><circle cx="345" cy="202" r="113" fill="#fff6cf"/>
@@ -45,16 +45,16 @@
 <section id="setup"><span class="meta">Windows / macOS / Linux</span>
 <h2>Run it on your computer.</h2>
 <div class="steps"><article><span class="num">01</span><h3>Get the files</h3><p>Install <a href="https://nodejs.org/">Node.js 24</a> and extract the <a href="Veyra-Local.zip">desktop ZIP</a> into a new folder.</p></article><article><span class="num">02</span><h3>Open Veyra</h3><p>On Windows open <code>Start Veyra.cmd</code>. On macOS or Linux run <code>node start.mjs</code> from the extracted folder.</p></article><article><span class="num">03</span><h3>Choose a model</h3><p>Allow about 550 MB for the first model download. Keep your browser data to reuse it next time.</p></article></div>
-<a href="https://github.com/lowtidecoder/Veyra-AI#readme">Full installation guide ↗</a></section>
+<a href="https://github.com/Veyra-AI-Studio/Veyra-AI#readme">Full installation guide ↗</a></section>
 <section id="updates" aria-labelledby="updates-title">
 <span class="meta">Release notes</span><h2 id="updates-title">What’s new in Veyra.</h2>
 <div class="steps">
 <article><span class="meta">Stable · v1.7.0</span><h3>Find past conversations</h3><p>Search your questions, replies and saved messages. The hosted app has its own sign-in; this website is public.</p><p><a href="https://veyra-ai-vn8e.onrender.com/">Open the hosted app ↗</a> · <a href="https://veyra-ai-vn8e.onrender.com/?page=status">Status ↗</a></p></article>
-<article><span class="meta">Self-hosting beta · v1.7.0-beta.15</span><h3>Try Agent Mode</h3><p>Search for models online with Hugging Face. The beta also includes named agents, optional memory, cited research, report exports and scheduled checks. These beta tools aren’t on the public hosted app.</p><p><a href="https://github.com/lowtidecoder/Veyra-AI/releases/tag/v1.7.0-beta.15">Download the beta ↗</a></p></article>
+<article><span class="meta">Self-hosting beta · v1.7.0-beta.15</span><h3>Try Agent Mode</h3><p>Search for models online with Hugging Face. The beta also includes named agents, optional memory, cited research, report exports and scheduled checks. These beta tools aren’t on the public hosted app.</p><p><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases/tag/v1.7.0-beta.15">Download the beta ↗</a></p></article>
 <article><span class="meta">API · v1.1.0</span><h3>Build with Veyra</h3><p>The public FAQ service stays live. The separate self-hosted Chat API adds streamed replies and coding modes, and the FAQ SDK is also on GitHub Packages.</p><p><a href="api/#whats-new">See API updates ↗</a></p></article>
 </div></section>
 <section class="split"><div><span class="meta">Release controls</span><h2>Update on your terms.</h2></div>
-<div><p>The standalone app checks GitHub and links to new downloads. On a self-hosted Render instance, the admin can approve a deployment after configuring a private deploy hook.</p><div class="actions"><a class="primary" href="https://github.com/lowtidecoder/Veyra-AI/releases/latest">Latest release ↗</a><a href="https://github.com/lowtidecoder/Veyra-AI#updates">Configure updates</a></div></div></section>
+<div><p>The standalone app checks GitHub and links to new downloads. On a self-hosted Render instance, the admin can approve a deployment after configuring a private deploy hook.</p><div class="actions"><a class="primary" href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases/latest">Latest release ↗</a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI#updates">Configure updates</a></div></div></section>
 </main>
-<footer><a href="https://github.com/lowtidecoder">Built by LowTideCoder</a><a href="https://lowtidecoder.github.io/Veyra-Echo/">Veyra Echo</a><a href="https://discord.gg/SpGRKHrmAe">AI Discord</a><a href="https://discord.gg/bttVsumf8E">Echo Discord</a><a href="mailto:lowtidecoder@proton.me">Contact</a><a href="https://veyra-ai-studio.viridmap32.chatgpt.site/legal">Legal &amp; privacy</a></footer>
+<footer><a href="https://github.com/lowtidecoder">Built by LowTideCoder</a><a href="https://veyra-ai-studio.github.io/Veyra-Echo/">Veyra Echo</a><a href="https://discord.gg/SpGRKHrmAe">AI Discord</a><a href="https://discord.gg/bttVsumf8E">Echo Discord</a><a href="mailto:lowtidecoder@proton.me">Contact</a><a href="https://veyra-ai-vn8e.onrender.com/legal.html">Legal &amp; privacy</a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/blob/main/docs/code-signing.md">Code signing policy</a></footer>
 </div></body></html>

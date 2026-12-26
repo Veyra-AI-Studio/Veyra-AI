@@ -1,4 +1,6 @@
+import { hostedProviders } from '../../../agents/hosted-providers.mjs';
 import { env } from 'cloudflare:workers';
+import { currentUsername } from '../../auth';
 import { fallbackModel } from '../../../agents/routing.mjs';
 import { githubAllowlist } from '../../../agents/github.mjs';
 import { publishConfig } from '../../../agents/github-publish.mjs';
@@ -15,12 +17,15 @@ export async function GET() {
         .slice(0, 12)
         .join('-')
     : 'guest';
-  const cloud = !!credentials().key && !!uid && !/^member_[a-f0-9]{32}$/.test(uid);
-  const githubRepos = cloud
+  const eligible = !!uid && !/^member_[a-f0-9]{32}$/.test(uid);
+  const hosted = eligible ? hostedProviders(env) : [];
+  const agentCloud = !!credentials().key && eligible;
+  const cloud = agentCloud || hosted.length > 0;
+  const githubRepos = agentCloud
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
-  const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
-  return json({ ...config, scope, cloud, registration: env.VEYRA_REGISTRATION_ENABLED === 'true' && (env.VEYRA_REGISTRATION_PREVIEW !== 'true' || (env.VEYRA_REGISTRATION_INVITE || '').length >= 16), fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
+  const githubPublishRepo = agentCloud && config.admin ? publishConfig(env)?.repo : undefined;
+  return json({ ...config, scope, username: uid ? currentUsername.getStore() : undefined, cloud, hostedProviders: hosted, agentCloud, registration: env.VEYRA_REGISTRATION_ENABLED === 'true' && (env.VEYRA_REGISTRATION_PREVIEW !== 'true' || (env.VEYRA_REGISTRATION_INVITE || '').length >= 16), fallbackModel: agentCloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
 }
 
 export async function PUT(req: Request) {

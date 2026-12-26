@@ -53,6 +53,7 @@ import {
 } from 'lucide-react';
 import {
   tasks,
+  cloudWorkspaceUrl,
   languages,
   type Focus,
   looksSensitive,
@@ -95,7 +96,7 @@ type Overlay =
   | 'delete'
   | 'temp'
   | null;
-type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; fallbackModel?: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
+type Config = { brand: Brand; admin: boolean; cloud: boolean; scope: string; hostedProviders?: {id:string;name:string;model:string}[]; agentCloud?: boolean; username?: string; fallbackModel?: string; githubRepos?: string[]; githubPublishRepo?: string; githubPublishHistory?: boolean };
 type Voice = {
   start: () => void;
   stop: () => void;
@@ -160,7 +161,11 @@ export default function Assistant({
   const plans = usePlans();
   const [wanted, prefer] = useState('');
   const [config, setConfig] = useState<Config | null>(null);
+  const [chosenHosted, chooseHosted] = useState('');
+  const hosted = config?.hostedProviders || [];
+  const selectedHosted = hosted.find(p=>p.id===chosenHosted) || hosted[0];
   const brand = config?.brand || initialBrand;
+  const accountUsername = !portable && config?.scope !== 'guest' && config?.scope !== 'offline' ? config?.username : undefined;
   const [prefs, setPrefs] = useState<Prefs>(initPrefs);
   const [chats, setChats] = useState<Chat[]>([]);
   const [folder, filterFolder] = useState('');
@@ -236,7 +241,7 @@ export default function Assistant({
         : 'local';
   const extra = (prefs.extra || []).filter((m) => validId(m.id));
   const model = [...collection, ...extra].find((m) => m.id === prefs.model) || standard;
-  const agentAvailable = !portable && engine === 'cloud' && !connection;
+  const agentAvailable = !portable && engine === 'cloud' && !connection && (config?.agentCloud ?? true) && (!selectedHosted || selectedHosted.id==='openai');
   const agentEnabled = agentAvailable && agentMode;
   useEffect(() => {
     if (!agentAvailable) {
@@ -593,6 +598,7 @@ export default function Assistant({
         agentId,
         research,
         fallback && !temporary && !retry,
+        !portable && engine==='cloud' && !connection ? selectedHosted?.id : undefined,
       );
       if (controller.signal.aborted) return;
       if (!result?.trim()) throw Error('No response was generated. Try rephrasing the question.');
@@ -641,7 +647,7 @@ export default function Assistant({
   const engineLabel = connection
     ? (connection.mode === 'responses' ? 'Coding API · ' : '☁ ') + connection.model
     : engine === 'cloud'
-      ? 'Cloud AI'
+      ? selectedHosted ? selectedHosted.name + ' · Cloud' : 'Cloud AI'
       : engine === 'native'
         ? 'Built-in AI'
         : model.name;
@@ -778,11 +784,14 @@ export default function Assistant({
         {!portable && config?.scope && !['offline','guest'].includes(config.scope) && (
           <form method="post" action="/logout"><button className="studio" type="submit"><UserRound size={19} />Sign out</button></form>
         )}
-        <button className="account" onClick={() => present('settings')} aria-label="Settings">
+        {portable && (
+          <a className="studio cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={19} />Sign in to Veyra Cloud</a>
+        )}
+        <button className="account" onClick={() => present('settings')} aria-label={accountUsername ? 'Settings, signed in as ' + accountUsername : 'Settings'}>
           <span className="avatar">
-            {prefs.name ? prefs.name[0].toUpperCase() : <UserRound size={18} />}
+            {(accountUsername || prefs.name) ? (accountUsername || prefs.name)[0].toUpperCase() : <UserRound size={18} />}
           </span>
-          <span className="alias">{prefs.name || 'My workspace'}</span>
+          <span className="alias" title={accountUsername || prefs.name}>{accountUsername || prefs.name || 'My workspace'}</span>
           <Settings size={18} />
         </button>
       </div>
@@ -815,6 +824,8 @@ export default function Assistant({
         </button>
       </div>
       <Health />
+      {accountUsername && <button className="accountIdentity" onClick={() => present('settings')} title={'Signed in as ' + accountUsername} aria-label={'Account settings, signed in as ' + accountUsername}><UserRound size={16}/><span>{accountUsername}</span></button>}
+      {portable && <a className="accountIdentity cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" title="Open a separate cloud sign-in"><Cloud size={16}/><span>Cloud sign-in</span></a>}
       <div className={'temp ' + (temporary ? 'checked' : '')}>
         <button
           aria-label="Temporary chat"
@@ -898,6 +909,12 @@ export default function Assistant({
             </button>
           </div>
         )}
+        {!portable && engine==='cloud' && !connection && hosted.length>0 && <label className="articleLookup">
+          Hosted AI provider <select aria-label="Hosted AI provider" value={selectedHosted?.id || ''} disabled={pending} onChange={event=>chooseHosted(event.target.value)}>
+            {hosted.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <small>{selectedHosted?.model} · Your chat is sent to the selected provider.</small>
+        </label>}
         {agentEnabled && !temporary && config?.fallbackModel && <label className="articleLookup">
           <input type="checkbox" checked={fallback} disabled={pending} onChange={event => allowFallback(event.target.checked)} />
           Allow OpenRouter ({config.fallbackModel}) for this run if OpenAI is busy. Includes context, memory and tool results.
@@ -1562,6 +1579,8 @@ export default function Assistant({
             }}
             paid={paid}
             managedBilling={plans.account.managed}
+            username={accountUsername}
+            portable={portable}
             name={name}
             rename={identify}
             save={() => {
