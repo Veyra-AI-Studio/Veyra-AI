@@ -1,8 +1,5 @@
 name: Stable release archive
 
-# A stable tag (v1.7.0, v1.8.3 — no -beta suffix) gets the same bundle and checksum
-# the beta prereleases ship: a tarball built from the tagged commit, verified by a
-# clean npm ci + build + entry checks, uploaded to the GitHub release.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -13,35 +10,95 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-archive-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   archive:
-    if: github.repository == 'lowtidecoder/Veyra-AI'
+    if: github.repository == 'Veyra-AI-Studio/Veyra-AI'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
+      commit: ${{ steps.build.outputs.commit }}
     steps:
+      - name: Validate stable tag
+        id: validate
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo 'Expected a stable version tag such as v1.7.0.' >&2
+            exit 1
+          }
+          printf 'tag=%s\n' "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
-          fetch-depth: 0
+          ref: refs/tags/${{ steps.validate.outputs.tag }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Build the release archive from the tagged commit
+        id: build
+        env:
+          RELEASE_TAG: ${{ steps.validate.outputs.tag }}
         run: |
           set -euo pipefail
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
-          git checkout --detach "$tag"
+          [[ "v$(node -p 'require("./package.json").version')" == "$RELEASE_TAG" ]]
+          printf 'commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           bash scripts/archive-release.sh dist-release
-          ls -l dist-release
-      - name: Upload to the GitHub release
+          (cd dist-release && sha256sum -c "veyra-ai-${RELEASE_TAG#v}.tar.gz.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stable-source-archive
+          path: |
+            dist-release/*.tar.gz
+            dist-release/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+  publish:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ needs.archive.outputs.tag }}
+      RELEASE_COMMIT: ${{ needs.archive.outputs.commit }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-source-archive
+          path: dist-release
+      - name: Verify the tag and publish without replacing assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
-          gh release upload "$tag" dist-release/*.tar.gz dist-release/*.sha256 --clobber
-      - name: Summary
-        run: |
-          echo "### Release archive" >> "$GITHUB_STEP_SUMMARY"
-          cat dist-release/*.sha256 >> "$GITHUB_STEP_SUMMARY"
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RELEASE_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          ref="refs/tags/$RELEASE_TAG"
+          refs="$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY.git" "$ref" "$ref^{}")"
+          target="$(awk -v ref="$ref^{}" '$2 == ref {print $1}' <<< "$refs")"
+          if [[ -z "$target" ]]; then
+            target="$(awk -v ref="$ref" '$2 == ref {print $1}' <<< "$refs")"
+          fi
+          [[ "$target" == "$RELEASE_COMMIT" ]] || { echo 'Tag changed or disappeared.' >&2; exit 1; }
+          archive="veyra-ai-${RELEASE_TAG#v}.tar.gz"
+          checksum="$archive.sha256"
+          cd dist-release
+          [[ -f "$archive" && -f "$checksum" ]]
+          [[ "$(cat "$checksum")" == "$(sha256sum "$archive")" ]]
+          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if grep -Fxq "$archive" <<< "$assets" || grep -Fxq "$checksum" <<< "$assets"; then
+            echo 'Release already has an archive or checksum; refusing to replace published files.' >&2
+            exit 1
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "$archive" "$checksum"
+          echo '### Release archive' >> "$GITHUB_STEP_SUMMARY"
+          cat "$checksum" >> "$GITHUB_STEP_SUMMARY"

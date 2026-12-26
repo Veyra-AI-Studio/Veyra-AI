@@ -11,7 +11,7 @@ permissions:
 concurrency: veyra-health
 jobs:
   snapshot:
-    if: github.repository == 'lowtidecoder/Veyra-AI'
+    if: github.repository == 'Veyra-AI-Studio/Veyra-AI'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -26,7 +26,7 @@ jobs:
           node --input-type=module <<'JS'
           import { endpoints, probe } from './app/health.ts'
           import { writeFileSync } from 'node:fs'
-          const services = (await Promise.all(endpoints.map(probe))).map(({name,state,ms})=>({name,state,ms}))
+          const services = (await Promise.all(endpoints.map(probe))).map(({name,state,detail,ms})=>({name,state,detail,ms}))
           console.table(services)
           writeFileSync('report.json',JSON.stringify({checked:Date.now(),services}))
           JS
