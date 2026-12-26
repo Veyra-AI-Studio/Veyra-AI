@@ -49,3 +49,46 @@ Before declaring success, use a separate disposable preview with verified TLS,
 register an approved synthetic user, check authentication and hosted-test budget
 accounting with a mock provider, restart, and repeat using the same account and
 budget. Test failure paths and account isolation with no actual paid calls.
+
+## Backup and recovery rehearsal
+
+The automated backup test creates two separate embedded PostgreSQL instances
+with exclusively synthetic identities and quota records, archives one, restores
+into the other, and confirms the restored snapshot is independent of its source.
+It also demonstrates that recovery from an older snapshot can resurrect revoked
+sessions and omit later budget reservations. This is a local restore rehearsal,
+not evidence that the hosting provider has a usable production backup.
+
+For a real recovery drill, use a restricted operator account and a **separate,
+empty recovery database** with verified TLS. Do not copy all schemas from a shared
+database or restore over the live database. Disable registration and hosted
+inference/testing before the drill; account passwords and session hashes are
+sensitive even in backups. Use the provider's encrypted, access-controlled
+backup workflow or a schema-specific logical backup. Consult the official
+[PostgreSQL pg_dump guide](https://www.postgresql.org/docs/current/app-pgdump.html),
+[pg_restore guide](https://www.postgresql.org/docs/current/app-pgrestore.html)
+and [Aiven backup guidance](https://aiven.io/docs/products/postgresql/howto/create-manual-backups).
+Confirm current plan and retention before provisioning anything; managed restore
+may require a new billable service.
+
+1. Confirm the source database, role, schema, TLS, and backup timestamp. Back up
+   only the dedicated Veyra application schema, not the admin control schema.
+   Keep credentials out of command arguments, logs, GitHub and chat.
+2. Verify the encrypted archive and keep it in restricted storage. Restore into
+   a newly provisioned disposable database using a dedicated role; do not use
+   options that drop objects in the existing application database.
+3. With synthetic test accounts, verify login, password hashes, member isolation,
+   quota records, and database restart. Never let a recovered session remain
+   valid: invalidate all restored member sessions in the recovery environment
+   before switching traffic. Later revocations and password resets may be lost;
+   verify current account ownership and reconcile changes before allowing login.
+4. Recover hosted inference budgets from authoritative billing/usage logs.
+   If usage cannot be reconciled, keep hosted testing and server-funded inference
+   disabled through at least the next applicable quota reset. Do not replenish
+   quotas based on an old snapshot. Keep public registration closed.
+5. Record the backup timestamp, exact tested application commit, restore result,
+   recovery point/time, and remaining SQLite-data limitations. Obtain explicit
+   approval before changing production database credentials or routes.
+
+No automated test reads or writes real hosted member records, downloads provider
+backups, or provisions a billable database.
