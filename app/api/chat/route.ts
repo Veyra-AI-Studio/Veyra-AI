@@ -1,7 +1,7 @@
 import { access } from '../billing/stripe';
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
-import { allowCloud, credentials, identity, json, studio, body } from '../service';
+import { allowCloud, credentials, identity, json, studio, body, maxCloudReplyTokens } from '../service';
 import { instruction, codeGuide, languages, looksSensitive } from '../../shared';
 import { workspace, readMemory, profile, runWithProfile } from '../agent/store';
 
@@ -127,7 +127,7 @@ export async function POST(req: Request) {
         store: false,
         instructions,
         input: valid.data.messages,
-        max_output_tokens: 1400,
+        max_output_tokens: maxCloudReplyTokens,
       }),
       signal,
     });

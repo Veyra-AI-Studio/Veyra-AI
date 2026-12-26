@@ -111,6 +111,30 @@ export async function reserveHostedTest(env, uid, id, now = Date.now(), model) {
     await reserveStore(`hosted-test/cost/user/${uid}`, day, p.cost, testLimits.userMicros) &&
     await reserveStore(`hosted-test/cost/all`, day, p.cost, testLimits.totalMicros);
 }
+// Personal reservation counters are read-only, and never include shared budgets,
+// upstream credentials, other accounts or provider billing. No token ledger exists.
+export async function hostedTestUsage(env, uid, now = Date.now()) {
+  if (!uid || (env.RENDER_EXTERNAL_URL && !env.CONTROL)) return null;
+  const minute = Math.floor(now / 60000), day = Math.floor(now / 86400000);
+  const read = async (key, period) => {
+    const used = env.CONTROL ? await env.CONTROL.quotaUsed(key, period) :
+      (await env.DB.prepare('SELECT used FROM quota WHERE key=? AND window=?').bind(key, period).first())?.used ?? 0;
+    if (!Number.isSafeInteger(used) || used < 0) throw new Error('Invalid quota counter.');
+    return used;
+  };
+  const limit = (used, max, resetAt) => ({ used, max, remaining: Math.max(0, max - used), resetAt });
+  const [minuteUsed,dayUsed,cost] = await Promise.all([
+    read(`hosted-test/user/minute/${uid}`, minute),
+    read(`hosted-test/user/day/${uid}`, day),
+    read(`hosted-test/cost/user/${uid}`, day),
+  ]);
+  return {
+    minute: limit(minuteUsed, testLimits.userMinute, (minute+1)*60000),
+    day: limit(dayUsed, testLimits.userDay, (day+1)*86400000),
+    estimatedCostMicros: limit(cost, testLimits.userMicros, (day+1)*86400000),
+    outputTokensPerRequest: testLimits.outputTokens,
+  };
+}
 async function readSmallJson(res) {
   if (!res.body) return null;
   const reader = res.body.getReader();

@@ -129,15 +129,19 @@ createServer(async (req, res) => {
     if (await auth.handle(req,res,url,id)) return;
     // Plugin portal uses the same verified account/session, not an additional
     // auth database or an anonymous copy of the user's collection.
-    if (url.pathname === '/plugins') {
+    const workspaces = new Set(['/plugins','/trading','/account']);
+    const loginFor = path => path === '/plugins' ? '/plugins/login' : '/login?return_to=' + encodeURIComponent(path);
+    if (workspaces.has(url.pathname)) {
       if (!['GET','HEAD'].includes(req.method)) return fail(405);
-      if (!id) {res.writeHead(303,{Location:'/plugins/login'});return res.end();}
+      if (!id) {res.writeHead(303,{Location:loginFor(url.pathname)});return res.end();}
       res.setHeader('Content-Type','text/html; charset=utf-8');
       if (req.method==='HEAD') return res.end();
       return createReadStream('public/index.html').on('error',()=>fail(404)).pipe(res);
     }
-    if (url.pathname === '/' && url.searchParams.get('workspace')==='plugins') {
-      res.writeHead(303,{Location:id?'/plugins':'/plugins/login'});return res.end();
+    const legacyWorkspace = '/' + (url.searchParams.get('workspace') || '');
+    if (url.pathname === '/' && workspaces.has(legacyWorkspace)) {
+      if (!['GET','HEAD'].includes(req.method)) return fail(405);
+      res.writeHead(303,{Location:id?legacyWorkspace:loginFor(legacyWorkspace)});return res.end();
     }
     if (auth.member(id)) {
       // Open registration alone does not grant operator-funded integrations.

@@ -11,3 +11,12 @@
 .plugin-auth-features{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
 .plugin-auth-features span{font-size:12px;border:1px solid #bba8ff44;background:#19162c;padding:6px 10px;border-radius:20px;color:#d7caff;font-weight:600}
 @media(max-width:760px){.plugin-auth-features{display:none}.plugin-auth .welcome{min-height:155px}.plugin-auth .halo{top:50%;opacity:.55}}
+
+/* Touch-safe cloud account screens; no registration-policy changes. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.auth-shell{min-height:100vh;min-height:100dvh}.form-wrap{min-width:0}
+.card footer a,.welcome-copy a{touch-action:manipulation}
+.card form input:not([type=checkbox]){font-size:16px}
+.card form .agree input[type=checkbox]{width:18px;height:18px}
+.card .switch{overflow-wrap:anywhere}
+@media(max-width:760px){.form-wrap{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));padding-bottom:max(32px,env(safe-area-inset-bottom))}.welcome{padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right));padding-top:max(18px,env(safe-area-inset-top))}.card h2{overflow-wrap:anywhere}.card footer a{min-height:44px}}

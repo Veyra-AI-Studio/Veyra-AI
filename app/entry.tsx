@@ -149,8 +149,9 @@ export default function Entry({
             <p>
               Chat, write and code on your computer.
               <br />
-              No Veyra login, API key or subscription required.
+              No Veyra account or subscription required for supported on-device models.
             </p>
+            <p className="localMobileNote">This is a desktop download. On iOS or Android, open the separate <a href={cloudWorkspaceUrl}>Veyra Cloud web workspace</a> instead; a Cloud account is required.</p>
             <a className="enterBtn" href={repo + "/releases/tag/v" + release.version}>
               <Download size={19} /> Windows EXE · {release.version}
             </a>
@@ -220,7 +221,7 @@ export default function Entry({
               the Render workspace without transferring local chats, keys or settings.
             </p>
             <a className="webLink" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">
-              Sign in to Veyra Cloud (optional) <ArrowRight size={16} />
+              Sign in separately to Veyra Cloud (optional) <ArrowRight size={16} />
             </a>
           </div>
           <aside className="echoCloud">
@@ -405,7 +406,7 @@ export default function Entry({
                 <img src={logo} alt="" width="36" height="36" />
                 <span>{name}<small>OPEN-SOURCE AI</small></span>
               </a>
-              <p>One workspace for chat, code and local AI. Your models, your choice.</p>
+              <p>Choose the hosted cloud workspace or run Local on your computer. Your models, your choice.</p>
               {page !== "download" && <a className="footerDownload" href="/?page=download"><Download size={16} aria-hidden="true" /> Get Veyra Local <ArrowRight size={15} aria-hidden="true" /></a>}
             </div>
             <nav className="footerGroup" aria-label="Explore Veyra">

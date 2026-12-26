@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { memberAuth } from '../accounts.mjs';
 import { createPostgresControl, controlConfig } from './postgres-control.mjs';
-import { reserveHostedTest } from '../agents/hosted-test-providers.mjs';
+import { reserveHostedTest, hostedTestUsage } from '../agents/hosted-test-providers.mjs';
 
 // PGlite executes PostgreSQL SQL on an embedded engine; it is not a live TLS
 // connection test. Adapt its result shape to pg without mocking SQL behavior.
@@ -53,6 +53,16 @@ test('accounts, sessions and provider quotas survive database reopen; separate s
     store=await createPostgresControl(poolFor(db),schema);
     assert.equal((await store.memberById('member_one')).username,'alice');
     assert.equal((await store.session('token_2')).owner,'member_one');
+    const counters=await hostedTestUsage({...fixture,CONTROL:store},'member_one',now);
+    assert.deepEqual(counters.minute,{used:2,max:2,remaining:0,resetAt:now+60000});
+    assert.equal(counters.day.used,2);
+    assert.equal(counters.estimatedCostMicros.used,2000);
+    assert.equal(counters.outputTokensPerRequest,512);
+    const unrelated=await hostedTestUsage({...fixture,CONTROL:store},'member_other',now);
+    assert.equal(unrelated.day.used,0);
+    assert.equal(unrelated.estimatedCostMicros.used,0);
+    const later=await hostedTestUsage({...fixture,CONTROL:store},'member_one',now+86400000);
+    assert.equal(later.day.used,0);assert.equal(later.estimatedCostMicros.used,0);
     assert.equal(await reserveHostedTest({...fixture,CONTROL:store},'member_one','groq',now,'mock-model'),false);
     assert.equal(await reserveHostedTest({...fixture,CONTROL:store},'member_one','groq',now+60_000,'mock-model'),true);
     await store.revokeSession('token_2');

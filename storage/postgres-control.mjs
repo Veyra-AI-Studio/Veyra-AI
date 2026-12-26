@@ -66,6 +66,13 @@ export async function createPostgresControl(pool, schema) {
       await db.query(`INSERT INTO ${sessions} (token_hash,owner,credential,expires) VALUES($1,$2,$3,$4)`, [token,owner,credential,expires]);
     }),
     revokeSession: token => pool.query(`DELETE FROM ${sessions} WHERE token_hash=$1`, [token]),
+    quotaUsed: async (key, period) => {
+      if (!Number.isSafeInteger(period) || period < 0) throw new Error('Invalid quota period.');
+      const row = await first(`SELECT used FROM ${quotas} WHERE key=$1 AND period=$2`, [key,period]);
+      const used = row?.used ?? 0;
+      if (!Number.isSafeInteger(used) || used < 0) throw new Error('Invalid quota counter.');
+      return used;
+    },
     reserve: async (key, period, amount, limit) => {
       if (![period, amount, limit].every(Number.isSafeInteger) || period < 0 || amount < 1 || amount > limit) return false;
       const row = await first(`INSERT INTO ${quotas} AS q (key,period,used) VALUES($1,$2,$3)

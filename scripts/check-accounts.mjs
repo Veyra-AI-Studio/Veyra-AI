@@ -38,6 +38,19 @@ try {
   assert.equal((await get('/plugins')).status,303);
   assert.equal((await get('/plugins')).headers.get('location'),'/plugins/login');
   assert.equal((await get('/?workspace=plugins')).headers.get('location'),'/plugins/login');
+  for(const path of ['/trading','/account']){
+    const login='/login?return_to='+encodeURIComponent(path);
+    assert.equal((await get(path)).status,303);
+    assert.equal((await get(path)).headers.get('location'),login);
+    assert.equal((await get('/?workspace='+path.slice(1))).headers.get('location'),login);
+    const page=await get(login);
+    assert.equal(page.status,200);
+    const markup=await page.text();
+    assert.ok(markup.includes('name="return_to" value="'+path+'"'));
+    assert.ok(markup.includes('href="/register?return_to='+encodeURIComponent(path)+'"'));
+    assert.equal((await fetch(base+path,{method:'POST',redirect:'manual'})).status,405);
+  }
+
   const pluginLogin=await get('/plugins/login');
   const pluginForm=await pluginLogin.text();
   assert.equal(pluginLogin.status,200);
@@ -67,6 +80,13 @@ try {
   assert.notEqual(a.scope,'guest');assert.equal(a.admin,false);assert.equal(a.cloud,false);
   assert.equal(a.username,'alice');
   assert.equal((await get('/plugins',alice)).status,200);
+  for(const path of ['/trading','/account']){
+    assert.equal((await get(path,alice)).status,200);
+    assert.match(await (await get(path,alice)).text(),/client\.js/);
+    assert.equal((await get('/?workspace='+path.slice(1),alice)).headers.get('location'),path);
+    assert.equal((await get('/login?return_to='+encodeURIComponent(path),alice)).headers.get('location'),path);
+  }
+
   assert.equal((await get('/?workspace=plugins',alice)).headers.get('location'),'/plugins');
   assert.equal((await get('/plugins/login',alice)).headers.get('location'),'/plugins');
   assert.doesNotMatch(JSON.stringify(a),/member_[a-f0-9]{32}/);

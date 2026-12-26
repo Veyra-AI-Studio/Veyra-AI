@@ -79,8 +79,23 @@ export async function allowProposalRead(uid: string) {
   return await allow('proposal/minute/' + uid, 60000, 8) &&
     await allow('proposal/minute/all', 60000, 24);
 }
+const cloudLimits = Object.freeze({ minute: 6, day: 30, sharedDay: 150 });
 export async function allowCloud(uid: string) {
-  return await allow('minute/' + uid, 60000, 6) &&
-    await allow('day/' + uid, 86400000, 30) &&
-    await allow('day/all', 86400000, 150);
+  return await allow('minute/' + uid, 60000, cloudLimits.minute) &&
+    await allow('day/' + uid, 86400000, cloudLimits.day) &&
+    await allow('day/all', 86400000, cloudLimits.sharedDay);
 }
+export async function cloudRequestUsage(uid: string, now = Date.now()) {
+  const read = async (key: string, span: number, max: number) => {
+    const window = Math.floor(now / span);
+    const row = await env.DB!.prepare('SELECT used FROM quota WHERE key=? AND window=?').bind(key, window).first<{used:number}>();
+    const used = row?.used ?? 0;
+    if (!Number.isSafeInteger(used) || used < 0) throw Error('Invalid quota counter.');
+    return {used,max,remaining:Math.max(0,max-used),resetAt:(window+1)*span};
+  };
+  return {
+    minute:await read('minute/'+uid,60000,cloudLimits.minute),
+    day:await read('day/'+uid,86400000,cloudLimits.day),
+  };
+}
+export const maxCloudReplyTokens = 1400;

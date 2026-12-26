@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { createRequire } from 'node:module';
+import { queueTradingDraft, takeTradingDraft } from '../app/trading-draft.mjs';
+const scope='veyra-v1-1-2-3-4-5-6-7-8-9-10-11-12';
+const other='veyra-v1-12-11-10-9-8-7-6-5-4-3-2-1';
+const data = new Map();
+const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+const text='Explain historical price data. No trade recommendations.';
+assert.equal(queueTradingDraft(scope,text,storage,1700000000000),true);
+assert.equal(takeTradingDraft(scope,storage,1700000000300),text);
+assert.equal(takeTradingDraft(scope,storage,1700000000300),'');
+assert.equal(queueTradingDraft(scope,text,storage,1700000000000),true);
+assert.equal(takeTradingDraft(other,storage,1700000000300),'');
+assert.equal(takeTradingDraft(scope,storage,1700000000300),'');
+assert.equal(queueTradingDraft(scope,text,storage,1700000000000),true);
+assert.equal(takeTradingDraft(scope,storage,1700000060001),'');
+assert.equal(queueTradingDraft(scope,text,storage,1700000000000),true);
+assert.equal(takeTradingDraft(scope,storage,1699999999000),'');
+assert.equal(queueTradingDraft('veyra-v1-guest',text,storage,1700000000000),false);
+assert.equal(queueTradingDraft('veyra-v1-offline',text,storage,1700000000000),false);
+assert.equal(queueTradingDraft(scope,' '.repeat(20),storage,1700000000000),false);
+assert.equal(queueTradingDraft(scope,'a'.repeat(16001),storage,1700000000000),false);
+assert.equal(queueTradingDraft(scope,text,{setItem(){throw Error('blocked')}},1700000000000),false);
+assert.equal(takeTradingDraft(scope,{getItem(){throw Error('blocked')}},1700000000000),'');
+assert.equal(data.size,0);
+// Compile and SSR the standalone Trading and embedded markets entry points.
+const code=await build({stdin:{contents:`import {createElement} from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {TradingPortal} from './app/trading-portal';import {Markets} from './app/markets';export const renderPortal=()=>renderToStaticMarkup(createElement(TradingPortal));export const renderTools=()=>renderToStaticMarkup(createElement(Markets,{embedded:true,scope:'test',suggestion:'',max:false,ratesEnabled:false,preview:'',show:true,close(){},ask(){}}));`,resolveDir:new URL('..',import.meta.url).pathname},jsx:'automatic',bundle:true,packages:'external',platform:'node',write:false,format:'cjs'});
+const require = createRequire(import.meta.url);
+const mod={exports:{}};
+Function('require','module','exports',code.outputFiles[0].text)(require,mod,mod.exports);
+const html=mod.exports.renderPortal();
+assert.match(html,/Trading workspace/);assert.match(html,/Trading navigation/);assert.doesNotMatch(html,/stock ticker|paper wallet/i); // no trading features before account verification
+const tools=mod.exports.renderTools();
+assert.match(tools,/Stock &amp; ETF watchlist/);assert.match(tools,/Simulated/);assert.match(tools,/Research/);assert.match(tools,/Portfolio/);assert.doesNotMatch(tools,/<dialog/);
+console.log('Trading draft isolation, expiry, bounds, one-time retrieval, portal shell and inline market rendering passed.');

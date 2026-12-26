@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { currentUsername } from '../../auth';
 import { looksSensitive } from '../../shared';
 import { allowCloud, body, identity, json } from '../service';
-import { configuredTestProviders, generateHostedTest, isConfiguredTestProvider, isHostedTester, reserveHostedTest, testLimits } from '../../../agents/hosted-test-providers.mjs';
+import { configuredTestProviders, generateHostedTest, hostedTestUsage, isConfiguredTestProvider, isHostedTester, reserveHostedTest, testLimits } from '../../../agents/hosted-test-providers.mjs';
 
 const message = z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(testLimits.inputBytes) }).strict();
 const schema = z.object({ provider: z.string().min(1).max(32), model: z.string().min(1).max(150).optional(), messages: z.array(message).min(1).max(8) }).strict();
@@ -14,10 +14,18 @@ async function tester() {
 function durableRequired() {
   return !!env.RENDER_EXTERNAL_URL && !env.CONTROL;
 }
-export async function GET() {
-  if (!(await tester())) return json({ error: 'Hosted provider testing is not enabled for this account.' }, 403);
+export async function GET(req: Request) {
+  const uid = await tester();
+  if (!uid) return json({ error: 'Hosted provider testing is not enabled for this account.' }, 403);
   if (durableRequired()) return json({ error: 'Hosted testing is unavailable until persistent quota storage is configured.' }, 503);
-  return json({ providers: configuredTestProviders(env) });
+  const providers = configuredTestProviders(env);
+  if (new URL(req.url).searchParams.get('usage') === '1') {
+    // A counter read may fail independently from listing models. Do not report
+    // a made-up zero balance or disable an existing test eligibility check.
+    const usage = await hostedTestUsage(env, uid).catch(() => null);
+    return json({ providers, usage });
+  }
+  return json({ providers });
 }
 export async function POST(req: Request) {
   const uid = await tester();
