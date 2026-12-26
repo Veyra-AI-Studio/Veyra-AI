@@ -211,3 +211,16 @@ dialog:has(.pluginStudio) .bar{margin:0 0 14px}
 .pluginPortalState{min-height:55dvh;display:grid;align-content:center;justify-items:center;gap:12px;color:var(--sub);text-align:center}
 @media(max-width:730px){.pluginPortalBar{flex-direction:column;align-items:flex-start;gap:12px}.pluginPortalBar nav{justify-content:flex-start;width:100%}.pluginPortalMain{padding-top:18px}.pluginPortalTitle{margin-bottom:14px}.pluginStudio .pluginGithub{padding:12px}}
 @media(max-width:410px){.pluginPortalBar nav{gap:5px}.pluginPortalBar :is(a.soft,button.soft){min-height:44px;white-space:normal}.pluginPortalBar a.soft:nth-child(2){display:none}.pluginPortalAccount{flex:1}.pluginRepoForm .solid{width:100%;justify-content:center}}
+
+/* Provider interoperability catalog */
+.pluginStudio .pluginCatalog{padding:18px;border:1px solid var(--line);border-radius:15px;background:#ffffff03;display:grid;gap:12px;min-width:0}
+.pluginCatalogGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.pluginCatalogCard{display:flex;flex-direction:column;min-width:0;gap:9px;border:1px solid var(--line);border-radius:11px;padding:11px;background:#131420;overflow-wrap:anywhere}
+.pluginCatalogTop{display:flex;align-items:center;gap:8px;min-width:0}.pluginCatalogTop>div{min-width:0}
+.pluginCatalogTop strong,.pluginCatalogTop small{display:block}.pluginCatalogTop strong{font-size:13px;color:var(--ink)}.pluginCatalogTop small{font-size:11px;color:var(--sub)}
+.pluginCatalogMark{display:grid;place-items:center;width:33px;height:33px;border-radius:9px;background:#2d2844;color:#d3caff;font-weight:750;flex:none}
+.pluginCatalogMark.mark-chatgpt,.pluginCatalogMark.mark-openai{background:#163b33;color:#9ce9ce}.pluginCatalogMark.mark-anthropic{background:#462c24;color:#ffbda4}.pluginCatalogMark.mark-gemini{background:#24344e;color:#9ec8ff}.pluginCatalogMark.mark-groq,.pluginCatalogMark.mark-mistral{background:#493021;color:#ffc68b}
+.pluginCatalogCard p{font-size:12px!important;line-height:1.5;flex:1}
+.pluginCatalogActions{display:flex;gap:5px;flex-wrap:wrap;align-items:center;justify-content:space-between}.pluginCatalogActions .soft{font-size:11px;display:inline-flex;align-items:center;gap:4px;white-space:normal;padding:6px 8px}.pluginCatalogActions a{color:var(--accent);font-size:11px;display:inline-flex;align-items:center;gap:3px;text-decoration:none}
+@media(max-width:950px){.pluginCatalogGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.pluginStudio .pluginCatalog{padding:12px}.pluginCatalogGrid{grid-template-columns:minmax(0,1fr)}.pluginCatalogActions .soft{min-height:44px}}
