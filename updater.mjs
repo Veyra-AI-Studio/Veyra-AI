@@ -1,15 +1,16 @@
 // Server only. Never pass the hook to a browser or a Discord interaction.
 import {readFileSync} from 'node:fs'
-const repo = 'lowtidecoder/Veyra-AI'
+const repo = 'Veyra-AI-Studio/Veyra-AI'
 export const installed = JSON.parse(readFileSync(new URL('./package.json',import.meta.url))).version
 export const page = 'https://github.com/'+repo+'/releases'
 const api = 'https://api.github.com/repos/'+repo
 
 export function newer(tag, current=installed) {
   if(!/^v\d{1,6}\.\d{1,6}\.\d{1,6}$/.test(tag)) return false
-  const next=tag.slice(1).split('.').map(Number), old=current.split('.').map(Number)
+  if(!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(current)) return false
+  const next=tag.slice(1).split('.').map(Number), old=current.split('-')[0].split('.').map(Number)
   for(let i=0;i<3;i++) if(next[i]!==old[i]) return next[i]>old[i]
-  return false
+  return current.includes('-')
 }
 
 export function updater(env=process.env, request=fetch) {

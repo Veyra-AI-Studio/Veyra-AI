@@ -30,6 +30,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Test release workflow guards
+        if: matrix.os == 'ubuntu-latest'
+        run: bash scripts/check-release-workflow.sh
 
   container:
     name: Docker build and smoke test
