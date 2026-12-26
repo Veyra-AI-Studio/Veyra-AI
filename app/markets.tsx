@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Equities } from "./equities";
 import { PortfolioResearch } from "./portfolio-research";
+import { RiskStudio } from "./risk-studio";
 import { Modal } from "./parts";
 import { ChartNoAxesCombined, RefreshCw } from "lucide-react";
 type Rate = { date: string; quote: string; rate: number };
@@ -131,7 +132,7 @@ export function Markets({
   const content = (
       <div className="markets">
         <div className="fxbar switchDesk" aria-label="Trading research tools" role="group">
-          {["Stocks & Analysis", "Currencies", "Research", "Portfolio"].map((v) => (
+          {["Stocks & Analysis", "Currencies", "Research", "Portfolio", "Risk & Journal"].map((v) => (
             <button aria-pressed={view === v} key={v} onClick={() => select(v)}>
               {v}
             </button>
@@ -139,6 +140,8 @@ export function Markets({
         </div>
         {view === "Stocks & Analysis" ? (
           <Equities max={max} ask={ask} />
+        ) : view === "Risk & Journal" ? (
+          <RiskStudio ask={ask} />
         ) : view === "Portfolio" ? (
           <PortfolioResearch ask={ask} />
         ) : view === "Currencies" && !ratesEnabled ? (

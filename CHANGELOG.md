@@ -1,3 +1,10 @@
+# Unreleased · Trading preview extension
+
+- Historical watchlist snapshot cards retain the last explicitly loaded series for each ticker during the current panel session.
+- Risk & Journal workspace includes cash-funded paper sizing, two-sided costs, stop-gap stress, nine price shocks and an editable session scenario journal.
+- Strategy comparison adds observed-bar volatility, unannualized return/volatility, worst bar, chronological half-window returns and higher-cost sensitivity.
+- No real orders, live broker connectivity or automatic AI requests.
+
 # Veyra AI 1.8.0-beta.3
 
 Preview build. Production is unchanged.

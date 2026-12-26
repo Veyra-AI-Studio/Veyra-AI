@@ -57,10 +57,10 @@ export function TradingPortal(){
     </header>
     <main className="tradingPortalMain">
       {identity ? <>
-        <div className="tradingPortalTitle"><div className="tradingPortalTitleIcon"><ChartCandlestick size={26}/></div><div><span className="tradingPortalKicker">VEYRA FINANCE STUDIO</span><h1>Trading workspace</h1><p>Research stocks and currencies, compare historical strategies, and experiment with simulated scenarios.</p></div></div>
+        <div className="tradingPortalTitle"><div className="tradingPortalTitleIcon"><ChartCandlestick size={26}/></div><div><span className="tradingPortalKicker">VEYRA FINANCE STUDIO</span><h1>Trading workspace</h1><p>Research stocks and currencies, compare cost-aware historical strategies, and stress-test hypothetical positions.</p></div></div>
         <div className="tradingPortalGuide" aria-label="Workspace capabilities">
           <article><ChartNoAxesCombined size={20}/><div><strong>Market research</strong><p>Load a CSV or use your own data key. No simulated prices are live.</p></div></article>
-          <article><FlaskConical size={20}/><div><strong>Paper strategies</strong><p>Compare historical setups, fees, risk and hypothetical sizing.</p></div></article>
+          <article><FlaskConical size={20}/><div><strong>Paper strategies</strong><p>Compare historical setups, stress-test gaps and costs, and keep a paper journal.</p></div></article>
           <article><ShieldCheck size={20}/><div><strong>No real orders</strong><p>Research only. No bank access, broker order execution or promised returns.</p></div></article>
         </div>
         {loadError&&<p className="tradingPortalNotice" role="status">{loadError}</p>}

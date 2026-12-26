@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import './check-risk-studio.mjs';
 import { queueTradingDraft, takeTradingDraft } from '../app/trading-draft.mjs';
 const scope='veyra-v1-1-2-3-4-5-6-7-8-9-10-11-12';
 const other='veyra-v1-12-11-10-9-8-7-6-5-4-3-2-1';
@@ -26,12 +27,12 @@ assert.equal(queueTradingDraft(scope,text,{setItem(){throw Error('blocked')}},17
 assert.equal(takeTradingDraft(scope,{getItem(){throw Error('blocked')}},1700000000000),'');
 assert.equal(data.size,0);
 // Compile and SSR the standalone Trading and embedded markets entry points.
-const code=await build({stdin:{contents:`import {createElement} from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {TradingPortal} from './app/trading-portal';import {Markets} from './app/markets';export const renderPortal=()=>renderToStaticMarkup(createElement(TradingPortal));export const renderTools=()=>renderToStaticMarkup(createElement(Markets,{embedded:true,scope:'test',suggestion:'',max:false,ratesEnabled:false,preview:'',show:true,close(){},ask(){}}));`,resolveDir:fileURLToPath(new URL('..',import.meta.url))},jsx:'automatic',bundle:true,packages:'external',platform:'node',write:false,format:'cjs'});
+const code=await build({stdin:{contents:`import {createElement} from 'react';import {renderToStaticMarkup} from 'react-dom/server';import {TradingPortal} from './app/trading-portal';import {Markets} from './app/markets';import {RiskStudio} from './app/risk-studio';export const renderRisk=()=>renderToStaticMarkup(createElement(RiskStudio,{ask(){}}));export const renderPortal=()=>renderToStaticMarkup(createElement(TradingPortal));export const renderTools=()=>renderToStaticMarkup(createElement(Markets,{embedded:true,scope:'test',suggestion:'',max:false,ratesEnabled:false,preview:'',show:true,close(){},ask(){}}));`,resolveDir:fileURLToPath(new URL('..',import.meta.url))},jsx:'automatic',bundle:true,packages:'external',platform:'node',write:false,format:'cjs'});
 const require = createRequire(import.meta.url);
 const mod={exports:{}};
 Function('require','module','exports',code.outputFiles[0].text)(require,mod,mod.exports);
 const html=mod.exports.renderPortal();
 assert.match(html,/Trading workspace/);assert.match(html,/Trading navigation/);assert.doesNotMatch(html,/stock ticker|paper wallet/i); // no trading features before account verification
 const tools=mod.exports.renderTools();
-assert.match(tools,/Stock &amp; ETF watchlist/);assert.match(tools,/Simulated/);assert.match(tools,/Research/);assert.match(tools,/Portfolio/);assert.doesNotMatch(tools,/<dialog/);
+assert.match(tools,/Stock &amp; ETF watchlist/);assert.match(tools,/Simulated/);assert.match(tools,/Research/);assert.match(tools,/Portfolio/);assert.match(tools,/Risk &amp; Journal/);const risk=mod.exports.renderRisk();assert.match(risk,/SIMULATION ONLY/);assert.match(risk,/Price shock matrix/);assert.match(risk,/Review with AI/);assert.match(risk,/Paper journal/);assert.doesNotMatch(tools,/<dialog/);
 console.log('Trading draft isolation, expiry, bounds, one-time retrieval, portal shell and inline market rendering passed.');
