@@ -1,3 +1,8 @@
+# Unreleased · Preview maintenance
+
+- Update the Zod dependency to the patched 4.6.7 release.
+- Include durable PostgreSQL storage modules in clean source archives and validate the archive before release.
+
 # Unreleased · Trading preview extension
 
 - Historical watchlist snapshot cards retain the last explicitly loaded series for each ticker during the current panel session.
