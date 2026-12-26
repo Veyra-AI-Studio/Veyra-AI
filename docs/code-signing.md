@@ -29,7 +29,7 @@ no affiliation is claimed. Eligibility is subject to the foundation’s
 [terms](https://signpath.org/terms) and independent review. A signed release
 would identify the actual publisher and signing method on its release page.
 
-Before applying, establish documented contributor and release-approver roles,
+Before requesting signing, establish documented contributor and release-approver roles,
 MFA for repository/signing access, review every release, and provide a verified
 CI build with correct product/version metadata. The proposed project owner and
 release approver is [LowTideCoder](https://github.com/lowtidecoder), subject to
@@ -43,3 +43,38 @@ The public app privacy policy is at [Veyra Privacy](https://veyra-ai-vn8e.onrend
 A published signature establishes publisher identity and integrity; even a valid
 signature does not guarantee SmartScreen reputation. See [Microsoft's Windows
 signing options](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options).
+
+## Readiness evidence and remaining gates
+
+The [v1.8.0-beta.4 prerelease](https://github.com/Veyra-AI-Studio/Veyra-AI/releases/tag/v1.8.0-beta.4)
+records the exact source revision, checksums, CI build provenance and a Windows
+executable launch check. That is evidence for the published beta, not a
+signature, a clean-machine installation/upgrade assessment, or proof that
+SignPath eligibility has been met. The release remains unsigned.
+
+The source repository uses MIT. Dependency license metadata in the lockfile is
+not sufficient to establish the eligibility of the final executable. Before
+any signing request:
+
+- Inventory the actual packaged runtime, assets and dependencies and verify
+  their licenses, redistribution conditions and applicable notices.
+- Review the shipped feature set, privacy behavior, setup and removal
+  instructions against the Foundation's published conditions; software
+  designed to identify or exploit vulnerabilities or bypass safeguards is
+  excluded from the certificate program.
+- Confirm the team roles and MFA requirements, restrict signing to reviewed
+  CI-built artifacts with correct product/version metadata, and require a
+  manual approval for each release.
+- Document genuine public use, maintenance and independent feedback. Published
+  releases alone do not establish sufficient reputation.
+
+To verify a downloaded executable against its exact release checksum with the
+repository helper, use:
+
+```powershell
+./scripts/verify-windows-release.ps1 -Artifact .\Veyra-Local-1.8.0-beta.4-windows-x64.exe -ChecksumFile .\Veyra-Local-1.8.0-beta.4-windows-x64.exe.sha256
+```
+
+This reports Authenticode status as well as comparing SHA-256. Use
+`-RequireTrustedSignature` when a release is explicitly claimed to have a valid
+trusted signature. Do not bypass a failed verification.
