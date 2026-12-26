@@ -1,3 +1,4 @@
+import { hostedReply, hostedProviders } from '../../../agents/hosted-providers.mjs';
 import { access } from '../billing/stripe';
 import { env } from 'cloudflare:workers';
 import { z } from 'zod';
@@ -13,6 +14,7 @@ import { githubAllowlist, githubTools, scopedRepo } from '../../../agents/github
 import { agentMediaType, streamAgent } from '../../../agents/protocol.mjs';
 
 const schema = z.object({
+  provider: z.enum(['openai','anthropic','gemini','deepseek','groq','mistral','openrouter']).optional(),
   fallback: z.boolean().optional(),
   article: z.string().max(100).optional(),
   agentId: z.string().uuid().optional(),
@@ -49,7 +51,6 @@ export async function POST(req: Request) {
   const uid = await identity();
   if (!uid) return json({ error: 'Sign in to use cloud replies.' }, 401);
   const { key, model } = credentials();
-  if (!key) return json({ error: 'Cloud replies are not connected. Choose On device.' }, 503);
   const valid = schema.safeParse(await body(req, 120000));
   if (
     !valid.success ||
@@ -57,6 +58,10 @@ export async function POST(req: Request) {
     valid.data.messages.reduce((a, b) => a + b.content.length, 0) > 33000
   )
     return json({ error: 'Shorten your message and try again.' }, 400);
+  const provider = valid.data.provider || 'openai';
+  if (provider !== 'openai' && (valid.data.agent || /^member_[a-f0-9]{32}$/.test(uid) || !hostedProviders(env).some(p => p.id === provider)))
+    return json({ error: 'This hosted provider is unavailable for your workspace or task.' }, 403);
+  if (provider === 'openai' && !key) return json({ error: 'OpenAI is not connected. Choose another hosted provider or On device.' }, 503);
   if (valid.data.article !== undefined && (!valid.data.agent || !articleTitle(valid.data.article) || looksSensitive(valid.data.article)))
     return json({ error: 'Enter a public English Wikipedia article title without a URL or credentials.' }, 400);
   const selected = workspace(uid, valid.data.agentId || '');
@@ -118,6 +123,10 @@ export async function POST(req: Request) {
       if (result.status !== 'completed')
         return json({ error: 'Agent stopped: ' + result.status, events }, 422);
       return json({ text: result.content, events });
+    }
+    if (provider !== 'openai') {
+      const result = await hostedReply({ env, provider, messages:valid.data.messages, instructions, signal });
+      return result.ok ? json({text:result.text}) : json({error:result.status===429?'The selected provider is at capacity. Try again later.':'The selected provider could not respond.'},result.status);
     }
     const upstream = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
