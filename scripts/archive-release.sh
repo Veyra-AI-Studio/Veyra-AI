@@ -19,8 +19,8 @@ trap 'rm -rf "$scratch"' EXIT
 git archive --format=tar --prefix="$bundle/" HEAD -- \
   README.md LICENSE ARCHITECTURE.md CHANGELOG.md CONTRIBUTING.md TRADING.md \
   .env.example .gitignore .dockerignore Dockerfile compose.yaml \
-  package.json package-lock.json build.mjs server.mjs accounts.mjs runtime.mjs updater.mjs updater.test.mjs api.ts \
-  agents app companion docs drizzle echo local public scripts | gzip -n > "$archive"
+  package.json package-lock.json build.mjs server.mjs accounts.mjs member-pool.mjs member-postgres.mjs member-postgres.test.mjs runtime.mjs updater.mjs updater.test.mjs api.ts \
+  agents app companion docs drizzle echo local migrations public scripts | gzip -n > "$archive"
 tar -xzf "$archive" -C "$scratch"
 (
   cd "$scratch/$bundle"
