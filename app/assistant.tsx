@@ -679,7 +679,7 @@ export default function Assistant({
           <CodeXml />
           {focus ? 'Switch to chat' : brand.name + (paid ? ' Code Pro' : ' Code')}
         </button>
-        {!portable && <button onClick={()=>present('plugins')}><Layers3/>Plugins <small>PREVIEW</small></button>}
+        {!portable && <button onClick={()=>location.assign('/plugins')}><Layers3/>Plugins <small>PREVIEW</small></button>}
         {!portable && <button className="devMode fxLink" onClick={() => present('markets')}>
           <GitBranch />
           Trading <small>RESEARCH</small>

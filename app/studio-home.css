@@ -184,3 +184,30 @@ dialog:has(.pluginStudio) .bar{margin:0 0 14px}
   .gateway .studioHome .localOffer {gap:7px;padding:10px}
   .localOfferBody strong {font-size:13px}
 }
+
+/* Dedicated hosted Plugins portal. Keep global chat/nav/section styling out. */
+.pluginStudio section{margin:0}
+.pluginStudio .pluginSteps{margin:0;border:0;padding:3px 2px}
+.pluginStudio .pluginSteps span{flex-shrink:0}
+.pluginCollectionColumn{display:grid;gap:14px;min-width:0}
+.pluginStudio .pluginGithub{margin:0;min-width:0;padding:16px;border:1px solid var(--line);border-radius:15px;background:#ffffff03;display:grid;gap:10px}
+.pluginGithub .pluginSectionHeading h4{display:flex;align-items:center;gap:7px}.pluginGithub .pluginSectionHeading h4 svg{color:var(--accent)}
+.pluginRepoForm{display:grid;gap:8px}.pluginRepoForm .solid{justify-self:start}
+.pluginRepoNote{font-size:12px!important}
+.pluginRepoCard{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:6px}
+.pluginRepoCard>div{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.pluginRepoCard a{display:flex;align-items:center;gap:5px;min-width:0;color:var(--accent);font-size:13px;overflow-wrap:anywhere;text-decoration:none}.pluginRepoCard a:hover{text-decoration:underline}.pluginRepoCard strong{min-width:0}
+.pluginRepoCard small{display:flex;gap:10px;flex-wrap:wrap;color:var(--sub);font-size:11px}.pluginRepoCard small span{display:flex;gap:4px;align-items:center}
+.pluginRepoEmpty{display:flex;align-items:center;justify-content:center;gap:7px;border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--sub);font-size:12px}
+.pluginPortal{min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 17% 0%,#241c42,transparent 46%),#0d0d17}
+.pluginPortalBar{display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:1280px;width:100%;margin:auto auto 0;padding:15px clamp(16px,4vw,42px);border-bottom:1px solid var(--line)}
+.pluginPortalBrand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;white-space:nowrap;font:650 19px/1.15 Manrope,Inter,sans-serif}.pluginPortalBrand img{object-fit:contain}.pluginPortalBrand strong{color:var(--accent)}.pluginPortalBrand small{display:block;font:600 9px/1.5 Inter,sans-serif;color:var(--sub);letter-spacing:.12em;margin-top:3px}
+.pluginPortalBar nav{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin:0;padding:0;border:0}
+.pluginPortalBar :is(a.soft,button.soft){display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:38px;color:var(--ink);text-decoration:none;font-size:12px;justify-content:center;white-space:nowrap}
+.pluginPortalBar form{margin:0}.pluginPortalAccount{display:flex;align-items:center;gap:5px;padding:6px 10px;color:var(--sub);font-size:13px;overflow-wrap:anywhere;min-width:0}
+.pluginPortalMain{max-width:1160px;width:100%;margin:0 auto;padding:24px clamp(16px,4vw,36px) 36px;flex:1}
+.pluginPortalTitle{display:flex;align-items:center;gap:13px;margin-bottom:20px}.pluginPortalTitle>svg{color:var(--accent)}.pluginPortalTitle h1{font:700 clamp(23px,4vw,34px)/1.2 Manrope,Inter,sans-serif;letter-spacing:-.03em}.pluginPortalTitle p{font-size:13px;color:var(--sub);margin-top:3px}
+.pluginPortalFooter{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:18px;color:var(--sub);font-size:12px;border-top:1px solid var(--line)}.pluginPortalFooter a{color:var(--accent)}
+.pluginPortalState{min-height:55dvh;display:grid;align-content:center;justify-items:center;gap:12px;color:var(--sub);text-align:center}
+@media(max-width:730px){.pluginPortalBar{flex-direction:column;align-items:flex-start;gap:12px}.pluginPortalBar nav{justify-content:flex-start;width:100%}.pluginPortalMain{padding-top:18px}.pluginPortalTitle{margin-bottom:14px}.pluginStudio .pluginGithub{padding:12px}}
+@media(max-width:410px){.pluginPortalBar nav{gap:5px}.pluginPortalBar :is(a.soft,button.soft){min-height:44px;white-space:normal}.pluginPortalBar a.soft:nth-child(2){display:none}.pluginPortalAccount{flex:1}.pluginRepoForm .solid{width:100%;justify-content:center}}

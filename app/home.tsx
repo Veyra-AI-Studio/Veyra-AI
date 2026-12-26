@@ -50,7 +50,7 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
     <section className="studioSection">
       <div className="sectionHeading"><div><span className="studioEyebrow">02 / WORKSPACE</span><h2>More than a chat box.</h2></div></div>
       <div className="featureGallery">
-        {[['Chat', 'Write, plan, and brainstorm.', MessageCircle,'chat'],['Code', 'Build, debug, and review snippets with coding models.', CodeXml,'code'],['Models', 'Browse local and hosted models.', Layers3,'providers'],['Plugins', 'Review and import supported extension manifests.', Blocks,'plugins']].map(([name,desc,Icon,section]:any)=><a key={name} className="featureTile" href={signedIn?'/?workspace='+section:signin.replace(/return_to=.*/, 'return_to='+encodeURIComponent('/?workspace='+section))}><Icon size={22}/><strong>{name}</strong><span>{desc}</span><ArrowUpRight size={15}/></a>)}
+        {[['Chat', 'Write, plan, and brainstorm.', MessageCircle,'chat'],['Code', 'Build, debug, and review snippets with coding models.', CodeXml,'code'],['Models', 'Browse local and hosted models.', Layers3,'providers'],['Plugins', 'Review extension metadata and link GitHub repositories.', Blocks,'plugins']].map(([name,desc,Icon,section]:any)=><a key={name} className="featureTile" href={section==='plugins'&&!hosted?'/plugins':signedIn?'/?workspace='+section:signin.replace(/return_to=.*/, 'return_to='+encodeURIComponent('/?workspace='+section))}><Icon size={22}/><strong>{name}</strong><span>{desc}</span><ArrowUpRight size={15}/></a>)}
       </div>
     </section>
     <section className="studioSection">

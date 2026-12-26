@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Blocks, Check, FileCode, FileJson, ShieldCheck, Trash2, Upload, Plug, BookOpen, ChevronRight } from 'lucide-react';
 import { validateManifest, importMcpTools, importOpenApi } from './plugin-manifest.mjs';
 import { pluginExample } from './plugin-examples.mjs';
+import { PluginGithub } from './plugin-github';
 type Manifest = ReturnType<typeof validateManifest>;
 type Installed = {manifest: Manifest; tools:string[]; reviewedPermissions:string[]; enabled:boolean};
 const byteSize=(s:string)=>new TextEncoder().encode(s).length;
@@ -130,14 +131,14 @@ export function Plugins({scope}:{scope:string}){
           <button className="solid" disabled={!ack||!tools.length||permissions.length!==preview.permissions.length} onClick={install}><Check size={15}/> Save reviewed plugin</button>
         </section>}
       </section>
-      <section className="pluginList">
+      <div className="pluginCollectionColumn"><section className="pluginList">
         <div className="pluginSectionHeading"><h4>My collection</h4><span>{items.length} / 20</span></div><p>Previously reviewed plugins stored on this device.</p>
         {items.length===0?<div className="pluginEmpty"><div className="pluginEmptyIcon"><Blocks size={27}/></div><strong>Nothing saved yet</strong><p>Start with an example, review its capabilities, then save it to your collection.</p><button className="soft" onClick={()=>{example();importHeading.current?.focus()}}>Try an example <ChevronRight size={14}/></button></div>:items.map(({manifest,tools,reviewedPermissions,enabled})=><article className="pluginRecord" key={manifest.id}>
           <div className="pluginRecordTop"><div className="pluginRecordIcon"><FileJson size={21}/></div><div><strong>{manifest.name}</strong><small>{sourceLabel[manifest.source as Format]} · v{manifest.version} · {tools.length} reviewed {tools.length===1?'tool':'tools'}</small></div><span className="pluginRecordBadge">{enabled?'Visible':'Hidden'}</span></div>
           <p>{manifest.description}</p><details><summary>Reviewed capabilities</summary><p>{tools.join(', ')}</p><p>{reviewedPermissions.join(', ')||'No permissions declared'}</p></details>
           <div className="pluginRecordActions"><button className="soft" onClick={()=>save(items.map(item=>item.manifest.id===manifest.id?{...item,enabled:!enabled}:item),'Registry visibility updated.')}>{enabled?'Hide listing':'Show listing'}</button><button className="soft" aria-label={'Remove '+manifest.name} onClick={()=>save(items.filter(item=>item.manifest.id!==manifest.id),'Removed plugin metadata.')}><Trash2 size={15}/> Remove</button></div>
         </article>)}
-      </section>
+      </section><PluginGithub scope={scope}/></div>
     </div>
   </div>
 }

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {validateManifest,importMcpTools,importOpenApi} from '../app/plugin-manifest.mjs';
 import {pluginExample} from '../app/plugin-examples.mjs';
+import {repositoryRef,lookupPublicRepository,loadRepositoryLinks} from '../app/plugin-repositories.mjs';
 const meta={id:'sample',name:'Sample',description:'Local tool metadata',version:'1.0.0'};
 const tools=[{name:'lookup',description:'Look up a title',inputSchema:{type:'object',properties:{title:{type:'string'}}}}];
 const native=validateManifest({...meta,tools,schemaVersion:1,source:'native',permissions:['read:public']});
@@ -23,4 +24,21 @@ for (const format of ['native','mcp','openapi']) {
   assert.equal(result.tools.length,1);
 }
 assert.throws(()=>pluginExample('remote'),/Unsupported/);
-console.log('Plugin examples, manifest imports, size and unsafe-field checks passed.');
+assert.equal(repositoryRef('github.com/Veyra-AI-Studio/Veyra-Plugins').key,'veyra-ai-studio/veyra-plugins');
+assert.equal(repositoryRef('owner/repo').url,'https://github.com/owner/repo');
+assert.equal(repositoryRef('https://github.com/owner/repo/').fullName,'owner/repo');
+for(const input of ['https://github.com.evil.test/owner/repo','https://someone@github.com/owner/repo','http://github.com/owner/repo','https://github.com/owner/repo?token=abc','https://github.com/owner/repo#readme','https://github.com/owner/../other/repo','https://github.com/owner/repo/tree/main','owner/..','owner/%2frepo'])assert.throws(()=>repositoryRef(input));
+const data={private:false,full_name:'Owner/Repo',description:'Public example',language:'JavaScript',stargazers_count:2};
+const repo=await lookupPublicRepository('owner/repo',async(url,init)=>{
+  assert.equal(url,'https://api.github.com/repos/owner/repo');
+  assert.equal(init.method,'GET');assert.equal(init.credentials,'omit');assert.equal(init.redirect,'error');assert.equal(init.referrerPolicy,'no-referrer');assert.equal(Object.hasOwn(init.headers,'Authorization'),false);
+  return Response.json(data);
+});
+assert.deepEqual(repo,{fullName:'Owner/Repo',url:'https://github.com/Owner/Repo',description:'Public example',language:'JavaScript',stars:2});
+await assert.rejects(lookupPublicRepository('owner/repo',async()=>Response.json({...data,private:true})),/public/);
+await assert.rejects(lookupPublicRepository('owner/repo',async()=>Response.json({...data,full_name:'other/repo'})),/match/);
+await assert.rejects(lookupPublicRepository('owner/repo',async()=>new Response(null,{status:404})),/not found/);
+assert.deepEqual(loadRepositoryLinks(JSON.stringify([repo])),[repo]);
+assert.deepEqual(loadRepositoryLinks(JSON.stringify([repo,repo])),[]);
+assert.deepEqual(loadRepositoryLinks(JSON.stringify([{...repo,url:'https://evil.test'}])),[]);
+console.log('Plugin examples, manifest safety, GitHub public repository validation and read-only link storage passed.');
