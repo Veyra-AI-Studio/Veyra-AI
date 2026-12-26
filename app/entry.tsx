@@ -336,7 +336,7 @@ export default function Entry({
                 On-device mode runs in your browser. Downloading model files can
                 connect your device to Hugging Face. When cloud replies are
                 enabled and selected, including through Auto, recent messages
-                and attached text go through the server to OpenAI with response
+                and attached text go through the server to the selected AI provider. OpenAI requests use response
                 storage disabled. Providers may retain operational or safety
                 logs. Temporary mode does not change this processing. Dictation
                 may use your browser vendor’s speech service. Avoid submitting
