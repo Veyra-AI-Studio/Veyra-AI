@@ -13,8 +13,8 @@ Use only artifacts linked from the [official GitHub Releases](https://github.com
 Verify the matching checksum before opening an artifact:
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\Veyra-Local-1.8.0-beta.3-windows-x64.exe
-Get-AuthenticodeSignature .\Veyra-Local-1.8.0-beta.3-windows-x64.exe
+Get-FileHash -Algorithm SHA256 .\Veyra-Local-1.8.0-beta.4-windows-x64.exe
+Get-AuthenticodeSignature .\Veyra-Local-1.8.0-beta.4-windows-x64.exe
 ```
 
 Compare the SHA-256 with the release's checksum file. A signature result of
