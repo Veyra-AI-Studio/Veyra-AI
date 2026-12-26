@@ -15,12 +15,12 @@ export async function GET() {
         .slice(0, 12)
         .join('-')
     : 'guest';
-  const cloud = !!credentials().key && !!uid;
+  const cloud = !!credentials().key && !!uid && !/^member_[a-f0-9]{32}$/.test(uid);
   const githubRepos = cloud
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
   const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
-  return json({ ...config, scope, cloud, fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
+  return json({ ...config, scope, cloud, registration: env.VEYRA_REGISTRATION_ENABLED === 'true' && (env.VEYRA_REGISTRATION_PREVIEW !== 'true' || (env.VEYRA_REGISTRATION_INVITE || '').length >= 16), fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
 }
 
 export async function PUT(req: Request) {

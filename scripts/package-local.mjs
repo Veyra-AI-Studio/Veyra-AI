@@ -8,7 +8,7 @@ cpSync('local', root, { recursive: true });
 copyFileSync('LICENSE', root + '/LICENSE');
 const www = root + '/www';
 cpSync('public', www, { recursive: true, filter: (f) => !f.endsWith('.zip') });
-writeFileSync(www + '/client.css', ['app/globals.css', 'app/provider-studio.css']
+writeFileSync(www + '/client.css', ['app/globals.css', 'app/provider-studio.css', 'app/studio-home.css']
   .map(path => readFileSync(path, 'utf8')).join('\n'));
 await build({
   bundle: true,

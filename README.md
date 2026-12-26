@@ -1,3 +1,11 @@
+## Studio preview (v1.8.0-beta.1)
+
+The new home gallery connects directly to your signed-in workspace. In Code, select **OpenAI Coding API** to open the existing provider-key workflow. Use an eligible account and key, and load the model list before selecting a coding model (GPT-6.2 Sol recommended). Requests go directly from the session to the OpenAI Responses API with response storage disabled; provider terms, browser access, model access and charges apply. This does not connect the Codex desktop or CLI, execute shell commands, or reuse ChatGPT subscriptions. See [OpenAI code generation](https://developers.openai.com/api/docs/guides/code-generation). Existing provider and Code Pro entitlements are unchanged.
+
+Plugins → Import plugin metadata accepts local JSON from the [Veyra Plugins SDK](https://github.com/Veyra-AI-Studio/Veyra-Plugins), a complete MCP tools/list result, or inline OpenAPI 3.x. Review tools and permissions and save a local metadata record. This preview does not fetch remote manifests, store credentials, run scripts, make tool calls or install third-party code. Do not paste secrets or non-public data. Plugin records stay in browser storage until removed.
+
+The account preview requires an invitation. Preserve and back up durable database storage before enabling production public registration. Email verification and account recovery are not included in the preview.
+
 <div align="center">
 
 <img src="docs/veyra-ai.png" alt="Veyra AI logo" width="104">
@@ -338,3 +346,28 @@ before publishing or sharing.
 Expand **Tool results** below a finished chat reply for calculator results,
 UTC timestamps, archive status and the number of source characters read.
 These summaries belong to the chat, not the separate server run log.
+
+### Hosted sign-in and member registration (preview)
+
+The hosted Node server serves a dedicated `/login` page. Existing `USERS_JSON`
+accounts keep their credentials and the `admin` role. Login uses an HttpOnly,
+SameSite cookie; HTTPS adds the Secure and host-only protections. Sign out from the
+workspace sidebar. Existing Basic-auth automation for configured accounts remains supported.
+
+Registration is **off by default**. For an isolated preview set
+`VEYRA_REGISTRATION_ENABLED=true`, `VEYRA_REGISTRATION_PREVIEW=true`, and
+`VEYRA_REGISTRATION_INVITE` to a private random code of at least 16 characters.
+Use `PUBLIC_URL` for the exact public HTTPS origin (Render's documented
+`RENDER_EXTERNAL_URL` is also accepted). No production API keys, billing credentials
+or existing user data should be present in the preview.
+
+New accounts require a unique username and matching password of at least 16
+characters; passwords are salted and scrypt-hashed. Member sessions are independently
+revocable and expire after seven days. Preview members get on-device chat and
+user-supplied provider options, not the operator's paid server integrations,
+administrator permissions or billing. The account store has a 100-member cap;
+public self-service registration should be enabled only on an appropriately
+secured service with a durable data volume. SQLite is stored in `data/veyra.sqlite`.
+A free Render instance loses local files on sleep, restart or redeploy, so **do not
+use that instance for real accounts**. Email verification, password recovery and
+cross-device chat synchronization are not included in this preview.

@@ -73,6 +73,7 @@ import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from 
 import { usePlans } from './membership';
 import type { Item } from './plans';
 import { Collection, downloadChat } from './collection';
+import { Plugins } from './plugins';
 
 type Overlay =
   | 'agentSettings'
@@ -83,6 +84,7 @@ type Overlay =
   | 'saved'
   | 'library'
   | 'markets'
+  | 'plugins'
   | 'providers'
   | 'settings'
   | 'models'
@@ -256,6 +258,19 @@ export default function Assistant({
   }, [model.id, activeId]);
   useEffect(() => () => releaseModel(), [activeId]);
   const pending = !!status || !!output;
+  useEffect(() => {
+    if (!config || portable) return;
+    const query = new URLSearchParams(location.search);
+    const section = query.get('workspace');
+    if (!section) return;
+    if(section === 'providers') {
+      const provider = query.get('provider');
+      prefer(provider && /^[0-8]$/.test(provider) ? 'provider:' + provider : '');
+      present('providers');
+    } else if(section === 'code') codeMode(true);
+    else if(section === 'plugins') present('plugins');
+    if(['providers','code','plugins','chat'].includes(section)) history.replaceState(null,'','/');
+  }, [config]);
   const scope = 'veyra-v1-' + config?.scope;
   const wall = useWall(scope);
   const capacity = engine === 'cloud' ? 16000 : 6100;
@@ -624,7 +639,7 @@ export default function Assistant({
     .filter((p) => (p.name + ' ' + p.text).toLowerCase().includes(query.toLowerCase()));
   const icon = brand.logo || '/veyra-ai.png';
   const engineLabel = connection
-    ? '☁ ' + connection.model
+    ? (connection.mode === 'responses' ? 'Coding API · ' : '☁ ') + connection.model
     : engine === 'cloud'
       ? 'Cloud AI'
       : engine === 'native'
@@ -662,6 +677,7 @@ export default function Assistant({
           <CodeXml />
           {focus ? 'Switch to chat' : brand.name + (paid ? ' Code Pro' : ' Code')}
         </button>
+        {!portable && <button onClick={()=>present('plugins')}><Layers3/>Plugins <small>PREVIEW</small></button>}
         {!portable && <button className="devMode fxLink" onClick={() => present('markets')}>
           <GitBranch />
           Trading <small>RESEARCH</small>
@@ -759,6 +775,9 @@ export default function Assistant({
             Brand studio
           </button>
         )}
+        {!portable && config?.scope && !['offline','guest'].includes(config.scope) && (
+          <form method="post" action="/logout"><button className="studio" type="submit"><UserRound size={19} />Sign out</button></form>
+        )}
         <button className="account" onClick={() => present('settings')} aria-label="Settings">
           <span className="avatar">
             {prefs.name ? prefs.name[0].toUpperCase() : <UserRound size={18} />}
@@ -853,7 +872,10 @@ export default function Assistant({
                 <option key={l}>{l}</option>
               ))}
             </select>
-            <button className="icon" aria-label="Exit coding mode" onClick={() => codeMode(false)}>
+            <button type="button" className={'devCodex'+(connection?.mode==='responses'?' connected':'')} disabled={pending} onClick={()=>{prefer('codex');present('providers')}} title="Connect an OpenAI coding model (API key required)">
+              <CodeXml size={14}/>{connection?.mode==='responses'?'Coding API connected':'OpenAI Coding API'}
+            </button>
+            <button className="icon" aria-label="Exit coding mode"  onClick={() => codeMode(false)}>
               <X size={16} />
             </button>
           </div>
@@ -1340,6 +1362,7 @@ export default function Assistant({
                 />
               )}
               <h1 className={title.length > 36 ? 'long' : ''}>{title}</h1>
+              <span className="workspaceIntro">{focus ? 'Build with your selected model. Connect OpenAI Coding API for advanced code generation.' : 'Your ideas, your models, your workspace.'}</span>
             </div>
             {composer}
           </div>
@@ -1375,6 +1398,7 @@ export default function Assistant({
           }}
         />
       )}
+      {modal === 'plugins' && config && <Modal title="Plugin registry" close={close}><Plugins key={scope} scope={scope}/></Modal>}
       {modal === 'agentSettings' && agentAvailable && <AgentSettings key={activeAgent.id} id={activeAgent.id} select={agent => {
           chooseGithubRepo(''); setArticle(''); allowFallback(false);
           selectAgent(agent);

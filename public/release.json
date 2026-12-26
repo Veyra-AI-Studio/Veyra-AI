@@ -1,1 +1,4 @@
-{"version":"1.7.0","notes":"Review stable GitHub releases as admin and approve pinned Render deployments."}
+{
+  "version": "1.8.0-beta.1",
+  "notes": "Studio preview: registration, provider gallery, coding API and plugin metadata registry."
+}

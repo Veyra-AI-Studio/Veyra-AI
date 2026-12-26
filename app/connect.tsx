@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { ArrowUpRight, Check, Cpu, KeyRound, Plug, Route, Sparkles, Zap } from "lucide-react";
+import { ProviderArt, providerArt } from "./provider-art";
+import { isCodingModel, requestCoding } from "./codex";
+import { ArrowUpRight, Check, Plug } from "lucide-react";
 export const providers = [
   {
     name: "OpenRouter",
@@ -58,20 +60,16 @@ const providerDetails = [
   "Connect to the DeepSeek API using a provider key.",
   "Use models installed in Ollama on this device.",
 ] as const;
-const featured = [
-  { index: 3, label: "OpenAI", caption: "GPT models via API", Icon: Sparkles, hue: "violet" },
-  { index: 1, label: "Groq", caption: "Groq-hosted models", Icon: Zap, hue: "amber" },
-  { index: 0, label: "OpenRouter", caption: "Multiple providers", Icon: Route, hue: "cyan" },
-] as const;
 const localProvider = (i: number) => i === 6 || i === 8;
 export const premium = (i: number) => [3, 4, 7].includes(i);
-export type Connection = { index: number; key: string; model: string };
+export type Connection = { index: number; key: string; model: string; mode?: "responses" };
 export async function request(
   c: Connection,
   messages?: unknown,
   signal?: AbortSignal,
   stream?: (s: string) => void,
 ) {
+  if (messages && c.index === 3 && c.mode === "responses") return requestCoding(c.key, c.model, messages as {role:string;content:string}[], signal, stream);
   const claude = c.index === 4;
   const turns = messages as { role: string; content: string }[] | undefined;
   const headers: Record<string, string> = {
@@ -218,14 +216,15 @@ export function Connect({
 }) {
   const [page, go] = useState("Providers"),
     [index, provider] = useState(
-      wanted.startsWith("ollama:") ? 8 : wanted ? 3 : connection?.index ?? 0,
+      wanted.startsWith("provider:") && /^provider:[0-8]$/.test(wanted) ? +wanted.slice(9) : wanted.startsWith("ollama:") ? 8 : wanted ? 3 : connection?.index ?? 0,
     ),
     [key, password] = useState(""),
     [models, found] = useState<string[]>([]),
     [model, choose] = useState(""),
     [modelSearch, searchModels] = useState(""),
     [msg, tell] = useState(""),
-    [loading, wait] = useState(false);
+    [loading, wait] = useState(false),
+    [coding, setCoding] = useState(wanted === "codex" || connection?.mode === "responses");
   const [owner, user] = useState(""),
     [repos, show] = useState<string[]>([]),
     [code, write] = useState(sample);
@@ -255,13 +254,14 @@ export function Connect({
   const local = localProvider(index);
   const locked = !paid && premium(index);
   const requested = index === 8 && wanted.startsWith("ollama:") ? wanted.slice(7)
-    : index === 3 && !wanted.startsWith("ollama:") ? wanted : "";
-  const matches = models.filter(id => id.toLowerCase().includes(modelSearch.trim().toLowerCase()));
+    : index === 3 && !wanted.startsWith("ollama:") && !wanted.startsWith("provider:") && wanted !== "codex" ? wanted : "";
+  const matches = models.filter(id => (!coding || index !== 3 || isCodingModel(id)) && id.toLowerCase().includes(modelSearch.trim().toLowerCase()));
   if (model && !matches.includes(model)) matches.unshift(model);
 
   function pickProvider(next: number) {
     if (!providers[next] || next === index) return;
     provider(next);
+    setCoding(false);
     password("");
     found([]);
     choose("");
@@ -309,12 +309,12 @@ export function Connect({
             </div>
           )}
 
-          <div className="providerStudioCards" aria-label="Featured providers">
-            {featured.map(({ index: item, label, caption, Icon, hue }) => (
-              <button type="button" key={item} className="providerStudioCard" data-hue={hue}
+          <div className="providerStudioCards all" aria-label="Supported providers">
+            {providerArt.map(({name,detail},item) => (
+              <button type="button" key={item} className="providerStudioCard" data-hue="violet"
                 aria-pressed={item === index} disabled={loading || busy} onClick={() => pickProvider(item)}>
-                <span className="providerStudioBadge"><Icon size={17} aria-hidden="true" /></span>
-                <span><strong>{label}</strong><small>{caption}</small></span>
+                <ProviderArt index={item}/>
+                <span><strong>{name}</strong><small>{detail}{!paid && premium(item)?' · Not enabled':''}</small></span>
                 {item === index && <Check className="providerStudioCheck" size={16} aria-hidden="true" />}
               </button>
             ))}
@@ -331,7 +331,7 @@ export function Connect({
 
           <div className="providerStudioSetup">
             <div className="providerStudioHeading">
-              <span className="providerStudioBadge">{local ? <Cpu size={17} aria-hidden="true" /> : <KeyRound size={17} aria-hidden="true" />}</span>
+              <ProviderArt index={index}/>
               <div><strong>{selected.name}</strong><small>{local ? "Local server" : "Provider API"}</small></div>
             </div>
             <p>{providerDetails[index]}</p>
@@ -342,6 +342,14 @@ export function Connect({
               </div>
             ) : (
               <>
+                {index === 3 && <label className="providerStudioField">
+                  <span>OpenAI connection mode</span>
+                  <select aria-label="OpenAI connection mode" value={coding ? 'code' : 'chat'} disabled={loading || busy} onChange={event=>{setCoding(event.target.value==='code');choose('');searchModels('')}}>
+                    <option value="chat">Standard chat completions</option>
+                    <option value="code">Coding models · Responses API</option>
+                  </select>
+                  {coding && <p className="providerStudioNote">Use a model eligible for coding in the OpenAI API. GPT-6.2 Sol is the recommended option for new coding projects; older GPT-5.3-Codex is deprecated. This is coding chat, not a connected Codex desktop agent; it cannot run commands or modify files.</p>}
+                </label>}
                 {local ? (
                   <p className="providerStudioNote">Start the local server at <strong>{selected.base}</strong>. Allow this site’s origin and grant browser local network access if prompted. A key is optional.</p>
                 ) : (
@@ -370,8 +378,10 @@ export function Connect({
                     const list = await request({ index, key, model: "" });
                     if (!Array.isArray(list)) throw Error("This provider did not return a model list.");
                     found(list);
-                    if (requested && list.includes(requested)) choose(requested);
+                    if (index === 3 && coding && list.includes("gpt-6.2-sol")) choose("gpt-6.2-sol");
+                    else if (requested && list.includes(requested) && (!coding || isCodingModel(requested))) choose(requested);
                     if (!list.length) tell("No models were returned for this connection.");
+                    else if (index === 3 && coding && !list.some(isCodingModel)) tell("No supported coding models were returned for your key.");
                     else if (requested && !list.includes(requested)) tell("The requested model wasn’t returned. Choose an available text chat model.");
                     else tell(list.length + (list.length === 1 ? " model loaded." : " models loaded."));
                   })}>Load provider models</button>
@@ -389,14 +399,14 @@ export function Connect({
                         {matches.map(id => <option key={id} value={id}>{id}</option>)}
                       </select>
                     </label>
-                    <button className="solid" type="button" disabled={!model || busy || loading} onClick={() => {
-                      set({ index, key, model });
+                    <button className="solid" type="button" disabled={!model || busy || loading || (index === 3 && coding && !isCodingModel(model))} onClick={() => {
+                      set({ index, key, model, ...(index === 3 && coding ? { mode: "responses" as const } : {}) });
                       password("");
                       found([]);
                       choose("");
                       searchModels("");
                       tell("Connected for this session.");
-                    }}>Use for chat</button>
+                    }}>{index === 3 && coding ? "Use coding model" : "Use for chat"}</button>
                   </div>
                 )}
               </>

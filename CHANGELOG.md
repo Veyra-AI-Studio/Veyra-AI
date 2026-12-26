@@ -1,3 +1,14 @@
+# Veyra AI 1.8.0-beta.1
+
+Preview release: new invite-gated account pages, matching Studio homepage, all-provider visual selection and curated open-source project gallery with illustrative previews. Signed-in workspace links open coding, provider and plugin tools.
+
+- **Coding API:** supported OpenAI coding models via Responses API with the user's own temporary API key on eligible accounts. No desktop/Codex session or executable coding agent is connected, and ChatGPT subscription access is separate. The current membership controls are unchanged.
+- **Plugin registry:** review and locally save Veyra manifest, MCP tool-list or inline OpenAPI metadata. Explicit tool and permission review; no code, remote endpoint or plugin execution.
+- **Registration:** invite-gated preview only. Do not open durable public registration before persistent database storage and recovery/security review.
+- Provider and project illustrations are original visual representations, not official screenshots or popularity rankings.
+
+Follow the existing deployment instructions; do not overwrite production data. No live paid inference was performed for this release.
+
 # Veyra AI 1.7.0
 
 Agent Mode beta is now part of the regular build, and the workspace, provider and trading views have been refreshed.

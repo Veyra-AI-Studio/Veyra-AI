@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 
 import { mkdirSync } from 'node:fs';
 mkdirSync('dist', { recursive: true });
-writeFileSync('dist/client.css', ['app/globals.css', 'app/provider-studio.css']
+writeFileSync('dist/client.css', ['app/globals.css', 'app/provider-studio.css', 'app/studio-home.css']
   .map(path => readFileSync(path, 'utf8')).join('\n'));
 await build({
   entryPoints: ['app/client.tsx'],

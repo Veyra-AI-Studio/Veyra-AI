@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Status, Banner } from "./signals";
 import Assistant from "./assistant";
+import { Home } from "./home";
 import type { Brand } from "./shared";
 const repo = "https://github.com/lowtidecoder/Veyra-AI";
 export default function Entry({
@@ -25,6 +26,7 @@ export default function Entry({
     "checking" | "landing" | "opening" | "chat" | "error"
   >("checking");
   const [signedIn, setSignedIn] = useState(false);
+  const [registration, setRegistration] = useState(false);
   const [page, setPage] = useState("");
   useEffect(() => {
     let active = true;
@@ -34,9 +36,10 @@ export default function Entry({
     fetch("/api/config", { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw Error();
-        const data = (await r.json()) as { scope: string; brand: Brand };
+        const data = (await r.json()) as { scope: string; brand: Brand; registration?: boolean };
         if (!active) return;
         setBrand(data.brand);
+        setRegistration(data.registration === true);
         setSignedIn(Boolean(data.scope && data.scope !== "guest"));
         setPhase(
           data.scope && data.scope !== "guest" && !section
@@ -379,73 +382,7 @@ export default function Entry({
           <a href="/?page=home">Back to home</a>
         </article>
       ) : (
-        <div className="introCore firstLight">
-          <div className="constellation">
-            <svg viewBox="0 0 440 440" fill="none" aria-hidden="true">
-              {Array.from({ length: 32 }, (_, i) => (
-                <ellipse
-                  key={i}
-                  cx="220"
-                  cy="220"
-                  rx={210 - i * 1.6}
-                  ry={60 + i * 3}
-                  transform={"rotate(" + (i * 4 - 70) + " 220 220)"}
-                  stroke={i < 15 ? "#a7a1ff" : "#79f8e6"}
-                  strokeOpacity={0.13 + i * 0.006}
-                  strokeWidth=".8"
-                />
-              ))}
-            </svg>
-            <div className="orbit">
-              <i />
-              <i />
-              {brand.logo ? (
-                <img src={logo} alt="" className="custom" />
-              ) : (
-                <span className="orbFace" aria-hidden="true" />
-              )}
-            </div>
-          </div>
-          <div className="story">
-            <div className="edition">VEYRA / 1.3 · OPEN SOURCE</div>
-            <h1>
-              One workspace.
-              <br />
-              <em>Your choice of AI.</em>
-            </h1>
-            <p>
-              Draft a story, review code or explore market data. Run a model on
-              your device or connect your favorite provider.
-            </p>
-            {phase === "error" ? (
-              <button className="enterBtn" onClick={() => location.reload()}>
-                Retry connection
-              </button>
-            ) : (
-              <a
-                className="enterBtn"
-                href={signedIn ? "/" : signin}
-                target="_top"
-              >
-                {signedIn
-                  ? "Open chat"
-                  : hosted
-                    ? "Sign in with ChatGPT"
-                    : "Sign in to chat"}{" "}
-                <ArrowRight size={19} />
-              </a>
-            )}
-            {!signedIn && (
-              <small>
-                By signing in, you agree to the <a href="/?page=terms">Terms</a>{" "}
-                and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.
-              </small>
-            )}
-            <div className="coming">
-              Mobile app coming soon · App Store &amp; Google Play
-            </div>
-          </div>
-        </div>
+        <Home brand={brand} signin={signin} signedIn={signedIn} registration={registration} error={phase === "error"} hosted={hosted} />
       )}
       {page !== "download" && (
         <a className="localLink" href="/?page=download">
