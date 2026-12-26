@@ -1,3 +1,4 @@
+export const cloudWorkspaceUrl = 'https://veyra-ai-vn8e.onrender.com/';
 export const colors = ['#b6a2ff', '#8cbfff', '#7adfc6', '#ffbd95', '#ffa4cc', '#e0e1ee'];
 export const defaults = {
   name: 'Veyra',

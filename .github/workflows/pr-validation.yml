@@ -36,6 +36,9 @@ jobs:
       - name: Test release workflow guards
         if: matrix.os == 'ubuntu-latest'
         run: bash scripts/check-release-workflow.sh
+      - name: Verify reproducible source archive
+        if: matrix.os == 'ubuntu-latest'
+        run: bash scripts/archive-release.sh dist-release
 
   container:
     name: Docker build and smoke test
@@ -62,3 +65,99 @@ jobs:
             sleep 1
           done
           exit 1
+
+  local-windows-preview:
+    name: Build unsigned Local Windows preview
+    if: github.repository == 'Veyra-AI-Studio/Veyra-AI' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npm run package:local
+      - name: Build version-matched Windows x64 executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          node scripts/build-windows.mjs dist/Veyra-Local/www "dist/Veyra-Local-${version}-windows-x64.exe"
+          file "dist/Veyra-Local-${version}-windows-x64.exe"
+          (cd dist && sha256sum -c "Veyra-Local-${version}-windows-x64.exe.sha256")
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: ${{ github.workspace }}/dist/Veyra-Local-*-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: veyra-local-unsigned-preview
+          path: |
+            dist/Veyra-Local.zip
+            dist/Veyra-Local.zip.sha256
+            dist/Veyra-Local-*-windows-x64.exe
+            dist/Veyra-Local-*-windows-x64.exe.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  verify-local-windows:
+    name: Verify unsigned executable on Windows
+    needs: local-windows-preview
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: veyra-local-unsigned-preview
+          path: artifacts
+      - name: Verify checksum and Authenticode status
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem -LiteralPath artifacts -Filter 'Veyra-Local-*-windows-x64.exe' -File)
+          if ($files.Count -ne 1) { throw 'Expected exactly one Windows executable.' }
+          & ./scripts/verify-windows-release.ps1 -Artifact $files[0].FullName -ChecksumFile ($files[0].FullName + '.sha256')
+      - name: Launch executable and smoke test local service
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = @(Get-ChildItem -LiteralPath artifacts -Filter 'Veyra-Local-*-windows-x64.exe' -File)[0]
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $reported = & $exe.FullName --version
+          if ($LASTEXITCODE -ne 0 -or $reported -ne "Veyra Local $version") { throw 'Version mismatch.' }
+          $process = Start-Process -FilePath $exe.FullName -ArgumentList '--no-open' -PassThru
+          try {
+            $ready = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              $process.Refresh()
+              if ($process.HasExited) { throw 'Launcher exited unexpectedly.' }
+              try {
+                $config = Invoke-RestMethod -Uri 'http://127.0.0.1:47831/api/config' -TimeoutSec 2
+                $ready = $true
+                break
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ready) { throw 'Local service did not start.' }
+            if ($config.scope -ne 'local' -or $config.admin -ne $false -or $config.cloud -ne $false) { throw 'Unexpected local configuration.' }
+            $homepageResponse = Invoke-WebRequest -Uri 'http://127.0.0.1:47831/' -TimeoutSec 5
+            if ($homepageResponse.StatusCode -ne 200 -or $homepageResponse.Content -notmatch 'Veyra') { throw 'Local homepage unavailable.' }
+          } finally {
+            $process.Refresh()
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }

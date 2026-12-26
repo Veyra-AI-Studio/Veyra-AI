@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { study } from "./studies";
 import { compareEma, type EmaPair } from "./trade-comparison";
+import { curveRisk } from "./risk-studio.mjs";
 import type { Bar } from "./trade-desk";
 import {
   Activity,
@@ -143,10 +144,13 @@ export function Lab({
     const [fast, slow] = value.split("/").map(Number);
     return [fast, slow];
   };
-  const result = tab === 3 ? compareEma(
+  const result = tab === 3 || tab === 5 ? compareEma(
     rows, [toPair(periods), toPair(second)], fee === "" ? NaN : Number(fee),
     slippage === "" ? NaN : Number(slippage),
   ) : null;
+  const stress = tab === 3 && result && !("error" in result)
+    ? compareEma(rows, [toPair(periods), toPair(second)], Math.min(500, Number(fee)*2), Math.min(500, Number(slippage)*2))
+    : null;
   const pct = (value: number) => `${Math.abs(value) < .00005 ? "0.00" : (value * 100).toFixed(2)}%`;
   const summary = [
     ticker,
@@ -267,6 +271,11 @@ export function Lab({
                       <div>Return {pct(item.return)}</div>
                       <div>Maximum drawdown {pct(item.drawdown)}</div>
                       <div>Bars invested {pct(item.exposure)}</div>
+                      {(() => {
+                        const risk = curveRisk(item.curve);
+                        const split = Math.floor(result.bars/2);
+                        return risk && <><div>Observed-bar volatility {risk.volatility===null?'—':pct(risk.volatility)}</div><div>Return/volatility (0 risk-free) {risk.ratio===null?'—':risk.ratio.toFixed(3)}</div><div>Worst bar {pct(risk.worst)}</div><div>First half {pct(item.curve[split]/item.curve[0]-1)} · second {pct(item.curve.at(-1)!/item.curve[split]-1)}</div>{stress && !("error" in stress) && <div>Higher-cost return {pct([...stress.strategies,stress.hold][i].return)}</div>}</>;
+                      })()}
                       {i < 2 && <small>{item.winning}/{item.closed} profitable exits · {item.open ? "Open at end" : "Flat at end"}</small>}
                     </div>
                   ))}
@@ -276,7 +285,7 @@ export function Lab({
             <small style={{ flexBasis: "100%" }}>
               Prior-close EMA signals fill at the next open. Buy and hold enters on the first evaluation bar.
               Both use fractional units and the same entered costs. Open holdings are marked at the last close,
-              without a final sale. No dividends or taxes. Historical simulation only; not a forecast.
+              without a final sale. Ratio is unannualized, based on observed bar returns with zero risk-free return; undefined when volatility is zero or unavailable. Half-window returns are chronological portions of the same simulation, not independent out-of-sample tests. Higher-cost return doubles entered costs up to 500 bps per side each. No dividends or taxes. Historical simulation only; not a forecast.
             </small>
           </>
         )}
@@ -309,8 +318,10 @@ export function Lab({
                 )
               }
             >
-              Draft AI review ↗
+              Draft AI chart review ↗
             </button>
+            <button onClick={()=>ask(summary+" · Develop two educational, testable rules-based strategy hypotheses for paper simulation only. Specify entry/exit rules, assumptions, estimated fees/slippage, risk controls, failure modes, and how to evaluate out-of-sample versus a benchmark. Do not predict profits, recommend orders, or use real accounts. "+ (result && !("error" in result) ? "Current EMA simulation "+result.start+" to "+result.end+": "+JSON.stringify(result.strategies.map(item=>({return:item.return,drawdown:item.drawdown,exposure:item.exposure}))) : "Historical simulation unavailable; do not invent results."))}>Draft AI strategy research ↗</button>
+            <small>Uses your selected model only on review; no trade execution or return promises.</small>
           </>
         )}
         {tab === 6 && (
@@ -368,22 +379,9 @@ export function Lab({
         )}
         {tab === 9 && (
           <>
-            <b>Alpaca · US stocks</b>
-            <span>
-              Separate local order tool. Nothing on this page submits orders.
-              Enter a symbol, quantity and limit independently. No attached
-              stops or targets.
-            </span>
-            <a href="/veyra-order.mjs" download>
-              Download Node order tool
-            </a>
-            <a
-              href="https://github.com/lowtidecoder/Veyra-AI/blob/main/TRADING.md"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Setup and live mode ↗
-            </a>
+            <b>Broker research</b>
+            <span>Open Trading → Portfolio to import read-only account snapshots. Live broker sync is not connected. Paper wallet and strategies never submit orders or move funds.</span>
+            <a href="https://github.com/Veyra-AI-Studio/Veyra-AI/blob/main/TRADING.md" target="_blank" rel="noreferrer">Trading guide ↗</a>
           </>
         )}
       </div>

@@ -13,5 +13,8 @@ accounts or billing data are in this download. Dictation may use an external ser
 Avoid sensitive content. Browser history data is shared with anyone using the same profile.
 Clear chat history from Settings before sharing your computer.
 
-Hosted subscriptions, Max and cloud sync are separate.
+Optional cloud sign-in: choose Sign in to Veyra Cloud in the local sidebar or Account settings.
+This opens https://veyra-ai-vn8e.onrender.com/ in a separate browser tab.
+No local chats, keys, account tokens or settings are synced or sent to Render.
+Hosted service availability, account permissions and provider access are separate.
 Source and license notices: https://github.com/lowtidecoder/Veyra-AI

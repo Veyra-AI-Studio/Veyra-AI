@@ -2,8 +2,8 @@
 set -euo pipefail
 
 version=$(node -p 'require("./package.json").version')
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-  echo "archive-release.sh builds stable releases only; use scripts/archive-beta.sh for a prerelease." >&2
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || {
+  echo "archive-release.sh requires a stable or numbered beta release." >&2
   exit 1
 }
 bundle="veyra-ai-$version"
@@ -19,8 +19,8 @@ trap 'rm -rf "$scratch"' EXIT
 git archive --format=tar --prefix="$bundle/" HEAD -- \
   README.md LICENSE ARCHITECTURE.md CHANGELOG.md CONTRIBUTING.md TRADING.md \
   .env.example .gitignore .dockerignore Dockerfile compose.yaml \
-  package.json package-lock.json build.mjs server.mjs runtime.mjs updater.mjs updater.test.mjs api.ts \
-  agents app companion docs drizzle echo local public scripts | gzip -n > "$archive"
+  package.json package-lock.json build.mjs server.mjs accounts.mjs runtime.mjs updater.mjs updater.test.mjs api.ts \
+  agents app companion docs drizzle echo local public scripts storage | gzip -n > "$archive"
 tar -xzf "$archive" -C "$scratch"
 (
   cd "$scratch/$bundle"

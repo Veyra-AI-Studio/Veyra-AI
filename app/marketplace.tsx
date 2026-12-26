@@ -129,10 +129,12 @@ export function Discover({
   source,
   preview,
   connect,
+  portable = false,
 }: {
   source: string;
   preview: (m: Model) => void;
   connect: (id?: string) => void;
+  portable?: boolean;
 }) {
   const [items, list] = useState<Listing[]>([]),
     [query, search] = useState(''),
@@ -148,6 +150,7 @@ export function Discover({
     const controller = new AbortController();
     const signal = controller.signal;
     list([]);
+    if (cloud && portable) { status(''); return () => controller.abort(); }
     status(request.term && !cloud ? 'Searching Hugging Face…' : 'Loading catalog…');
     const offline = () => {
       if (signal.aborted) return;
@@ -176,7 +179,7 @@ export function Discover({
         }).catch(offline);
     }
     return () => controller.abort();
-  }, [cloud, request]);
+  }, [cloud, portable, request]);
   useEffect(() => () => check.current?.abort(), []);
   async function openBrowserModel(model: Listing) {
     check.current?.abort();
@@ -211,6 +214,14 @@ export function Discover({
     }
     submit({ term, seq: request.seq + 1 });
   }
+  if (cloud && portable) return (
+    <div className="trial">
+      <h3>Use your own provider API</h3>
+      <p>Hosted AI in Veyra Local uses your personal provider key. Load the models your key can access directly from the provider. The local download includes no Veyra cloud key, and provider charges may apply.</p>
+      <button className="solid" onClick={() => connect('provider:0')}>Open provider settings</button>
+      <button className="soft" onClick={() => connect('codex')}>Connect OpenAI Coding API</button>
+    </div>
+  );
   const filtered = cloud
     ? items.filter((m) => (m.id + ' ' + m.name).toLowerCase().includes(query.trim().toLowerCase()))
     : items;

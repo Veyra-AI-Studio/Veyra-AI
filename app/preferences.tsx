@@ -1,4 +1,6 @@
+import { HostedTest } from './hosted-test';
 import { Desktop } from './desktop';
+import { cloudWorkspaceUrl } from './shared';
 import { AccountBilling } from './account-billing';
 import { Trial, Discover } from './marketplace';
 import { Connect, manifest, type Connection } from './connect';
@@ -30,6 +32,7 @@ type Props = {
   wanted: string;
   directory: (id?: string) => void;
   startConnect: boolean;
+  startAccount?: boolean;
   only: boolean;
   appearance: React.ReactNode;
   connection?: Connection;
@@ -44,6 +47,8 @@ type Props = {
   select: (id: string, extra?: Model[]) => void;
   paid: boolean;
   managedBilling: boolean;
+  username?: string;
+  portable?: boolean;
   name: string;
   rename: (s: string) => void;
   save: () => void;
@@ -55,7 +60,7 @@ type Props = {
   uncached: boolean;
 };
 export function Preferences(p: Props) {
-  const [tab, view] = useState(p.only ? 'Models' : p.startConnect ? 'Connect' : 'Appearance'),
+  const [tab, view] = useState(p.only ? 'Models' : p.startConnect ? 'Connect' : p.startAccount ? 'Account' : 'Appearance'),
     [adding, add] = useState(false),
     [id, type] = useState(''),
     [problem, warn] = useState(''),
@@ -161,19 +166,23 @@ export function Preferences(p: Props) {
         {p.only && section === 'Desktop' ? (
           <Desktop connect={p.directory} />
         ) : p.only && section !== 'Library' ? (
-          <Discover source={section} preview={preview} connect={p.directory} />
+          <Discover source={section} preview={preview} connect={p.directory} portable={p.portable} />
         ) : (
           <>
             {tab === 'Appearance' ? (
               p.appearance
             ) : tab === 'Connect' ? (
-              <Connect
-                wanted={p.startConnect ? p.wanted : ''}
-                paid={p.paid}
-                busy={p.busy}
-                connection={p.connection}
-                set={p.connect}
-              />
+              <>
+                <Connect
+                  wanted={p.startConnect ? p.wanted : ''}
+                  paid={p.paid}
+                  portable={!!p.portable}
+                  busy={p.busy}
+                  connection={p.connection}
+                  set={p.connect}
+                />
+                {!p.portable && <HostedTest />}
+              </>
             ) : tab === 'Models' ? (
               <>
                 {!adding && (
@@ -370,9 +379,23 @@ export function Preferences(p: Props) {
               </>
             ) : tab === 'Account' ? (
               <>
+                <div className="vpAccountCard">
+                  <span className="vpAccountAvatar" aria-hidden="true">{p.username ? p.username.charAt(0).toUpperCase() : <UserRound />}</span>
+                  <div className="vpAccountDetails">
+                    <small>{p.portable ? 'Local workspace' : p.username ? 'Your Veyra account' : 'Guest workspace'}</small>
+                    <strong>{p.username || p.name || 'My workspace'}</strong>
+                    <p>{p.portable ? 'No account required' : p.username ? 'Signed in' : 'Not signed in'}</p>
+                  </div>
+                  {!p.portable && p.username && <form className="vpAccountSignout" method="post" action="/logout"><button type="submit"><LogOut /> Sign out</button></form>}
+                </div>
+                {p.portable && <div className="localCloudAccount">
+                  <b>Veyra Cloud (optional)</b>
+                  <p>Keep using Local without signing in, or open the hosted Render workspace in a separate browser tab. Local chats, model keys and settings are not uploaded or synced.</p>
+                  <a className="cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={18}/> Sign in to Veyra Cloud <ArrowUpRight size={14}/></a>
+                </div>}
                 <label>
                   Display name
-                  <input
+                  <input aria-label="Display name"
                     value={p.name}
                     onChange={(e) => p.rename(e.target.value)}
                     onBlur={p.save}
@@ -383,12 +406,12 @@ export function Preferences(p: Props) {
                 {p.managedBilling && <AccountBilling />}
                 <b>Veyra resources</b>
                 {links([
-                  ['Download Veyra Local', '/?page=download', Download],
-                  ['Home', '/?page=home', Globe],
+                  ['Download Veyra Local', p.portable ? cloudWorkspaceUrl + '?page=download' : '/?page=download', Download],
+                  ['Home', p.portable ? cloudWorkspaceUrl + '?page=home' : '/?page=home', Globe],
                   ['Discord', p.discord, MessageCircle],
-                  ['GitHub', 'https://github.com/lowtidecoder/Veyra-AI', GitBranch],
+                  ['GitHub', 'https://github.com/Veyra-AI-Studio/Veyra-AI', GitBranch],
                 ])}
-                <p>Close your browser to end the self-hosted login session.</p>
+                {!p.portable && p.username && <p>Your display name is separate from the username you use to sign in.</p>}
               </>
             ) : (
               <>
