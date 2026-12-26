@@ -33,6 +33,9 @@ jobs:
       - name: Audit production dependencies
         if: matrix.os == 'ubuntu-latest'
         run: npm audit --omit=dev --audit-level=high
+      - name: Test release workflow guards
+        if: matrix.os == 'ubuntu-latest'
+        run: bash scripts/check-release-workflow.sh
       - name: Verify reproducible source archive
         if: matrix.os == 'ubuntu-latest'
         run: bash scripts/archive-release.sh dist-release
