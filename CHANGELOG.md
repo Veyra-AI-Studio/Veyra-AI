@@ -1,3 +1,13 @@
+# Veyra AI 1.8.0-beta.3
+
+Preview build. Production is unchanged.
+
+- Conversation-first chat layout, compact workspace navigation, sidebar chat search and model shortcuts.
+- Dedicated hosted Trading and Account workspaces. Trading is simulated/research only, with explicit review and one-time transfer of AI drafts. Account shows reported membership and actual personal request limits when enabled; no universal free-token balance or provider charges are assumed.
+- Clear distinction between Cloud sign-in and account-free desktop Local, with responsive public pages and the supplied official transparent Veyra AI and Echo branding.
+- Cross-provider custom function/MCP/OpenAPI metadata import and review; third-party plugins are not executed.
+- Local includes the responsive conversation interface and updated branding, retains on-device/BYOK access, and does not require Cloud login. Windows beta executable remains unsigned; check its exact SHA-256 and signing status.
+
 # Veyra AI 1.8.0-beta.2
 
 Review candidate; production remains unchanged.
