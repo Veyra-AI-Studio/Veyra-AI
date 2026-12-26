@@ -124,3 +124,35 @@ test('real memberAuth HTTP login and logout use the durable store across reopen'
     if(db) await db.close(); rmSync(path,{recursive:true,force:true});
   }
 });
+
+test('synthetic backup restores identity and quotas into an isolated database without modifying the source',async()=>{
+  let source, recovered;
+  try {
+    source=await PGlite.create();
+    await source.exec("CREATE SCHEMA veyra_preview; CREATE SCHEMA veyra_control; CREATE TABLE veyra_control.sentinel(value TEXT); INSERT INTO veyra_control.sentinel VALUES('synthetic')");
+    const original=await createPostgresControl(poolFor(source),schema);
+    const time=1_800_000_000_000;
+    assert.equal(await original.createMember('member_backup','backup_user','synthetic-salt','synthetic-hash',time),true);
+    await original.startSession(null,'member_backup','synthetic-hash','synthetic-token-hash',time,time+86400000);
+    assert.equal(await reserveHostedTest({...fixture,CONTROL:original},'member_backup','groq',time,'mock-model'),true);
+    const archive=await source.dumpDataDir('gzip');
+    assert.ok(archive.size>0);
+    await original.revokeSession('synthetic-token-hash');
+    assert.equal(await reserveHostedTest({...fixture,CONTROL:original},'member_backup','groq',time,'mock-model'),true);
+    // Never restore into a running database. This isolated embedded snapshot is
+    // synthetic and is deliberately separate from provider backup mechanisms.
+    recovered=await PGlite.create({loadDataDir:archive});
+    const restored=await createPostgresControl(poolFor(recovered),schema);
+    assert.deepEqual(await restored.memberByName('backup_user'),{id:'member_backup',username:'backup_user',salt:'synthetic-salt',hash:'synthetic-hash'});
+    assert.equal((await restored.session('synthetic-token-hash')).owner,'member_backup');
+    assert.equal((await hostedTestUsage({...fixture,CONTROL:restored},'member_backup',time)).minute.used,1);
+    assert.equal(await original.session('synthetic-token-hash'),null);
+    assert.equal((await hostedTestUsage({...fixture,CONTROL:original},'member_backup',time)).minute.used,2);
+    // A restored backup can revive previously revoked sessions and lose later
+    // budget debits. Recovery requires session invalidation and disabled spending.
+    await recovered.exec('DELETE FROM veyra_preview.member_sessions');
+    assert.equal(await restored.session('synthetic-token-hash'),null);
+    assert.deepEqual((await recovered.query('SELECT value FROM veyra_control.sentinel')).rows,[{value:'synthetic'}]);
+    assert.deepEqual((await source.query('SELECT value FROM veyra_control.sentinel')).rows,[{value:'synthetic'}]);
+  } finally { await recovered?.close(); await source?.close(); }
+});

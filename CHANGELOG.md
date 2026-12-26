@@ -1,9 +1,16 @@
-# Unreleased · Preview maintenance
+# Veyra AI 1.8.0-beta.4
+
+Preview release candidate; production unchanged. The Windows Local binary remains unsigned.
+
+## Security and packaging
 
 - Update the Zod dependency to the patched 4.6.7 release.
 - Include durable PostgreSQL storage modules in clean source archives and validate the archive before release.
 
-# Unreleased · Trading preview extension
+- Exercise recovery of synthetic PostgreSQL records and document session invalidation/quota reconciliation. No live backup or recovery was performed.
+- Harden release archives: read-only builds, pinned stable or numbered-beta tags, checksum verification and no replacement of published assets.
+
+## Trading research
 
 - Historical watchlist snapshot cards retain the last explicitly loaded series for each ticker during the current panel session.
 - Risk & Journal workspace includes cash-funded paper sizing, two-sided costs, stop-gap stress, nine price shocks and an editable session scenario journal.
