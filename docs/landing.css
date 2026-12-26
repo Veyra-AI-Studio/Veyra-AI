@@ -74,3 +74,50 @@ section:not(.hero){padding:36px 0}
 .finder label{display:flex;align-items:center;gap:10px;font-weight:800;flex-wrap:wrap}
 .finder label small{margin-left:auto;color:var(--accent);font-size:11px;letter-spacing:.07em;text-transform:uppercase}
 @media(max-width:560px){.ai nav{height:auto;min-height:72px;padding-block:10px;gap:8px;flex-wrap:wrap}.ai nav .links{gap:8px;flex-wrap:wrap}}
+
+/* Public Veyra site: make Cloud and Local different destinations, not plans. */
+.ai .hero-access-note { font-size:14px; font-weight:700; color:var(--muted); margin-top:13px }
+.ai .hero .actions { gap:12px; margin-top:26px }
+.ai .hero .actions a { min-height:48px; justify-content:center; text-align:center }
+.ai .secondary-path { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 16px; border:1px solid #c5b4ff42; border-radius:99px; color:var(--accent); background:#17172a; text-decoration:none; font-weight:700; min-height:46px }
+.ai .secondary-path:hover { background:#292542; border-color:#c5b4ff88 }
+.ai .nav-cloud { color:var(--accent) }
+.ai .access-lead { color:var(--muted); max-width:760px; margin:0 0 24px }
+.ai .access-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.ai .access-card { display:flex; flex-direction:column; min-width:0; gap:13px; padding:clamp(16px,3vw,28px); border:1px solid #bba5ff36; border-radius:18px; background:linear-gradient(142deg,#201b35,#171725 72%); }
+.ai .access-card.local-card { border-color:#83e3ca35; background:linear-gradient(142deg,#183238,#171725 72%) }
+.ai .access-card-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.ai .access-icon { display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px; border:1px solid #bba5ff45; border-radius:14px; background:#352b55; color:#d8caff }
+.ai .access-icon svg { width:28px; height:28px }
+.ai .local-card .access-icon { border-color:#83e3ca45; background:#244b4a; color:#a9f3d9 }
+.ai .access-badge { display:inline-block; border:1px solid #bba5ff45; padding:5px 9px; border-radius:30px; font-size:10px; letter-spacing:.05em; font-weight:800; color:#d8caff }
+.ai .local-card .access-badge { border-color:#83e3ca45; color:#a9f3d9 }
+.ai .access-card h3 { font-size:clamp(25px,3vw,32px); margin:0; line-height:1.1 }
+.ai .access-card p { color:var(--muted); font-size:15px; line-height:1.6 }
+.ai .access-card ul { display:grid; gap:8px; margin:5px 0 9px; }
+.ai .access-card li { position:relative; border:0; padding:0 0 0 16px; line-height:1.5; font-weight:500; font-size:14px; color:var(--muted); }
+.ai .access-card li::before { content:""; position:absolute; left:0; top:.65em; width:6px; height:6px; border-radius:50%; background:#bca6ff }
+.ai .local-card li::before { background:#8de5c5 }
+.ai .access-actions { margin-top:auto; display:flex; align-items:stretch; flex-wrap:wrap; gap:9px }
+.ai .access-actions a { display:inline-flex; justify-content:center; align-items:center; font-size:14px; }
+.ai .access-actions .primary { padding:11px 17px; min-height:46px; text-decoration:none }
+.ai .access-card small { display:block; font-size:12px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
+@media(max-width:700px) {
+  .ai .access-grid { grid-template-columns:minmax(0,1fr) }
+  .ai nav { height:auto; min-height:72px; padding-block:10px; gap:8px; flex-wrap:wrap }
+  .ai nav .links { width:100%; gap:8px 14px; flex-wrap:wrap; justify-content:flex-start }
+  .ai nav .links a { display:inline-flex; align-items:center; min-height:44px; }
+  .ai nav .links a:first-child { display:inline-flex }
+  .ai .hero .actions a { min-height:48px }
+  .ai .access-actions a { flex:1 1 140px; min-height:48px; }
+}
+@media(max-width:420px) {
+  .ai .hero h1 { font-size:clamp(39px,12vw,50px) }
+  .ai .hero .actions { display:grid; grid-template-columns:minmax(0,1fr) }
+  .ai .access-card { padding:16px }
+  .ai .access-badge { font-size:9px }
+  .ai footer { gap:0 16px; padding-bottom:max(28px,env(safe-area-inset-bottom)) }
+  .ai footer a { min-height:44px; display:flex; align-items:center }
+  .ai input[type="search"] { font-size:16px }
+}
+@media(prefers-reduced-motion: reduce) { .ai .primary:hover { transform:none } }
