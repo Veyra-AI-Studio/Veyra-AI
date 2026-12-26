@@ -30,6 +30,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Audit production dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: npm audit --omit=dev --audit-level=high
+      - name: Verify reproducible source archive
+        if: matrix.os == 'ubuntu-latest'
+        run: bash scripts/archive-release.sh dist-release
 
   container:
     name: Docker build and smoke test

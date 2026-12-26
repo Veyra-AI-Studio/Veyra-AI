@@ -23,6 +23,7 @@ import {
   status,
   config,
   chat,
+  testProviders,
   agent,
   watches,
   daily,
@@ -57,7 +58,7 @@ if (accounts.has('admin'))
   env.DB.prepare('INSERT OR IGNORE INTO studio(id,owner,brand) VALUES(1,?,?)')
     .bind('admin', JSON.stringify(defaults))
     .run();
-const auth = memberAuth({db:env.DB,env,accounts,origin});
+const auth = memberAuth({db:env.DB,store:env.CONTROL || undefined,env,accounts,origin});
 const digest = (value) => createHash('sha256').update(value).digest();
 async function user(req) {
   const session = await auth.signedIn(req);
@@ -79,6 +80,7 @@ const routes = new Map(
     '/api/status': status,
     '/api/markets': markets,
     '/api/chat': chat,
+    '/api/test-providers': testProviders,
     '/api/agent': agent,
     '/api/agent/watches': watches,
     '/api/agent/daily': daily,
@@ -125,9 +127,26 @@ createServer(async (req, res) => {
     const route = routes.get(url.pathname);
     const id = await user(req);
     if (await auth.handle(req,res,url,id)) return;
+    // Plugin portal uses the same verified account/session, not an additional
+    // auth database or an anonymous copy of the user's collection.
+    const workspaces = new Set(['/plugins','/trading','/account']);
+    const loginFor = path => path === '/plugins' ? '/plugins/login' : '/login?return_to=' + encodeURIComponent(path);
+    if (workspaces.has(url.pathname)) {
+      if (!['GET','HEAD'].includes(req.method)) return fail(405);
+      if (!id) {res.writeHead(303,{Location:loginFor(url.pathname)});return res.end();}
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      if (req.method==='HEAD') return res.end();
+      return createReadStream('public/index.html').on('error',()=>fail(404)).pipe(res);
+    }
+    const legacyWorkspace = '/' + (url.searchParams.get('workspace') || '');
+    if (url.pathname === '/' && workspaces.has(legacyWorkspace)) {
+      if (!['GET','HEAD'].includes(req.method)) return fail(405);
+      res.writeHead(303,{Location:id?legacyWorkspace:loginFor(legacyWorkspace)});return res.end();
+    }
     if (auth.member(id)) {
-      // Open registrations do not inherit operator-funded integrations or billing.
-      if (route && !(req.method === 'GET' && [config,status,models,billing].includes(route))) return fail(403);
+      // Open registration alone does not grant operator-funded integrations.
+      // The narrow test route checks its own explicit tester/provider allowlists.
+      if (route && route !== testProviders && !(req.method === 'GET' && [config,status,models,billing].includes(route))) return fail(403);
       if (route === billing) {
         res.setHeader('Content-Type','application/json');
         return res.end(JSON.stringify({...initialPlan,loggedIn:true,cloud:false,signin:'/login'}));
@@ -180,7 +199,8 @@ createServer(async (req, res) => {
       headers: req.headers,
       body: bytes ? Buffer.concat(chunks) : undefined,
     });
-    const displayUsername = route === config && req.method === 'GET' ? await auth.username(id) : undefined;
+    const displayUsername = ((route === config && req.method === 'GET') || route === testProviders)
+      ? await auth.username(id) : undefined;
     const answer = await current.run(id, () => currentUsername.run(
       displayUsername,
       () => route[req.method](request),

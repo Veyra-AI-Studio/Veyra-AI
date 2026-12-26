@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Equities } from "./equities";
 import { PortfolioResearch } from "./portfolio-research";
+import { RiskStudio } from "./risk-studio";
 import { Modal } from "./parts";
 import { ChartNoAxesCombined, RefreshCw } from "lucide-react";
 type Rate = { date: string; quote: string; rate: number };
@@ -14,6 +15,7 @@ export function Markets({
   show,
   close,
   ask,
+  embedded = false,
 }: {
   suggestion: string;
   scope: string;
@@ -23,6 +25,7 @@ export function Markets({
   show: boolean;
   close: () => void;
   ask: (s: string) => void;
+  embedded?: boolean;
 }) {
   const [rows, data] = useState<Rate[]>([]),
     [quote, pick] = useState("EUR"),
@@ -126,11 +129,10 @@ export function Markets({
     ((v.at(-1)! / v[0] - 1) * 100).toFixed(2) + "%";
   const avg =
     values.slice(-7).reduce((s, n) => s + n, 0) / Math.min(7, values.length);
-  return (
-    <Modal title="Trading" close={close}>
+  const content = (
       <div className="markets">
-        <div className="fxbar switchDesk">
-          {["Stocks & Analysis", "Currencies", "Research", "Portfolio"].map((v) => (
+        <div className="fxbar switchDesk" aria-label="Trading research tools" role="group">
+          {["Stocks & Analysis", "Currencies", "Research", "Portfolio", "Risk & Journal"].map((v) => (
             <button aria-pressed={view === v} key={v} onClick={() => select(v)}>
               {v}
             </button>
@@ -138,6 +140,8 @@ export function Markets({
         </div>
         {view === "Stocks & Analysis" ? (
           <Equities max={max} ask={ask} />
+        ) : view === "Risk & Journal" ? (
+          <RiskStudio ask={ask} />
         ) : view === "Portfolio" ? (
           <PortfolioResearch ask={ask} />
         ) : view === "Currencies" && !ratesEnabled ? (
@@ -339,6 +343,6 @@ export function Markets({
           </>
         )}
       </div>
-    </Modal>
   );
+  return embedded ? content : <Modal title="Trading" close={close}>{content}</Modal>;
 }

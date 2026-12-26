@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Download, X, ArrowRight, ArrowUpRight, Blocks, CodeXml, Cpu, GitFork, Globe, KeyRound, Layers3, MessageCircle, ShieldCheck, Terminal } from 'lucide-react';
+import { Download, X, ArrowRight, ArrowUpRight, ChartNoAxesCombined, UserRound, Blocks, CodeXml, Cpu, GitFork, Globe, KeyRound, Layers3, MessageCircle, ShieldCheck, Terminal } from 'lucide-react';
 import { ProviderArt, providerArt } from './provider-art';
+import { AccessChoices } from './access-choices';
 import type { Brand } from './shared';
 
 const projects = [
@@ -27,11 +28,11 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
       <div className="studioCopy">
         <span className="studioTag"><i/> VEYRA STUDIO / OPEN SOURCE</span>
         <h1>One workspace.<br/><em>Infinite possibilities.</em></h1>
-        <p>Think, build and explore. Choose your AI provider, connect a model, or work privately on your own device.</p>
+        <p>Think, build and explore. Sign in to Veyra Cloud or download Veyra Local to work privately on your computer.</p>
         <div className="studioActions">
-          {error?<button className="enterBtn" onClick={()=>location.reload()}>Retry connection <ArrowRight size={19}/></button>:<a className="enterBtn" href={enter} target="_top">{signedIn?'Open workspace':hosted?'Sign in with ChatGPT':'Sign in to Veyra'} <ArrowRight size={19}/></a>}
+          {error?<button className="enterBtn" onClick={()=>location.reload()}>Retry connection <ArrowRight size={19}/></button>:<a className="enterBtn" href={enter} target="_top">{signedIn?'Open cloud workspace':hosted?'Sign in with ChatGPT':'Sign in to Veyra Cloud'} <ArrowRight size={19}/></a>}
           {!signedIn&&registration&&<a className="studioSecondary" href="/register">Create account <ArrowRight size={17}/></a>}
-          <a className="studioSecondary" href="/?page=download">Get Veyra Local <ArrowUpRight size={15}/></a>
+          <a className="studioSecondary" href="/?page=download">Download Veyra Local <ArrowUpRight size={15}/></a>
         </div>
         <div className="studioTrust"><ShieldCheck size={16}/> Bring your own key <span>·</span> <Cpu size={16}/> On-device options <span>·</span> MIT licensed</div>
       </div>
@@ -42,6 +43,7 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
         <span className="studioVisualLabel"><i/> YOUR WORKSPACE. YOUR MODELS.</span>
       </div>
     </section>
+    <AccessChoices signin={signin} signedIn={signedIn} registration={registration} hosted={hosted} error={error} />
     <section className="studioSection" id="providers">
       <div className="sectionHeading"><div><span className="studioEyebrow">01 / CONNECT</span><h2>Pick your intelligence.</h2><p>Bring a compatible provider key; select a model your account can access. Local servers need no provider subscription.</p></div><a href={enter}>Open workspace <ArrowRight size={15}/></a></div>
       <div className="providerGallery">{providerArt.map((p,i)=><a key={p.name} className="providerTile" href={signedIn?'/?workspace=providers&provider='+i:signin.replace(/return_to=.*/, 'return_to='+encodeURIComponent('/?workspace=providers&provider='+i))}><ProviderArt index={i}/><div><strong>{p.name}</strong><small>{p.detail}</small></div><ArrowUpRight size={16}/></a>)}</div>
@@ -50,7 +52,7 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
     <section className="studioSection">
       <div className="sectionHeading"><div><span className="studioEyebrow">02 / WORKSPACE</span><h2>More than a chat box.</h2></div></div>
       <div className="featureGallery">
-        {[['Chat', 'Write, plan, and brainstorm.', MessageCircle,'chat'],['Code', 'Build, debug, and review snippets with coding models.', CodeXml,'code'],['Models', 'Browse local and hosted models.', Layers3,'providers'],['Plugins', 'Review and import supported extension manifests.', Blocks,'plugins']].map(([name,desc,Icon,section]:any)=><a key={name} className="featureTile" href={signedIn?'/?workspace='+section:signin.replace(/return_to=.*/, 'return_to='+encodeURIComponent('/?workspace='+section))}><Icon size={22}/><strong>{name}</strong><span>{desc}</span><ArrowUpRight size={15}/></a>)}
+        {[['Chat', 'Write, plan, and brainstorm.', MessageCircle,'chat'],['Code', 'Build, debug, and review snippets with coding models.', CodeXml,'code'],['Models', 'Browse local and hosted models.', Layers3,'providers'],['Plugins', 'Review extension metadata and link GitHub repositories.', Blocks,'plugins'],['Trading','Market research, practice portfolios and strategy drafts.',ChartNoAxesCombined,'trading'],['Account','Manage your account, access and usage.',UserRound,'account']].map(([name,desc,Icon,section]:any)=><a key={name} className="featureTile" href={['plugins','trading','account'].includes(section)&&!hosted?'/'+section:signedIn?'/?workspace='+section:signin.replace(/return_to=.*/, 'return_to='+encodeURIComponent('/?workspace='+section))}><Icon size={22}/><strong>{name}</strong><span>{desc}</span><ArrowUpRight size={15}/></a>)}
       </div>
     </section>
     <section className="studioSection">
@@ -59,8 +61,9 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
     </section>
     {localOffer&&!signedIn&&!error&&<aside className="localOffer" aria-label="Veyra Local download" onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();dismissLocalOffer();}}}>
       <div className="localOfferIcon"><Download size={19} aria-hidden="true"/></div>
-      <div className="localOfferBody"><strong>Prefer to work on your device?</strong><p>Veyra Local runs without an account. Open the cloud workspace separately whenever you want.</p><a href="/?page=download" onClick={dismissLocalOffer}>Get Veyra Local <ArrowRight size={15} aria-hidden="true"/></a></div>
-      <button type="button" className="localOfferClose" onClick={dismissLocalOffer} aria-label="Dismiss local download reminder"><X size={19}/></button>
+      <div className="localOfferBody"><strong>Prefer to work locally?</strong><p>Run Veyra on your device. No account required.</p></div>
+      <a className="localOfferAction" href="/?page=download" onClick={dismissLocalOffer}>Download Veyra Local <ArrowRight size={15} aria-hidden="true"/></a>
+      <button type="button" className="localOfferClose" onClick={dismissLocalOffer} aria-label="Dismiss local download reminder"><X size={19} aria-hidden="true"/></button>
     </aside>}
     {!signedIn&&<p className="studioFinePrint studioLegal">By signing in, you agree to the <a href="/?page=terms">Terms</a> and acknowledge the <a href="/?page=privacy">Privacy Policy</a>.</p>}
   </main>

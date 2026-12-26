@@ -12,7 +12,7 @@ copyFileSync('LICENSE', root + '/LICENSE');
 writeFileSync(root + '/VERSION.txt', version + '\n');
 const www = root + '/www';
 cpSync('public', www, { recursive: true, filter: (f) => !f.endsWith('.zip') });
-writeFileSync(www + '/client.css', ['app/globals.css', 'app/provider-studio.css', 'app/studio-home.css']
+writeFileSync(www + '/client.css', ['app/globals.css', 'app/provider-studio.css', 'app/studio-home.css', 'app/workspace-refresh.css']
   .map(path => readFileSync(path, 'utf8')).join('\n'));
 await build({
   bundle: true,

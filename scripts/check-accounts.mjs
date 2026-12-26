@@ -35,6 +35,32 @@ try {
   assert.equal((await get('/login')).status,200);
   assert.match(await (await get('/login')).text(),/Welcome back/);
   assert.match(await (await get('/register')).text(),/Create your account/);
+  assert.equal((await get('/plugins')).status,303);
+  assert.equal((await get('/plugins')).headers.get('location'),'/plugins/login');
+  assert.equal((await get('/?workspace=plugins')).headers.get('location'),'/plugins/login');
+  for(const path of ['/trading','/account']){
+    const login='/login?return_to='+encodeURIComponent(path);
+    assert.equal((await get(path)).status,303);
+    assert.equal((await get(path)).headers.get('location'),login);
+    assert.equal((await get('/?workspace='+path.slice(1))).headers.get('location'),login);
+    const page=await get(login);
+    assert.equal(page.status,200);
+    const markup=await page.text();
+    assert.ok(markup.includes('name="return_to" value="'+path+'"'));
+    assert.ok(markup.includes('href="/register?return_to='+encodeURIComponent(path)+'"'));
+    assert.equal((await fetch(base+path,{method:'POST',redirect:'manual'})).status,405);
+  }
+
+  const pluginLogin=await get('/plugins/login');
+  const pluginForm=await pluginLogin.text();
+  assert.equal(pluginLogin.status,200);
+  assert.match(pluginForm,/Sign in to Plugins/);
+  assert.match(pluginForm,/action="\/plugins\/login"/);
+  assert.match(pluginForm,/href="\/plugins\/register"/);
+  assert.match(pluginLogin.headers.get('content-security-policy'),/form-action 'self'/);
+  assert.match(await (await get('/plugins/register')).text(),/action="\/plugins\/register"/);
+  assert.equal((await post('/plugins/login',{username:'admin',password:adminPassword},'', 'https://example.org')).status,403);
+  assert.equal((await post('/plugins/register',{...signUp('plugin-bad'),invite:'bad'})).status,400);
   assert.equal((await get('/auth.css')).status,200);
   assert.equal((await config()).registration,true);
   assert.equal(Object.hasOwn(await config(),'username'),false);
@@ -53,9 +79,33 @@ try {
   const a=await config(alice);
   assert.notEqual(a.scope,'guest');assert.equal(a.admin,false);assert.equal(a.cloud,false);
   assert.equal(a.username,'alice');
+  assert.equal((await get('/plugins',alice)).status,200);
+  for(const path of ['/trading','/account']){
+    assert.equal((await get(path,alice)).status,200);
+    assert.match(await (await get(path,alice)).text(),/client\.js/);
+    assert.equal((await get('/?workspace='+path.slice(1),alice)).headers.get('location'),path);
+    assert.equal((await get('/login?return_to='+encodeURIComponent(path),alice)).headers.get('location'),path);
+  }
+
+  assert.equal((await get('/?workspace=plugins',alice)).headers.get('location'),'/plugins');
+  assert.equal((await get('/plugins/login',alice)).headers.get('location'),'/plugins');
   assert.doesNotMatch(JSON.stringify(a),/member_[a-f0-9]{32}/);
-  const two=await post('/register',signUp('bob'));
+  const two=await post('/plugins/register',signUp('bob'));
   assert.equal(two.status,303);
+  assert.equal(two.headers.get('location'),'/plugins');
+  const pluginSession=await post('/plugins/login',{username:'bob',password,return_to:'https://evil.test'});
+  assert.equal(pluginSession.status,303);assert.equal(pluginSession.headers.get('location'),'/plugins');
+  const pluginCookie=cookieOf(pluginSession);
+  assert.equal((await config(pluginCookie)).username,'bob');
+  assert.equal((await config(pluginCookie)).scope,(await config(cookieOf(two))).scope);
+  assert.equal((await get('/plugins',pluginCookie)).status,200);
+  assert.equal((await get('/plugins/logout',pluginCookie)).status,405);
+  assert.equal((await post('/plugins/logout',{},pluginCookie,'https://evil.test')).status,403);
+  const pluginLogout=await post('/plugins/logout',{},pluginCookie);
+  assert.equal(pluginLogout.status,303);assert.equal(pluginLogout.headers.get('location'),'/plugins/login');
+  assert.equal((await get('/plugins',pluginCookie)).headers.get('location'),'/plugins/login');
+  assert.equal((await get('/plugins',cookieOf(two))).status,200);
+
   assert.notEqual((await config(cookieOf(two))).scope,a.scope);
   assert.equal((await config(cookieOf(two))).username,'bob');
   assert.equal((await config(alice)).username,'alice');
@@ -101,6 +151,8 @@ try {
   assert.equal(again.status,303);assert.equal((await config(cookieOf(again))).scope,a.scope);
   await stop();await start(false);
   assert.equal((await get('/register')).status,403);
+  assert.equal((await get('/plugins/register')).status,403);
+  assert.equal((await post('/plugins/register',signUp('charlie'))).status,403);
   assert.equal((await config(cookieOf(again))).scope,a.scope);
   assert.equal((await post('/register',signUp('charlie'))).status,403);
   const signed=await post('/login',{username:'Alice',password});

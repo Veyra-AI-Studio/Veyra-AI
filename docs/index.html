@@ -1,24 +1,44 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Veyra AI · Local AI for your desktop</title>
-<meta name="description" content="Write, plan and debug with AI in your browser. Download a model once, then chat locally without an account or API key.">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Veyra AI · Your cloud or local AI workspace</title>
+<meta name="description" content="Sign in to Veyra Cloud, or download Veyra Local and run supported models on your own computer without a Veyra account.">
 <link rel="canonical" href="https://veyra-ai-studio.github.io/Veyra-AI/">
-<link rel="icon" href="veyra-ai.png"><link rel="stylesheet" href="landing.css?v=3">
+<link rel="icon" href="veyra-ai.png"><link rel="stylesheet" href="landing.css?v=4">
 <link rel="stylesheet" href="veyra-workspace.css?v=1">
 <script defer src="art.js"></script></head>
 <body class="ai"><div class="wrap">
 <nav><a class="brand" href="./"><img width="36" height="36" alt="" src="veyra-ai.png">Veyra AI</a>
-<div class="links"><a href="https://veyra-ai-studio.github.io/Veyra-Echo/">Veyra Echo</a><a href="#setup">Setup</a><a href="#updates">What’s new</a><a href="api/">API docs</a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI">GitHub ↗</a></div></nav>
+<div class="links"><a href="#access">Cloud or Local</a><a href="#setup">Local setup</a><a href="#updates">What’s new</a><a href="api/">API docs</a><a class="nav-cloud" href="https://veyra-ai-vn8e.onrender.com/login">Cloud sign-in ↗</a></div></nav>
 <main>
 <section class="hero"><div>
 <a class="kicker" href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases/tag/v1.7.0">Stable · v1.7.0 &nbsp; / &nbsp; Release notes ↗</a>
-<h1>Your ideas.<br><em>Your device.</em></h1><p>Write, plan and debug with AI in your browser. Download a model once, then chat locally without an account or API key.</p>
-<div class="actions"><a class="primary" href="Veyra-Local.zip">Get published Local ZIP (v1.6.0) <span>↓</span></a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases">Windows EXE and beta releases ↗</a><a href="#demo">Try the demo ↓</a></div>
-<ul class="workspace-facts" aria-label="Ways to use Veyra"><li>On-device chat</li><li>Connect a provider</li><li>Open source</li></ul></div>
+<h1>Your ideas.<br><em>Your workspace.</em></h1><p>Open Veyra Cloud in your browser, or keep your AI workspace on your own computer with Veyra Local. Choose the experience that suits you.</p>
+<div class="actions"><a class="primary" href="https://veyra-ai-vn8e.onrender.com/?page=home">Open Veyra Cloud <span aria-hidden="true">↗</span></a><a class="secondary-path" href="#local-access">Download Veyra Local <span aria-hidden="true">↓</span></a></div><p class="hero-access-note">Cloud requires an account. Local does not.</p>
+<ul class="workspace-facts" aria-label="Ways to use Veyra"><li>Browser workspace</li><li>On-device chat</li><li>Connect a provider</li><li>Open source</li></ul></div>
 <div class="art" aria-hidden="true"><svg viewBox="0 0 600 556" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#2b1a4e"/><stop offset=".54" stop-color="#7754a1"/><stop offset="1" stop-color="#ebac9b"/></linearGradient></defs>
  <rect width="600" height="560" fill="url(#sky)"/><circle cx="345" cy="202" r="113" fill="#fff6cf"/>
  <path d="M112 163q10 -6 21 3q5 -13 18 -14M159 124q9 -4 16 3q4 -10 14 -11M190 162q10 -5 17 3q6 -10 17 -10" fill="none" stroke="#3c2a33" stroke-width="3"/></svg></div></section>
+<section id="access" aria-labelledby="access-title">
+<span class="meta">Choose your workspace</span><h2 id="access-title">Two ways to use Veyra.</h2>
+<p class="access-lead">Cloud and Local are separate experiences. Signing in to Cloud does not automatically transfer your local conversations, credentials, or settings.</p>
+<div class="access-grid">
+<article class="access-card cloud-card" id="cloud-access">
+<div class="access-card-head"><span class="access-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.5a4.5 4.5 0 0 0-3-7.9 6 6 0 0 0-11.5 2.2A3.5 3.5 0 0 0 7 16h12"/></svg></span><span class="access-badge">ACCOUNT REQUIRED</span></div>
+<h3>Veyra Cloud</h3><p>Use the hosted workspace without installing software. Open it on a computer, iOS Safari, or an Android browser.</p>
+<ul><li>Sign in with your Veyra account.</li><li>Create an account if registration is available; an invitation may be required.</li><li>Available hosted models and usage limits depend on the service.</li></ul>
+<div class="access-actions"><a class="primary" href="https://veyra-ai-vn8e.onrender.com/login">Sign in ↗</a><a class="secondary-path" href="https://veyra-ai-vn8e.onrender.com/?page=home">Check registration ↗</a></div>
+<small>Provider API keys, quotas and costs are separate. No unlimited free cloud inference is promised.</small>
+</article>
+<article class="access-card local-card" id="local-access">
+<div class="access-card-head"><span class="access-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></svg></span><span class="access-badge">NO ACCOUNT REQUIRED</span></div>
+<h3>Veyra Local</h3><p>Run supported downloaded models on your desktop. Local chat history stays in this browser profile on your computer.</p>
+<ul><li>Windows x64 standalone EXE preview.</li><li>Windows, macOS, Linux ZIP (Node.js 24).</li><li>Optional provider keys and separate Cloud sign-in.</li></ul>
+<div class="access-actions"><a class="primary" href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases">Get EXE or ZIP ↗</a><a class="secondary-path" href="#setup">Installation guide ↓</a></div>
+<small>Desktop downloads are not iOS or Android apps. Model download requires internet; provider use may incur costs.</small>
+</article>
+</div>
+</section>
 <section class="split" id="demo">
 <div><span class="meta">Interactive preview</span><h2>Find the thought you almost lost.</h2><p>Try “Friday” or “design” in this sample. In the app, narrow results to your questions, AI replies or saved messages.</p></div>
 <div class="finder panel">
@@ -44,13 +64,13 @@
 </section>
 <section id="setup"><span class="meta">Windows / macOS / Linux</span>
 <h2>Run it on your computer.</h2>
-<div class="steps"><article><span class="num">01</span><h3>Get the files</h3><p>Install <a href="https://nodejs.org/">Node.js 24</a> and extract the <a href="Veyra-Local.zip">desktop ZIP</a> into a new folder.</p></article><article><span class="num">02</span><h3>Open Veyra</h3><p>On Windows open <code>Start Veyra.cmd</code>. On macOS or Linux run <code>node start.mjs</code> from the extracted folder.</p></article><article><span class="num">03</span><h3>Choose a model</h3><p>Allow about 550 MB for the first model download. Keep your browser data to reuse it next time.</p></article></div>
-<a href="https://github.com/Veyra-AI-Studio/Veyra-AI#readme">Full installation guide ↗</a></section>
+<div class="steps"><article><span class="num">01</span><h3>Get the files</h3><p>For ZIP releases, install <a href="https://nodejs.org/">Node.js 24</a> and extract the <a href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases">matching desktop ZIP</a>. Windows users can also use the standalone EXE preview (signing pending).</p></article><article><span class="num">02</span><h3>Open Veyra</h3><p>On Windows open <code>Start Veyra.cmd</code>. On macOS or Linux run <code>node start.mjs</code> from the extracted folder.</p></article><article><span class="num">03</span><h3>Choose a model</h3><p>Allow about 550 MB for the first model download. Keep your browser data to reuse it next time.</p></article></div>
+<div class="actions"><a href="https://github.com/Veyra-AI-Studio/Veyra-AI#readme">Full installation guide ↗</a><a href="Veyra-Local.zip">Older Local ZIP (v1.6.0) ↓</a><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/blob/main/docs/code-signing.md">Verify Windows signing and checksum ↗</a></div></section>
 <section id="updates" aria-labelledby="updates-title">
 <span class="meta">Release notes</span><h2 id="updates-title">What’s new in Veyra.</h2>
 <div class="steps">
-<article><span class="meta">Stable · v1.7.0</span><h3>Find past conversations</h3><p>Search your questions, replies and saved messages. The hosted app has its own sign-in; this website is public.</p><p><a href="https://veyra-ai-vn8e.onrender.com/">Open the hosted app ↗</a> · <a href="https://veyra-ai-vn8e.onrender.com/?page=status">Status ↗</a></p></article>
-<article><span class="meta">Self-hosting beta · v1.7.0-beta.15</span><h3>Try Agent Mode</h3><p>Search for models online with Hugging Face. The beta also includes named agents, optional memory, cited research, report exports and scheduled checks. These beta tools aren’t on the public hosted app.</p><p><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases/tag/v1.7.0-beta.15">Download the beta ↗</a></p></article>
+<article><span class="meta">Stable · v1.7.0</span><h3>Find past conversations</h3><p>Search your questions, replies and saved messages. The public website is available without an account; the hosted workspace has its own sign-in.</p><p><a href="https://veyra-ai-vn8e.onrender.com/">Open the hosted app ↗</a> · <a href="https://veyra-ai-vn8e.onrender.com/?page=status">Status ↗</a></p></article>
+<article><span class="meta">Desktop beta · v1.8.0-beta.2</span><h3>Try Veyra Local preview</h3><p>Includes an independent Local workspace, optional separate Cloud sign-in, a Windows x64 EXE preview and paper-portfolio research. The executable is unsigned; verify the checksum and review the release notes.</p><p><a href="https://github.com/Veyra-AI-Studio/Veyra-AI/releases/tag/v1.8.0-beta.2">Download the beta ↗</a></p></article>
 <article><span class="meta">API · v1.1.0</span><h3>Build with Veyra</h3><p>The public FAQ service stays live. The separate self-hosted Chat API adds streamed replies and coding modes, and the FAQ SDK is also on GitHub Packages.</p><p><a href="api/#whats-new">See API updates ↗</a></p></article>
 </div></section>
 <section class="split"><div><span class="meta">Release controls</span><h2>Update on your terms.</h2></div>

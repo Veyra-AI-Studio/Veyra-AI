@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {windowsResource} from './windows-resource.mjs';
-const version='1.8.0-beta.2', r=windowsResource(version);
+const version=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).version, r=windowsResource(version);
 assert.equal(r.readUInt16LE(0),0x8664);
 assert.equal(r.readUInt16LE(2),1);
 assert.equal(r.subarray(20,25).toString(),'.rsrc');

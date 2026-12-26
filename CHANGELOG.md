@@ -1,3 +1,25 @@
+# Unreleased · Preview maintenance
+
+- Update the Zod dependency to the patched 4.6.7 release.
+- Include durable PostgreSQL storage modules in clean source archives and validate the archive before release.
+
+# Unreleased · Trading preview extension
+
+- Historical watchlist snapshot cards retain the last explicitly loaded series for each ticker during the current panel session.
+- Risk & Journal workspace includes cash-funded paper sizing, two-sided costs, stop-gap stress, nine price shocks and an editable session scenario journal.
+- Strategy comparison adds observed-bar volatility, unannualized return/volatility, worst bar, chronological half-window returns and higher-cost sensitivity.
+- No real orders, live broker connectivity or automatic AI requests.
+
+# Veyra AI 1.8.0-beta.3
+
+Preview build. Production is unchanged.
+
+- Conversation-first chat layout, compact workspace navigation, sidebar chat search and model shortcuts.
+- Dedicated hosted Trading and Account workspaces. Trading is simulated/research only, with explicit review and one-time transfer of AI drafts. Account shows reported membership and actual personal request limits when enabled; no universal free-token balance or provider charges are assumed.
+- Clear distinction between Cloud sign-in and account-free desktop Local, with responsive public pages and the supplied official transparent Veyra AI and Echo branding.
+- Cross-provider custom function/MCP/OpenAPI metadata import and review; third-party plugins are not executed.
+- Local includes the responsive conversation interface and updated branding, retains on-device/BYOK access, and does not require Cloud login. Windows beta executable remains unsigned; check its exact SHA-256 and signing status.
+
 # Veyra AI 1.8.0-beta.2
 
 Review candidate; production remains unchanged.

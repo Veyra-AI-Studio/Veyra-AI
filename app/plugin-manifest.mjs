@@ -176,3 +176,69 @@ export function importOpenApi(meta, source) {
   }
   return importMetadata(meta, "openapi", tools);
 }
+
+/** Convert provider-defined custom functions to portable Veyra v1 metadata.
+ * Only function declarations are accepted, never full requests, built-ins, credentials or handlers.
+ * Imported functions may have arbitrary side effects, so always require the external permissions.
+ */
+export function importProviderFunctions(meta, source, format) {
+  const input = boundedJson(source);
+  if (!['openai','anthropic','gemini'].includes(format)) fail('Unsupported provider format');
+  let list = input;
+  if (!Array.isArray(input)) {
+    object(input, 'Provider declarations');
+    onlyKeys(input, format === 'gemini' ? ['functionDeclarations','function_declarations','tools'] : ['tools'], 'provider wrapper');
+    if (Object.keys(input).length !== 1) fail('Provide exactly one tool declaration list');
+    list = input.tools ?? input.functionDeclarations ?? input.function_declarations;
+  }
+  if (format === 'gemini' && Array.isArray(list) && list.some(v=>v?.functionDeclarations || v?.function_declarations)) {
+    list = list.flatMap(group=>{
+      object(group,'Gemini tool group');
+      onlyKeys(group,['functionDeclarations','function_declarations'],'Gemini tool group');
+      const declarations = group.functionDeclarations ?? group.function_declarations;
+      if (Object.keys(group).length !== 1 || !Array.isArray(declarations)) fail('Provide only Gemini function declarations');
+      return declarations;
+    });
+  }
+  if (!Array.isArray(list) || !list.length || list.length > MAX_TOOLS) fail('Provide 1–32 custom function definitions');
+  function geminiSchema(s) {
+    if (Array.isArray(s)) return s.map(geminiSchema);
+    if (s === null || typeof s !== 'object') return s;
+    return Object.fromEntries(Object.entries(s).map(([k,v]) => {
+      if (k === 'type' && typeof v === 'string' && /^(OBJECT|ARRAY|STRING|INTEGER|NUMBER|BOOLEAN|NULL)$/.test(v)) return [k,v.toLowerCase()];
+      // Property names are data, not schema keywords.
+      if (['properties','patternProperties','$defs','definitions'].includes(k) && v && typeof v === 'object' && !Array.isArray(v))
+        return [k,Object.fromEntries(Object.entries(v).map(([name,child])=>[name,geminiSchema(child)]))];
+      if (['items','additionalItems','additionalProperties','contains','not','if','then','else','allOf','anyOf','oneOf','prefixItems','propertyNames','dependentSchemas'].includes(k)) {
+        if (k === 'dependentSchemas' && v && typeof v==='object' && !Array.isArray(v)) return [k,Object.fromEntries(Object.entries(v).map(([name,child])=>[name,geminiSchema(child)]))];
+        return [k,geminiSchema(v)];
+      }
+      return [k,v];
+    }));
+  }
+  const tools=list.map(raw=>{
+    object(raw,'Function declaration');
+    let def=raw, params;
+    if (format === 'openai') {
+      if (raw.type !== 'function') fail('Only custom functions are supported; provider-hosted tools and plugins cannot be imported as executable tools');
+      if (raw.function !== undefined) {
+        onlyKeys(raw,['type','function'],'OpenAI tool');
+        def=object(raw.function,'Function');
+        onlyKeys(def,['name','description','parameters','strict'],'function');
+      } else onlyKeys(raw,['type','name','description','parameters','strict'],'function');
+      params=def.parameters;
+    } else if (format === 'anthropic') {
+      onlyKeys(raw,['name','description','input_schema','strict'],'Claude tool');
+      params=raw.input_schema;
+    } else {
+      onlyKeys(raw,['name','description','parameters','parametersJsonSchema','parameters_json_schema','type'],'Gemini function');
+      if (raw.type !== undefined && raw.type !== 'function') fail('Only custom functions are supported');
+      const schemas=['parameters','parametersJsonSchema','parameters_json_schema'].filter(k=>Object.hasOwn(raw,k));
+      if(schemas.length!==1)fail('Provide exactly one Gemini parameter schema');
+      params=geminiSchema(raw[schemas[0]]);
+    }
+    if (def.strict !== undefined && typeof def.strict !== 'boolean') fail('strict must be boolean');
+    return {name:def.name,description:def.description??'Imported custom function; review before use',inputSchema:params};
+  });
+  return importMetadata(meta,'native',tools);
+}

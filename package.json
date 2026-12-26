@@ -1,6 +1,6 @@
 {
   "name": "veyra-ai",
-  "version": "1.8.0-beta.2",
+  "version": "1.8.0-beta.3",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,19 +9,23 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "node --test updater.test.mjs agents/*.test.mjs && node scripts/check-search.mjs && npm run test:code && npm run test:billing && node scripts/check-research.mjs && node scripts/check-plugins.mjs && node scripts/check-windows-resource.mjs",
+    "test": "node --test updater.test.mjs agents/*.test.mjs storage/*.test.mjs && node scripts/check-search.mjs && npm run test:code && npm run test:billing && node scripts/check-research.mjs && node scripts/check-plugins.mjs && node scripts/check-windows-resource.mjs && node scripts/check-trading-portal.mjs && node scripts/check-public-entry.mjs",
     "test:billing": "node scripts/check-billing.mjs",
     "test:code": "node scripts/check-code.mjs",
-    "test:entry": "node scripts/check-entry.mjs && node scripts/check-daily.mjs && node scripts/check-accounts.mjs",
+    "test:entry": "node scripts/check-entry.mjs && node scripts/check-daily.mjs && node scripts/check-accounts.mjs && node scripts/check-hosted-test-providers.mjs",
     "check": "npm run build && npm test && npm run test:entry",
     "package:local": "node scripts/package-local.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",
+    "lucide-react": "1.31.0",
+    "pg": "8.23.1",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "lucide-react": "1.31.0",
     "stripe": "23.4.0",
-    "zod": "4.2.1"
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4"
   }
 }

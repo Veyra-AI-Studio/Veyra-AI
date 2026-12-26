@@ -1015,3 +1015,11 @@ dialog:has(.publishJournal){max-width:min(590px,calc(100% - 28px))}
 .portfolioResearch .fxchart b{display:block;margin-top:10px;color:#d4c4ff}
 .portfolioResearch :is(a,button,input):focus-visible{outline:2px solid #bfaeff;outline-offset:2px}
 @media(max-width:520px){.portfolioResearch .fxchart{padding:13px}.portfolioResearch .fxbar>label,.portfolioResearch input[type=file]{width:100%}.portfolioResearch .fxbar button,.portfolioResearch .fxbar a{min-height:44px}.portfolioResearch .fxgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Account settings: keep identity, profile editing and sign-out distinct. */
+.vpAccountCard{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:16px;border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);background:linear-gradient(140deg,#28243e,#181924);border-radius:16px;min-width:0}
+.vpAccountAvatar{display:grid;place-items:center;width:48px;height:48px;border-radius:15px;background:color-mix(in srgb,var(--accent) 20%,#141322);color:var(--accent);font-size:22px;font-weight:750}
+.vpAccountDetails{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}.vpAccountDetails strong{font-size:1.08rem;color:var(--ink)}
+.vp .vpAccountSignout{margin:0;padding:0;border:0;background:none;display:block}
+.vp .vpAccountSignout button{display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:40px;padding:8px 12px}
+@media(max-width:540px){.vpAccountCard{grid-template-columns:auto minmax(0,1fr);padding:13px}.vpAccountSignout{grid-column:2;justify-self:start}.vp nav button{min-width:0}.vp nav{margin-top:4px}}

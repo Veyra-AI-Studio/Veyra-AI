@@ -49,6 +49,7 @@ export function metrics(bars: Bar[]) {
     avg: v.length >= 20 ? v.slice(-20).reduce((a, b) => a + b, 0) / 20 : null,
   };
 }
+type LoadedSeries = { ticker: string; rows: Bar[]; source: string; loadedAt: string };
 export function Equities({
   ask,
   max,
@@ -57,11 +58,12 @@ export function Equities({
   max: boolean;
 }) {
   const [watchlist, setWatchlist] = useState(["AAPL","MSFT","NVDA","AMZN","SPY","QQQ"]);
+  const [snapshots, setSnapshots] = useState<LoadedSeries[]>([]);
   const [symbol, type] = useState("AAPL"),
     [key, password] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(""),
-    [data, set] = useState<{ ticker: string; rows: Bar[]; source: string }>();
+    [data, set] = useState<LoadedSeries>();
   const [interval, I] = useState("1min"),
     [auto, A] = useState(false),
     [checked, stamp] = useState("");
@@ -145,14 +147,17 @@ export function Equities({
           volume: x.volume == null ? undefined : Number(x.volume),
         }));
       }
-      set({
+      const loaded: LoadedSeries = {
         ticker,
         source: file
           ? "CSV · user-labeled"
           : "Twelve Data · " + interval + (interval === "1day" ? "" : " UTC"),
         rows: normalize(input).slice(max ? -250 : -60),
-      });
-      stamp(new Date().toLocaleTimeString());
+        loadedAt: new Date().toLocaleTimeString(),
+      };
+      set(loaded);
+      setSnapshots(previous=>[loaded,...previous.filter(item=>item.ticker!==ticker)].slice(0,20));
+      stamp(loaded.loadedAt);
     } catch (e) {
       A(false);
       warn(
@@ -210,7 +215,14 @@ export function Equities({
       <div className="feedbar">
         <strong>Stock & ETF watchlist</strong>
         <p>Choose a ticker to research. Prices are loaded only when you request them through your own data provider or CSV; watchlist entries do not imply current quotes.</p>
-        <div className="fxbar">{watchlist.map(item=><button key={item} disabled={busy} aria-pressed={ticker===item} onClick={()=>{A(false);type(item);set(undefined);}}>{item}</button>)}</div>
+        <div className="marketSnapshotGrid" aria-label="Historical watchlist snapshots">{watchlist.map(item=>{
+          const snapshot=snapshots.find(row=>row.ticker===item);
+          const summary=snapshot&&metrics(snapshot.rows);
+          return <button type="button" key={item} disabled={busy} aria-pressed={ticker===item} onClick={()=>{A(false);type(item);set(snapshot);stamp(snapshot?.loadedAt||"");warn("");}}>
+            <strong>{item}</strong>{snapshot&&summary?<><span>{summary.last.toLocaleString("en-US",{maximumFractionDigits:6})} <small className={summary.change>=0?"riskPositive":"riskNegative"}>{summary.change>=0?"+":""}{summary.change.toFixed(2)}%</small></span><small>{snapshot.source} · {snapshot.rows.at(-1)!.date}</small></>:<small>No prices loaded</small>}
+          </button>;
+        })}</div>
+        <p>Historical snapshots from your current session. Changes cover each loaded series, not necessarily the same time interval. Selecting a loaded ticker restores its last snapshot without another request.</p>
         <div className="fxbar"><button disabled={busy||watchlist.length>=20||!stockSymbol(ticker)||watchlist.includes(ticker)} onClick={()=>setWatchlist(previous=>[...previous,ticker])}>Add current ticker</button><button disabled={busy||!watchlist.includes(ticker)} onClick={()=>setWatchlist(previous=>previous.filter(item=>item!==ticker))}>Remove current ticker</button></div>
         {" "}
         <div className="fxbar">
