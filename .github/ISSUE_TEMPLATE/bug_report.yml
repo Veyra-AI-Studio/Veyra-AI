@@ -1,0 +1,35 @@
+name: Bug report
+description: Report a reproducible problem in Veyra AI
+title: "[Bug]: "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Veyra version
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows Local
+        - macOS or Linux Local
+        - Cloud in browser
+        - Self-hosted
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Do not include API keys, passwords, or private chat content.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
