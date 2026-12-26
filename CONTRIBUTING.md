@@ -17,7 +17,7 @@ By participating, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 ### Local setup
 
 ```bash
-git clone https://github.com/lowtidecoder/Veyra-AI.git
+git clone https://github.com/Veyra-AI-Studio/Veyra-AI.git
 cd Veyra-AI
 npm install
 cp .env.example .env   # fill in only what you need
@@ -63,7 +63,7 @@ Veyra-AI/
 | Billing | `[billing module]` | Stripe plans and webhooks |
 | Status monitor | `[status module]` | Endpoint checks + GitHub Actions report |
 
-Look for issues tagged [`good first issue`](https://github.com/lowtidecoder/Veyra-AI/labels/good%20first%20issue) or [`help wanted`](https://github.com/lowtidecoder/Veyra-AI/labels/help%20wanted).
+Look for issues tagged [`good first issue`](https://github.com/Veyra-AI-Studio/Veyra-AI/labels/good%20first%20issue) or [`help wanted`](https://github.com/Veyra-AI-Studio/Veyra-AI/labels/help%20wanted).
 
 ---
 

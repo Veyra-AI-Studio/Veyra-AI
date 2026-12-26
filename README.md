@@ -1,3 +1,11 @@
+## Studio preview (v1.8.0-beta.1)
+
+The new home gallery connects directly to your signed-in workspace. In Code, select **OpenAI Coding API** to open the existing provider-key workflow. Use an eligible account and key, and load the model list before selecting a coding model (GPT-6.2 Sol recommended). Requests go directly from the session to the OpenAI Responses API with response storage disabled; provider terms, browser access, model access and charges apply. This does not connect the Codex desktop or CLI, execute shell commands, or reuse ChatGPT subscriptions. See [OpenAI code generation](https://developers.openai.com/api/docs/guides/code-generation). Existing provider and Code Pro entitlements are unchanged.
+
+Hosted users can open dedicated Trading (`/trading`) and Account (`/account`) workspaces from the sidebar. Trading provides research and paper scenarios; transferring a draft to chat never sends it automatically. Account reports actual available plan and request-reservation counters when configured, not a universal free-token balance or upstream provider billing. Cloud access requires sign-in; Local runs separately without a Veyra account. Hosted users can open the dedicated Plugins workspace at `/plugins`; `/plugins/login` uses their existing Veyra account, and registration still follows the instance’s registration policy. Plugins → Import plugin metadata accepts local JSON from the [Veyra Plugins SDK](https://github.com/Veyra-AI-Studio/Veyra-Plugins), a complete MCP tools/list result (including compatible ChatGPT plugin servers), inline OpenAPI 3.x (including legacy GPT Actions), OpenAI Responses/Chat Completions custom functions, Anthropic Claude custom tools, or Google Gemini function declarations. OpenRouter, Groq and Mistral custom functions using the OpenAI-compatible declaration shape can use the same adapter. The provider directory contains official docs and illustrative local templates, not downloadable vendor apps. Only standalone custom function declarations are supported; built-in provider tools, full API requests, plugin packages, private subscriptions, authentication and executable handlers do not transfer. Review tools and permissions and save a local metadata record. This preview does not fetch remote manifests, store credentials, run scripts, make tool calls or install third-party code. Do not paste secrets or non-public data. Plugin records stay in browser storage until removed. The GitHub collection can look up a public repository through GitHub’s public API and save its public metadata and link on this device. It does not authenticate a GitHub account, prove repository ownership, access private repositories, or download, install, or execute repository code.
+
+The account preview requires an invitation. Preserve and back up durable database storage before enabling production public registration. Email verification and account recovery are not included in the preview.
+
 <div align="center">
 
 <img src="docs/veyra-ai.png" alt="Veyra AI logo" width="104">
@@ -27,7 +35,7 @@ Open **Search chats** and choose **Questions**, **Replies** or **Saved**. Type a
 Install [Docker with Compose](https://docs.docker.com/compose/install/) and Git, then run the following in a terminal.
 
 ```bash
-git clone https://github.com/lowtidecoder/Veyra-AI.git
+git clone https://github.com/Veyra-AI-Studio/Veyra-AI.git
 cd Veyra-AI
 docker compose up --build -d
 ```
@@ -51,7 +59,7 @@ and can incur charges.
 - **Veyra Code** · Paste code or attach a file, then choose Build, Debug, Explain, Refactor or Test. Standard and Plus add Review, Optimize and Document, which writes reference docs for the snippet.
 - **Projects** · Plus members can group chats, branch a conversation and export it as Markdown.
 - **[Trading terminal](TRADING.md)** · Study charts and backtest ideas with read-only Alpaca data.
-- **[Veyra Echo](https://github.com/lowtidecoder/Veyra-Echo)** · Run a separate Discord assistant for your community.
+- **[Veyra Echo](https://github.com/Veyra-AI-Studio/Veyra-Echo)** · Run a separate Discord assistant for your community.
 
 ## Veyra Support API
 
@@ -65,19 +73,19 @@ npm install @lowtidecoder/veyra-support@1.0.0
 
 ## Agent Mode
 
-Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. Every release, beta prerelease and stable tag alike, keeps the `veyra-ai-<version>.tar.gz` bundle and its `.sha256` checksum on [GitHub Releases](https://github.com/lowtidecoder/Veyra-AI/releases); the tag itself is the source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
+Agent Mode ships in the regular build since 1.7.0, with the [staging verification checklist](docs/agent-staging-checklist.md) listing what still has to be confirmed against live providers and a real GitHub write. Every release, beta prerelease and stable tag alike, keeps the `veyra-ai-<version>.tar.gz` bundle and its `.sha256` checksum on [GitHub Releases](https://github.com/Veyra-AI-Studio/Veyra-AI/releases); the tag itself is the source. Use the [rollout checklist](docs/agent-beta-rollout.md) to test a staging install before upgrading. The server bundle is separate from the public npm SDK and the browser-only Veyra Local ZIP.
 
 ## For developers
 
 Use Node.js 24 or later. Run `npm ci`, `npm run build` and `npm test` before submitting a change. Keep provider credentials and optional Stripe billing secrets out of Git.
 
-[Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/lowtidecoder/Veyra-AI/issues) · [MIT license](LICENSE)
+[Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/Veyra-AI-Studio/Veyra-AI/issues) · [MIT license](LICENSE)
 
 ## Updates
 
 Sign in as `admin` at `/login`. While the app is visible, it checks for stable GitHub releases on startup and every 15 minutes. Review the release, finish drafts, disconnect session keys, then choose **Deploy on Render** and confirm. The **Later** button dismisses the notice for this tab.
 
-[Veyra Local ZIP](https://lowtidecoder.github.io/Veyra-AI/Veyra-Local.zip) checks GitHub directly and offers a manual update. Extract into a fresh folder and restart. For Docker without Render, check out the reviewed release and run `docker compose up --build -d`.
+[Veyra Local ZIP](https://veyra-ai-studio.github.io/Veyra-AI/Veyra-Local.zip) checks GitHub directly and offers a manual update. Extract into a fresh folder and restart. For Docker without Render, check out the reviewed release and run `docker compose up --build -d`.
 
 For one-click deployment, link this repository to its own Render service and set **Auto-Deploy** to **Off**. Copy that service's [deploy hook](https://render.com/docs/deploy-hooks) into its private environment as `RENDER_DEPLOY_HOOK_URL`. Keep the URL secret and use a different hook for each service. Deploy this version manually once.
 
@@ -99,7 +107,7 @@ that volume between restarts.
 #### Read-only GitHub tools
 
 Set `VEYRA_GITHUB_READ_REPOS` in the self-hosted server environment to allow
-specific public repositories (for example `lowtidecoder/Veyra-AI,lowtidecoder/veyra-api`).
+specific public repositories (for example `Veyra-AI-Studio/Veyra-AI,lowtidecoder/veyra-api`).
 Leave it unset to disable the GitHub tools. In Agent Mode, choose a repository
 in the composer for the next message only. It resets after sending; regenerate
 does not reuse the previous GitHub selection.
@@ -338,3 +346,30 @@ before publishing or sharing.
 Expand **Tool results** below a finished chat reply for calculator results,
 UTC timestamps, archive status and the number of source characters read.
 These summaries belong to the chat, not the separate server run log.
+
+### Hosted sign-in and member registration (preview)
+
+The hosted Node server serves a dedicated `/login` page. Existing `USERS_JSON`
+accounts keep their credentials and the `admin` role. Login uses an HttpOnly,
+SameSite cookie; HTTPS adds the Secure and host-only protections. Sign out from the
+workspace sidebar. Existing Basic-auth automation for configured accounts remains supported.
+
+Registration is **off by default**. For an isolated preview set
+`VEYRA_REGISTRATION_ENABLED=true`, `VEYRA_REGISTRATION_PREVIEW=true`, and
+`VEYRA_REGISTRATION_INVITE` to a private random code of at least 16 characters.
+Use `PUBLIC_URL` for the exact public HTTPS origin (Render's documented
+`RENDER_EXTERNAL_URL` is also accepted). No production API keys, billing credentials
+or existing user data should be present in the preview.
+
+New accounts require a unique username and matching password of at least 16
+characters; passwords are salted and scrypt-hashed. Member sessions are independently
+revocable and expire after seven days. Preview members get on-device chat and
+user-supplied provider options, not the operator's paid server integrations,
+administrator permissions or billing. The account store has a 100-member cap;
+public self-service registration should be enabled only on an appropriately
+secured service with a durable data volume. SQLite is stored in `data/veyra.sqlite`.
+A free Render instance loses local files on sleep, restart or redeploy, so **do not
+use that instance for real accounts**. Email verification, password recovery and
+cross-device chat synchronization are not included in this preview.
+
+**[Code signing policy and Windows download verification](docs/code-signing.md)** · Windows artifacts are not represented as signed unless actual Authenticode validation passes.

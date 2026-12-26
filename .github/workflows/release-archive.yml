@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing stable tag to archive, e.g. v1.7.0'
+        description: 'Existing stable or numbered beta tag to archive, e.g. v1.8.0-beta.4'
         required: true
 
 permissions:
@@ -25,14 +25,14 @@ jobs:
       tag: ${{ steps.validate.outputs.tag }}
       commit: ${{ steps.build.outputs.commit }}
     steps:
-      - name: Validate stable tag
+      - name: Validate release tag
         id: validate
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-            echo 'Expected a stable version tag such as v1.7.0.' >&2
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || {
+            echo 'Expected a stable or numbered beta version tag.' >&2
             exit 1
           }
           printf 'tag=%s\n' "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
@@ -55,7 +55,7 @@ jobs:
           (cd dist-release && sha256sum -c "veyra-ai-${RELEASE_TAG#v}.tar.gz.sha256")
       - uses: actions/upload-artifact@v4
         with:
-          name: stable-source-archive
+          name: verified-source-archive
           path: |
             dist-release/*.tar.gz
             dist-release/*.sha256
@@ -73,14 +73,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: stable-source-archive
+          name: verified-source-archive
           path: dist-release
       - name: Verify the tag and publish without replacing assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]]
           [[ "$RELEASE_COMMIT" =~ ^[a-f0-9]{40}$ ]]
           ref="refs/tags/$RELEASE_TAG"
           refs="$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY.git" "$ref" "$ref^{}")"

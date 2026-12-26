@@ -1,11 +1,12 @@
 import { env } from 'cloudflare:workers';
+import { currentUsername } from '../../auth';
 import { fallbackModel } from '../../../agents/routing.mjs';
 import { githubAllowlist } from '../../../agents/github.mjs';
 import { publishConfig } from '../../../agents/github-publish.mjs';
-import { brandSchema, credentials, identity, json, studio, body } from '../service';
+import { brandSchema, credentials, identity, json, studio, body, cloudRequestUsage, maxCloudReplyTokens } from '../service';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: Request) {
   const uid = await identity();
   const config = await studio(uid, import.meta.env.DEV);
   const scope = uid
@@ -15,12 +16,15 @@ export async function GET() {
         .slice(0, 12)
         .join('-')
     : 'guest';
-  const cloud = !!credentials().key && !!uid;
+  const cloud = !!credentials().key && !!uid && !/^member_[a-f0-9]{32}$/.test(uid);
   const githubRepos = cloud
     ? githubAllowlist((env as typeof env & { VEYRA_GITHUB_READ_REPOS?: string }).VEYRA_GITHUB_READ_REPOS)
     : [];
   const githubPublishRepo = cloud && config.admin ? publishConfig(env)?.repo : undefined;
-  return json({ ...config, scope, cloud, fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
+  const usage = uid && cloud && new URL(req.url).searchParams.get('usage') === '1'
+    ? await cloudRequestUsage(uid).then(v => ({...v, outputTokensPerReply: maxCloudReplyTokens})).catch(() => null)
+    : undefined;
+  return json({ ...config, scope, ...(usage !== undefined ? {usage} : {}), username: uid ? currentUsername.getStore() : undefined, cloud, registration: env.VEYRA_REGISTRATION_ENABLED === 'true' && (env.VEYRA_REGISTRATION_PREVIEW !== 'true' || (env.VEYRA_REGISTRATION_INVITE || '').length >= 16), fallbackModel: cloud ? fallbackModel(env) : undefined, githubRepos, githubPublishRepo, githubPublishHistory: !!uid && config.admin });
 }
 
 export async function PUT(req: Request) {

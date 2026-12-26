@@ -59,7 +59,7 @@ try {
   assert.equal((await get('/api/library')).status, 401);
   assert.equal((await get('/api/billing')).status, 401);
   assert.equal((await get('/data/admin-password')).status, 404);
-  assert.equal((await get('/login')).status, 401);
+  assert.equal((await get('/login')).status, 200);
   const auth = (name) => ({ Authorization: 'Basic ' + Buffer.from(name + ':' + users[name]).toString('base64') });
   const headers = auth('admin');
   const other = auth('other');

@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { snapshotAlpacaPaper } from './snapshot-alpaca-paper.mjs';
+import { parseSnapshot } from '../app/paper-portfolio.mjs';
+const now=Date.parse('2026-12-24T00:00:00Z');
+const key='TEST_PAPER_KEY',secret='TEST_PAPER_SECRET',options={key,secret,now};
+const account={currency:'USD',cash:'1000.25',account_number:'must-not-appear',id:'private-id'};
+const position={symbol:'AAPL',side:'long',asset_class:'us_equity',qty:'2.5',market_value:'400.1234',account_id:'must-not-appear'};
+const calls=[];
+const request=async(url,opts)=>{
+  calls.push(url);assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');assert.equal(opts.headers['APCA-API-KEY-ID'],key);
+  assert.equal(opts.headers['APCA-API-SECRET-KEY'],secret);
+  return Response.json(url.endsWith('/account')?account:[position]);
+};
+const snapshot=await snapshotAlpacaPaper({...options,request});
+assert.deepEqual(calls.sort(),['https://paper-api.alpaca.markets/v2/account','https://paper-api.alpaca.markets/v2/positions']);
+assert.deepEqual(snapshot,{broker:'Alpaca Paper',asOf:'2026-12-24',cashUSD:1000.25,holdings:[{symbol:'AAPL',quantity:2.5,marketValueUSD:400.12}]});
+assert.equal(parseSnapshot(JSON.stringify(snapshot),now).cashCents,100025);
+assert.ok(!JSON.stringify(snapshot).includes('must-not-appear'));
+await assert.rejects(snapshotAlpacaPaper({...options,key:'',request:()=>assert.fail('network called')}),/Set ALPACA/);
+await assert.rejects(snapshotAlpacaPaper({...options,request:async()=>new Response('denied',{status:401})}),/HTTP 401/);
+await assert.rejects(snapshotAlpacaPaper({...options,request:async(url)=>Response.json(url.endsWith('/account')?account:[{...position,side:'short'}])}),/Unsupported position/);
+await assert.rejects(snapshotAlpacaPaper({...options,request:async()=>new Response('x'.repeat(300000))}),/size limit/);
+console.log('Paper snapshot: GET-only fixed origin, bounded response, credentials withheld, validation and import passed.');

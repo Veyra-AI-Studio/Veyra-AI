@@ -109,7 +109,7 @@ export function Status() {
     <main className="serviceStatus">
       <div className="serviceFrame">
         <header className="serviceBrand">
-          <a href="/" className="serviceBack"><ArrowLeft size={17} aria-hidden="true" />
+          <a href="/?page=home" className="serviceBack"><ArrowLeft size={17} aria-hidden="true" />
             <img src="/favicon.svg" width="26" height="26" alt="" /> Veyra AI</a>
           <span>STATUS</span>
         </header>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import { ArrowUpRight, Check, Cpu, KeyRound, Plug, Route, Sparkles, Zap } from "lucide-react";
-export const providers = [
+import { ProviderArt, providerArt } from "./provider-art";
+import { isCodingModel, requestCoding } from "./codex";
+import { ArrowUpRight, Check, Plug } from "lucide-react";
+export const providers = Object.freeze([
   {
     name: "OpenRouter",
     base: "https://openrouter.ai/api/v1",
@@ -46,7 +48,12 @@ export const providers = [
     base: "http://127.0.0.1:11434/v1",
     keys: "https://ollama.com/download",
   },
-];
+  {
+    name: "LM Studio · Desktop",
+    base: "http://127.0.0.1:1234/v1",
+    keys: "https://lmstudio.ai/docs/cli/serve/server-start",
+  },
+].map(p => Object.freeze(p)));
 const providerDetails = [
   "A single API key for models from multiple providers.",
   "Use a key from the Groq Console to access models on Groq.",
@@ -57,21 +64,32 @@ const providerDetails = [
   "Use models served by llama.cpp on this device.",
   "Connect to the DeepSeek API using a provider key.",
   "Use models installed in Ollama on this device.",
+  "Use an authenticated LM Studio server running on this device.",
 ] as const;
-const featured = [
-  { index: 3, label: "OpenAI", caption: "GPT models via API", Icon: Sparkles, hue: "violet" },
-  { index: 1, label: "Groq", caption: "Groq-hosted models", Icon: Zap, hue: "amber" },
-  { index: 0, label: "OpenRouter", caption: "Multiple providers", Icon: Route, hue: "cyan" },
-] as const;
-const localProvider = (i: number) => i === 6 || i === 8;
+export const localProvider = (i: number) => i === 6 || i === 8 || i === 9;
+export const providerVisible = (i: number, portable: boolean) => Number.isInteger(i) && i >= 0 && i < providers.length && (i !== 9 || portable);
+export const requiresProviderKey = (i: number) => !localProvider(i) || i === 9;
 export const premium = (i: number) => [3, 4, 7].includes(i);
-export type Connection = { index: number; key: string; model: string };
+// Standalone Veyra Local never uses hosted entitlements or operator secrets.
+// It may connect directly using a user's own key, while hosted gates stay fixed.
+export const providerAllowed = (i: number, paid: boolean, portable: boolean) =>
+  providerVisible(i, portable) && (portable || paid || !premium(i));
+export type Connection = { index: number; key: string; model: string; mode?: "responses" };
 export async function request(
   c: Connection,
   messages?: unknown,
   signal?: AbortSignal,
   stream?: (s: string) => void,
 ) {
+  if (!Number.isInteger(c.index) || !providers[c.index]) throw Error("Choose a supported provider.");
+  if (typeof c.key !== "string" || c.key.length > 4096 || /[\r\n]/.test(c.key) || (requiresProviderKey(c.index) && !c.key.trim()))
+    throw Error("Enter your own provider API key.");
+  if (messages && (typeof c.model !== "string" || !c.model.trim() || c.model.length > 300))
+    throw Error("Choose a text model.");
+  if (messages && c.mode === "responses") {
+    if (c.index !== 3) throw Error("Coding API requires an OpenAI coding model.");
+    return requestCoding(c.key, c.model, messages as {role:string;content:string}[], signal, stream);
+  }
   const claude = c.index === 4;
   const turns = messages as { role: string; content: string }[] | undefined;
   const headers: Record<string, string> = {
@@ -92,7 +110,7 @@ export async function request(
       credentials: "omit",
       redirect: "error",
       referrerPolicy: "no-referrer",
-      signal: signal || AbortSignal.timeout(15000),
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(messages ? 180000 : 15000)]) : AbortSignal.timeout(messages ? 180000 : 15000),
       headers,
       body: turns
         ? JSON.stringify(
@@ -131,7 +149,8 @@ export async function request(
         if (!line.startsWith("data:")) continue;
         const value = line.slice(5).trim();
         if (!value || value === "[DONE]") continue;
-        const event = JSON.parse(value);
+        let event;
+        try { event = JSON.parse(value); } catch { throw Error("Provider returned invalid response data."); }
         if (event.error) throw Error("Provider interrupted the reply.");
         reply += claude
           ? event.delta?.text || ""
@@ -146,7 +165,8 @@ export async function request(
     if (!reply.trim()) throw Error("No text received.");
     return reply;
   }
-  const data: any = await r.json();
+  let data: any;
+  try { data = await r.json(); } catch { throw Error("Provider returned invalid response data."); }
   if (!messages) {
     if (!Array.isArray(data?.data)) throw Error("This provider did not return a model list.");
     const ids = data.data.flatMap((m: any) =>
@@ -209,23 +229,26 @@ export function Connect({
   connection,
   set,
   busy,
+  portable = false,
 }: {
   wanted: string;
   paid: boolean;
   connection?: Connection;
   set: (c?: Connection) => void;
   busy: boolean;
+  portable?: boolean;
 }) {
   const [page, go] = useState("Providers"),
     [index, provider] = useState(
-      wanted.startsWith("ollama:") ? 8 : wanted ? 3 : connection?.index ?? 0,
+      wanted.startsWith("provider:") ? (providerVisible(+wanted.slice(9), portable) && /^provider:[0-9]$/.test(wanted) ? +wanted.slice(9) : 0) : wanted.startsWith("ollama:") ? 8 : wanted ? 3 : connection?.index ?? 0,
     ),
     [key, password] = useState(""),
     [models, found] = useState<string[]>([]),
     [model, choose] = useState(""),
     [modelSearch, searchModels] = useState(""),
     [msg, tell] = useState(""),
-    [loading, wait] = useState(false);
+    [loading, wait] = useState(false),
+    [coding, setCoding] = useState(wanted === "codex" || connection?.mode === "responses");
   const [owner, user] = useState(""),
     [repos, show] = useState<string[]>([]),
     [code, write] = useState(sample);
@@ -253,15 +276,18 @@ export function Connect({
   }
   const selected = providers[index];
   const local = localProvider(index);
-  const locked = !paid && premium(index);
+  const needsKey = requiresProviderKey(index);
+  const visibleProviders = providers.map((p, item) => ({ p, item })).filter(({ item }) => providerVisible(item, portable));
+  const locked = !providerAllowed(index, paid, portable);
   const requested = index === 8 && wanted.startsWith("ollama:") ? wanted.slice(7)
-    : index === 3 && !wanted.startsWith("ollama:") ? wanted : "";
-  const matches = models.filter(id => id.toLowerCase().includes(modelSearch.trim().toLowerCase()));
+    : index === 3 && !wanted.startsWith("ollama:") && !wanted.startsWith("provider:") && wanted !== "codex" ? wanted : "";
+  const matches = models.filter(id => (!coding || index !== 3 || isCodingModel(id)) && id.toLowerCase().includes(modelSearch.trim().toLowerCase()));
   if (model && !matches.includes(model)) matches.unshift(model);
 
   function pickProvider(next: number) {
-    if (!providers[next] || next === index) return;
+    if (!providerVisible(next, portable) || next === index) return;
     provider(next);
+    setCoding(false);
     password("");
     found([]);
     choose("");
@@ -288,11 +314,12 @@ export function Connect({
       </div>
       {page === "Providers" ? (
         <section className="providerStudio" aria-label="Provider and model setup" aria-busy={loading}>
-          <header className="providerStudioIntro">
+          <div className="providerStudioIntro">
             <span className="providerStudioEyebrow"><Plug size={15} aria-hidden="true" /> Model connections</span>
             <h3>Use your own provider</h3>
-            <p>Pick a provider, load the models your key can access, then choose one for this session.</p>
-          </header>
+            <p>Choose a provider, enter your key, and load the models available to you. Your provider manages usage and billing.</p>
+            <p className="providerStudioNote">{portable ? "Veyra Local includes no shared cloud key. OpenAI, Claude and other hosted AI require your own eligible provider API key, even if you have a Veyra account or a consumer AI subscription. Choose an on-device model to work without a key." : "Your own-key connections are separate from the hosted Veyra service. Veyra account eligibility still applies."}</p>
+          </div>
 
           {connection && (
             <div className="providerStudioActive">
@@ -309,51 +336,59 @@ export function Connect({
             </div>
           )}
 
-          <div className="providerStudioCards" aria-label="Featured providers">
-            {featured.map(({ index: item, label, caption, Icon, hue }) => (
-              <button type="button" key={item} className="providerStudioCard" data-hue={hue}
+          <div className="providerStudioCards" aria-label="Supported providers">
+            {visibleProviders.map(({p,item}) => (
+              <button type="button" key={item} className="providerStudioCard" data-hue="violet"
                 aria-pressed={item === index} disabled={loading || busy} onClick={() => pickProvider(item)}>
-                <span className="providerStudioBadge"><Icon size={17} aria-hidden="true" /></span>
-                <span><strong>{label}</strong><small>{caption}</small></span>
+                <ProviderArt index={item}/>
+                <span className="providerStudioCardText"><strong>{providerArt[item]?.name || p.name}</strong><small>{providerArt[item]?.detail || "Authenticated desktop models"}</small>{!providerAllowed(item, paid, portable) && <small className="providerStudioLocked">Not enabled</small>}</span>
                 {item === index && <Check className="providerStudioCheck" size={16} aria-hidden="true" />}
               </button>
             ))}
           </div>
 
           <label className="providerStudioField">
-            <span>All providers <small>{providers.length} options</small></span>
+            <span>All providers <small>{visibleProviders.length} options</small></span>
             <select aria-label="Provider" value={index} disabled={loading || busy} onChange={event => pickProvider(+event.target.value)}>
-              {providers.map((p, i) => <option value={i} key={p.name}>
-                {p.name}{!paid && premium(i) ? " · Not enabled" : ""}
+              {visibleProviders.map(({p,item: i}) => <option value={i} key={p.name}>
+                {p.name}{!providerAllowed(i, paid, portable) ? " · Not enabled" : ""}
               </option>)}
             </select>
           </label>
 
           <div className="providerStudioSetup">
             <div className="providerStudioHeading">
-              <span className="providerStudioBadge">{local ? <Cpu size={17} aria-hidden="true" /> : <KeyRound size={17} aria-hidden="true" />}</span>
+              <ProviderArt index={index}/>
               <div><strong>{selected.name}</strong><small>{local ? "Local server" : "Provider API"}</small></div>
             </div>
             <p>{providerDetails[index]}</p>
             {requested && <p>Requested model: <strong className="providerStudioModel">{requested}</strong></p>}
             {locked ? (
               <div className="providerStudioNote">
-                This provider isn’t enabled for this account. Try Groq, OpenRouter, or a local server instead.
+                {portable ? "This provider is unavailable in this local build. Try an on-device model." : "This provider isn’t enabled for this account. Try Groq, OpenRouter, or a local server instead."}
               </div>
             ) : (
               <>
+                {index === 3 && <label className="providerStudioField">
+                  <span>OpenAI connection mode</span>
+                  <select aria-label="OpenAI connection mode" value={coding ? 'code' : 'chat'} disabled={loading || busy} onChange={event=>{setCoding(event.target.value==='code');choose('');searchModels('')}}>
+                    <option value="chat">Standard chat completions</option>
+                    <option value="code">Coding models · Responses API</option>
+                  </select>
+                  {coding && <p className="providerStudioNote">Use a model eligible for coding in the OpenAI API. GPT-6.2 Sol is the recommended option for new coding projects; older GPT-5.3-Codex is deprecated. This is coding chat, not a connected Codex desktop agent; it cannot run commands or modify files.</p>}
+                </label>}
                 {local ? (
-                  <p className="providerStudioNote">Start the local server at <strong>{selected.base}</strong>. Allow this site’s origin and grant browser local network access if prompted. A key is optional.</p>
+                  <p className="providerStudioNote">Start the local server at <strong>{selected.base}</strong>. {index === 9 ? "Enable API token authentication and CORS in LM Studio, keep the server bound to 127.0.0.1, and enter its token below. CORS can expose your local server; turn it off when finished." : "Allow this site’s origin and grant browser local network access if prompted. A key is optional."}</p>
                 ) : (
-                  <p className="providerStudioNote">Your key stays in this tab’s memory until disconnect or reload. Loading models sends the key directly to the provider but sends no chat content. When you send a message, conversation context and any included files go to that provider. Provider charges may apply.</p>
+                  <p className="providerStudioNote">Only paste a key that belongs to you. It stays in this tab’s memory until disconnect or reload. Veyra does not store it in preferences, chat history or its cloud. Loading models sends it directly to this provider but sends no chat content. Sending a message shares its conversation context and included files with the provider and may incur charges. Use a scoped, budget-limited key and revoke it if exposed.</p>
                 )}
                 <a className="providerStudioLink" href={selected.keys} target="_blank" rel="noreferrer">
                   {local ? "Open local setup guide" : "Get an API key from this provider"} <ArrowUpRight size={14} aria-hidden="true" />
                 </a>
                 <label className="providerStudioField">
-                  <span>{local ? "Local key (optional)" : "Temporary API key"}</span>
+                  <span>{local ? (needsKey ? "LM Studio API token (required)" : "Local key (optional)") : selected.name + " API key"}</span>
                   <input disabled={loading || busy} aria-label="Provider key" type="password" autoComplete="off"
-                    spellCheck={false} value={key} placeholder={local ? "Only if your server requires a key" : "Paste your provider API key"}
+                    spellCheck={false} maxLength={4096} value={key} placeholder={local && !needsKey ? "Only if your server requires a key" : "Paste your own key"}
                     onChange={event => {
                       password(event.target.value.trim());
                       found([]);
@@ -362,7 +397,7 @@ export function Connect({
                       tell("");
                     }} />
                 </label>
-                <button className="soft providerStudioLoad" type="button" disabled={(!key && !local) || loading || busy}
+                <button className="soft providerStudioLoad" type="button" disabled={(!key && needsKey) || loading || busy}
                   onClick={() => run(async () => {
                     choose("");
                     found([]);
@@ -370,8 +405,10 @@ export function Connect({
                     const list = await request({ index, key, model: "" });
                     if (!Array.isArray(list)) throw Error("This provider did not return a model list.");
                     found(list);
-                    if (requested && list.includes(requested)) choose(requested);
+                    if (index === 3 && coding && list.includes("gpt-6.2-sol")) choose("gpt-6.2-sol");
+                    else if (requested && list.includes(requested) && (!coding || isCodingModel(requested))) choose(requested);
                     if (!list.length) tell("No models were returned for this connection.");
+                    else if (index === 3 && coding && !list.some(isCodingModel)) tell("No supported coding models were returned for your key.");
                     else if (requested && !list.includes(requested)) tell("The requested model wasn’t returned. Choose an available text chat model.");
                     else tell(list.length + (list.length === 1 ? " model loaded." : " models loaded."));
                   })}>Load provider models</button>
@@ -389,14 +426,14 @@ export function Connect({
                         {matches.map(id => <option key={id} value={id}>{id}</option>)}
                       </select>
                     </label>
-                    <button className="solid" type="button" disabled={!model || busy || loading} onClick={() => {
-                      set({ index, key, model });
+                    <button className="solid" type="button" disabled={!model || busy || loading || (index === 3 && coding && !isCodingModel(model))} onClick={() => {
+                      set({ index, key, model, ...(index === 3 && coding ? { mode: "responses" as const } : {}) });
                       password("");
                       found([]);
                       choose("");
                       searchModels("");
                       tell("Connected for this session.");
-                    }}>Use for chat</button>
+                    }}>{index === 3 && coding ? "Use coding model" : "Use for chat"}</button>
                   </div>
                 )}
               </>

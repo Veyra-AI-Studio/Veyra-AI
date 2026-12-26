@@ -1,3 +1,4 @@
+import { memberAuth } from './accounts.mjs';
 import { echoStatus } from './agents/echo.mjs';
 import {updater} from './updater.mjs';
 const releases = updater();
@@ -14,12 +15,15 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   env,
   current,
+  currentUsername,
   defaults,
+  initialPlan,
   models,
   markets,
   status,
   config,
   chat,
+  testProviders,
   agent,
   watches,
   daily,
@@ -34,7 +38,7 @@ import {
 } from './dist/api.mjs';
 
 const port = Number(env.PORT || 3000);
-const origin = new URL(env.PUBLIC_URL || 'http://localhost:' + port).origin;
+const origin = new URL(env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || 'http://localhost:' + port).origin;
 const accounts = new Map(Object.entries(JSON.parse(env.USERS_JSON || '{}')));
 if (!accounts.size) {
   const file = 'data/admin-password';
@@ -54,8 +58,12 @@ if (accounts.has('admin'))
   env.DB.prepare('INSERT OR IGNORE INTO studio(id,owner,brand) VALUES(1,?,?)')
     .bind('admin', JSON.stringify(defaults))
     .run();
+const auth = memberAuth({db:env.DB,store:env.CONTROL || undefined,env,accounts,origin});
 const digest = (value) => createHash('sha256').update(value).digest();
-function user(req) {
+async function user(req) {
+  const session = await auth.signedIn(req);
+  if (session) return session;
+  if (auth.basicBlocked(req)) return;
   const raw = req.headers.authorization || '';
   if (!raw.startsWith('Basic ')) return;
   const pair = Buffer.from(raw.slice(6), 'base64').toString();
@@ -72,6 +80,7 @@ const routes = new Map(
     '/api/status': status,
     '/api/markets': markets,
     '/api/chat': chat,
+    '/api/test-providers': testProviders,
     '/api/agent': agent,
     '/api/agent/watches': watches,
     '/api/agent/daily': daily,
@@ -116,7 +125,33 @@ createServer(async (req, res) => {
     const url = new URL(req.url, origin);
     if (url.origin !== origin) return fail(400);
     const route = routes.get(url.pathname);
-    const id = user(req);
+    const id = await user(req);
+    if (await auth.handle(req,res,url,id)) return;
+    // Plugin portal uses the same verified account/session, not an additional
+    // auth database or an anonymous copy of the user's collection.
+    const workspaces = new Set(['/plugins','/trading','/account']);
+    const loginFor = path => path === '/plugins' ? '/plugins/login' : '/login?return_to=' + encodeURIComponent(path);
+    if (workspaces.has(url.pathname)) {
+      if (!['GET','HEAD'].includes(req.method)) return fail(405);
+      if (!id) {res.writeHead(303,{Location:loginFor(url.pathname)});return res.end();}
+      res.setHeader('Content-Type','text/html; charset=utf-8');
+      if (req.method==='HEAD') return res.end();
+      return createReadStream('public/index.html').on('error',()=>fail(404)).pipe(res);
+    }
+    const legacyWorkspace = '/' + (url.searchParams.get('workspace') || '');
+    if (url.pathname === '/' && workspaces.has(legacyWorkspace)) {
+      if (!['GET','HEAD'].includes(req.method)) return fail(405);
+      res.writeHead(303,{Location:id?legacyWorkspace:loginFor(legacyWorkspace)});return res.end();
+    }
+    if (auth.member(id)) {
+      // Open registration alone does not grant operator-funded integrations.
+      // The narrow test route checks its own explicit tester/provider allowlists.
+      if (route && route !== testProviders && !(req.method === 'GET' && [config,status,models,billing].includes(route))) return fail(403);
+      if (route === billing) {
+        res.setHeader('Content-Type','application/json');
+        return res.end(JSON.stringify({...initialPlan,loggedIn:true,cloud:false,signin:'/login'}));
+      }
+    }
     if (url.pathname === '/api/echo/checks') {
       if (req.method !== 'GET') return fail(405);
       const result = echoStatus(env, accounts, req.headers);
@@ -134,26 +169,8 @@ createServer(async (req, res) => {
       if (!ok) return fail(409);
       return res.end('{"requested":true}');
     }
-    const login = url.pathname === '/login';
-    if (
-      !id &&
-      (login ||
-        (route &&
-          route !== webhook &&
-          route !== status &&
-          !(route === config && req.method === 'GET')))
-    ) {
-      res.setHeader('WWW-Authenticate', 'Basic realm="Veyra", charset="UTF-8"');
-      return fail(401);
-    }
-    if (login) {
-      res.writeHead(303, {
-        Location: ['/?plans=compare', '/?plans=stripe'].includes(url.searchParams.get('return_to'))
-          ? url.searchParams.get('return_to')
-          : '/',
-      });
-      return res.end();
-    }
+    if (!id && route && route !== webhook && route !== status &&
+        !(route === config && req.method === 'GET')) return fail(401);
     if (!route) {
       const file = files.get(url.pathname);
       if (!file) return fail(404);
@@ -182,7 +199,12 @@ createServer(async (req, res) => {
       headers: req.headers,
       body: bytes ? Buffer.concat(chunks) : undefined,
     });
-    const answer = await current.run(id, () => route[req.method](request));
+    const displayUsername = ((route === config && req.method === 'GET') || route === testProviders)
+      ? await auth.username(id) : undefined;
+    const answer = await current.run(id, () => currentUsername.run(
+      displayUsername,
+      () => route[req.method](request),
+    ));
     res.writeHead(answer.status, Object.fromEntries(answer.headers));
     if (answer.body && answer.headers.get('content-type') === agentMediaType)
       await pipeline(Readable.fromWeb(answer.body), res);

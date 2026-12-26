@@ -1,0 +1,143 @@
+/* Veyra workspace navigation. Inspired by a compact conversation-first layout;
+   all branding, colors, graphics and interactions remain Veyra's own. */
+.app{height:100vh;height:100dvh;max-width:100%;--width:780px}
+.app>aside{width:clamp(242px,19.2vw,284px);padding:0 14px;background:linear-gradient(170deg,#141523,#101018 70%);min-height:0}
+.app .side-head{height:67px;padding-inline:5px}
+.app .new{min-height:44px;justify-content:flex-start;padding-inline:12px}
+.app .workspaceNav{display:grid;gap:2px;margin-top:11px;padding-bottom:10px;flex:none}
+.app .workspaceNav h4{margin:8px 10px 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:650}
+.app .workspaceNav button{min-width:0;height:37px;gap:9px;padding-inline:10px}
+.app .workspaceNav button small{font-size:9px;margin-left:auto;white-space:nowrap}
+.app .workspaceNav button[aria-current=page],.app .workspaceNav button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,#171723);color:var(--accent)}
+.app .workspaceNav button[aria-current=page] svg,.app .workspaceNav button[aria-pressed=true] svg{color:var(--accent)}
+.app .side-scroll{padding-top:12px;overscroll-behavior:contain}
+.app .sidebarSearch{display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:#0d0e18;padding:2px 5px 2px 9px;border-radius:10px;color:var(--muted);margin-bottom:8px;min-width:0}
+.app .sidebarSearch input{min-width:0;width:100%;height:34px;font-size:14px}
+.app .sidebarSearch:focus-within{border-color:var(--accent)}
+.app .sidebarSearch .icon{width:28px;height:30px}
+.app .side-scroll section{margin:15px 0 18px}
+.app .side-foot{gap:3px;padding-bottom:max(11px,env(safe-area-inset-bottom));flex:none}
+.app .side-foot .studio{font-size:13px;min-height:35px;height:auto;padding-block:5px}
+.app .workspaceAlias{display:grid;text-align:left;gap:2px;min-width:0;flex:1}
+.app .workspaceAlias small{font-size:11px;color:var(--muted);white-space:normal}
+.app .account{padding:11px 7px;margin-top:3px}
+.app .chatHeader{height:62px;padding:0 clamp(13px,2.6vw,28px);gap:10px}
+.app .chatHeader .model{min-width:0;flex:none}
+.app .chatHeader .model-picker{min-width:0;max-width:225px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.app .chatHeader .model-picker span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .workspaceMode{display:flex;align-items:center;gap:6px;font-size:12px;color:#c8c5da;white-space:nowrap}
+.app .chatHeaderSpacer{flex:1;min-width:0}
+.app .chatHeader .temp{margin-left:0;white-space:nowrap}
+.app .chatHeader .accountIdentity{min-width:0;max-width:148px;flex-shrink:1}
+.app .chatHeader .accountIdentity span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .welcome{overflow:auto;overscroll-behavior:contain}
+.app .welcome .scene{opacity:.48}
+.app .welcome .start{transform:none;margin:auto 0;padding:24px 0 22px;flex-shrink:0}
+.app .workspaceHero{gap:10px;margin-bottom:20px}
+.app .workspaceHero .orb,.app .workspaceHero .custom-hero{width:clamp(60px,9vh,94px);height:clamp(60px,9vh,94px)}
+.app .workspaceHero h1{font-size:clamp(1.9rem,3.5vw,2.8rem)}
+.app .workspaceHero .workspaceIntro{font-size:14px;color:#d2cede;max-width:450px;text-align:center;line-height:1.5}
+.app .composer{padding:14px 12px 10px;border-radius:20px;min-width:0}
+.app .composer textarea{padding:3px 5px;min-height:42px;max-width:100%;font-size:16px}
+.app .composer-bar{margin-top:7px;gap:7px;flex-wrap:wrap;min-width:0}
+.app .composerModel{max-width:170px;border:1px solid var(--line);border-radius:99px;min-width:0}
+.app .composerModel span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .composer-bar .agentRepo{min-width:0;max-width:100%}
+.app .composer-bar .agentToggle{max-width:100%;white-space:normal}
+.app .composer-bar .tone{min-width:0}
+.app .send:disabled{opacity:.46}
+.app .suggestions{margin-top:14px;gap:7px}
+.app .suggestions button{height:36px}
+.app .quickWorkspaces{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:12px;max-width:100%}
+.app .quickWorkspaces button{border:1px solid var(--line);border-radius:10px;background:#141526aa;padding:8px 12px;font-size:12px;gap:6px;color:var(--sub)}
+.app .quickWorkspaces button:hover{background:#2a273e;color:var(--ink)}
+.app .quickWorkspaces button svg{color:var(--accent)}
+.app footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.app .conversation,.app .transcript,.app .feed{min-width:0}
+.app .transcript .codeblock{max-width:100%;min-width:0}
+.app .transcript .own>div{overflow-wrap:anywhere}
+.app :where(button,a,input,textarea,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app .side-item:focus-visible{outline-offset:-2px}
+@media(max-width:930px){
+  .app>aside.show{width:min(88vw,320px);padding-top:env(safe-area-inset-top);overflow-y:auto;overscroll-behavior:contain}
+  .app>aside .side-scroll{min-height:104px}
+  .app .chatHeader{padding-inline:max(11px,env(safe-area-inset-left)) max(11px,env(safe-area-inset-right));gap:7px}
+  .app .chatHeader .workspaceMode{font-size:11px}
+  .app .chatHeader .model-picker{max-width:190px}
+  .app .chatHeader .icon{min-width:44px;min-height:44px}
+}
+@media(max-width:640px){
+  .app .chatHeader{height:57px;gap:5px}
+  .app .chatHeader .workspaceMode{display:none}
+  .app .chatHeader .model{flex:1;max-width:45%;min-width:0}
+  .app .chatHeader .model-picker{max-width:100%;width:100%;height:44px;padding:0 6px;font-size:14px}
+  .app .chatHeader .model-picker img{display:none}
+  .app .chatHeaderSpacer{flex:1}
+  .app .chatHeader .accountIdentity{height:44px;max-width:44px;width:44px;justify-content:center;padding:0}
+  .app .chatHeader .accountIdentity span{display:none}
+  .app .chatHeader .accountIdentity svg{width:19px;height:19px}
+  .app .chatHeader .statusPill{min-height:40px;min-width:35px;justify-content:center}
+  .app .chatHeader .temp{gap:3px}
+  .app .chatHeader .temp button:not(.switch){width:37px;height:44px}
+  .app .chatHeader .temp button.switch{min-width:34px}
+  .app .start,.app .compose-wrap,.app .transcript{width:calc(100% - 24px)}
+  .app .welcome .start{padding:15px 0 18px}
+  .app .workspaceHero{margin-bottom:14px;gap:9px}
+  .app .workspaceHero .workspaceIntro{font-size:13px}
+  .app .workspaceHero h1{font-size:clamp(1.7rem,7vw,2.2rem)}
+  .app .composer{padding:10px 9px 8px;border-radius:16px}
+  .app .composer-bar{gap:4px;row-gap:6px}
+  .app .composer-bar .attach,.app .composer-bar .mic,.app .composer-bar .send{width:44px;height:44px;margin:0}
+  .app .composer-bar .tone{min-height:44px;padding-inline:8px;gap:4px}
+  .app .composerModel{max-width:105px;font-size:12px;padding-inline:5px!important}
+  .app .composerModel>svg:first-child{display:none}
+  .app .composer-bar .style-picker .tone{font-size:12px}
+  .app .composer-bar .style-picker .tone>svg:first-child{display:none}
+  .app .suggestions{margin-top:11px;gap:6px}
+  .app .suggestions button,.app .quickWorkspaces button{min-height:44px;padding-inline:10px;font-size:12px}
+  .app .quickWorkspaces{margin-top:9px}
+  .app .side-foot .studio,.app .workspaceNav button,.app .side-item{min-height:44px}
+  .app .sidebarSearch input{font-size:16px}
+  .app .chatting .compose-wrap{padding-bottom:env(safe-area-inset-bottom)}
+  .app .transcript{padding-inline:2px}
+  .app .transcript .own>div{max-width:95%}
+  .app .devTools{flex-wrap:wrap;min-width:0}
+  .app .devTools select{min-width:0;max-width:100%;font-size:16px}
+  .app .devCodex{max-width:100%;white-space:normal}
+  .app footer{font-size:11px}
+  .app dialog{max-width:calc(100% - 16px);max-height:94vh;max-height:94dvh;border-radius:16px;overscroll-behavior:contain}
+  .app dialog>.panel{padding:14px}
+  .app dialog input:not([type=checkbox]):not([type=radio]),.app dialog textarea,.app dialog select{font-size:16px!important;max-width:100%;min-width:0}
+  .app .vp nav{flex-wrap:wrap;gap:4px}
+  .app .vp nav button{flex:1 1 43%;min-height:44px;font-size:12px!important}
+  .app .vp-body,.app .providerStudio,.app .providerStudioIntro,.app .providerStudioSetup{min-width:0}
+  .app .providerStudioCards{grid-template-columns:minmax(0,1fr)}
+  .pluginPortalMain{min-width:0}
+  .pluginPortal :is(input,textarea,select){max-width:100%;min-width:0;font-size:16px!important}
+}
+@media(max-width:380px){
+  .app .chatHeader .statusPill{display:none}
+  .app .composerModel{max-width:86px}
+  .app .composerModel>svg:last-child{display:none}
+  .app .composer-bar .tone{padding-inline:5px}
+  .app .composer-bar .style-picker .tone>svg:last-child{display:none}
+}
+@media(max-height:620px){
+  .app .workspaceNav button{height:auto;min-height:35px}
+  .app .workspaceHero .orb,.app .workspaceHero .custom-hero{display:none}
+  .app .welcome .start{padding:12px 0;margin:auto 0}
+  .app .chatHeader{height:52px}
+  .app .side-head{height:53px}
+}
+@media(max-height:500px){
+  .app .workspaceHero{display:flex}
+  .app .workspaceHero h1{font-size:1.45rem}
+  .app .workspaceHero .workspaceIntro{display:none}
+  .app .quickWorkspaces{display:none}
+  .app .side-foot .studio{min-height:30px}
+  .app .welcome .start{margin:0 auto}
+}
+.app .workspaceHero .orb{border-radius:0;clip-path:none;mask-image:none;mix-blend-mode:normal;filter:none}
+.studioOrb{clip-path:none!important;mask-image:none!important}
+@media(min-width:901px){.studioHome .featureGallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:640px){.pluginPortalBar :is(a.soft,button.soft),.tradingPortalBar :is(a.soft,button.soft){min-height:44px}.accountPortal :is(input,textarea,select){font-size:16px;max-width:100%}}

@@ -100,3 +100,7 @@ assert.match(compareEma(bars.slice(0, 4), [[1, 2], [2, 3]], 0, 0).error, /at lea
 assert.match(compareEma(bars.map(row => ({ ...row, open: undefined })), [[1, 2], [2, 3]], 0, 0).error, /positive open/);
 assert.match(compareEma(bars, [[1, 2], [2, 3]], NaN, 0).error, /both costs/);
 console.log('Matched-window scenario, fill timing, fee/slippage and benchmark checks passed');
+
+await import("./check-portfolio.mjs");
+
+await import('./check-paper-snapshot.mjs');

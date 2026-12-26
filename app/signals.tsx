@@ -7,7 +7,7 @@ import {
   Play,
 } from 'lucide-react';
 import build from '../public/release.json';
-const repo = 'https://github.com/lowtidecoder/Veyra-AI';
+const repo = 'https://github.com/Veyra-AI-Studio/Veyra-AI';
 const lines = [
   'Veyra × Cerberus Music · Official partners',
   'Built with Veyra AI · Meet Cerberus Music',
@@ -43,7 +43,7 @@ export function Banner() {
       >
         {pause ? <Play /> : <Pause />}
       </button>
-      <a href="https://cerberusmusic.org/" target="_blank" rel="noreferrer">
+      <a href="https://github.com/Cerberus-Bots/Cerberus-Music" target="_blank" rel="noreferrer">
         <AudioLines />
         <span key={index}>{lines[index]}</span>
         <ArrowUpRight />
@@ -65,9 +65,9 @@ export function Banner() {
 const newer = (v: string) => {
   if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
   const a = v.split('.').map(Number),
-    b = build.version.split('.').map(Number);
+    b = build.version.split('-')[0].split('.').map(Number);
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
-  return false;
+  return build.version.includes('-');
 };
 type Release = {version:string; notes:string; sha?:string; enabled?:boolean; submitted?:boolean};
 export function Updates({blocked,admin,portable}:{blocked:boolean;admin:boolean;portable:boolean}) {
@@ -88,7 +88,7 @@ export function Updates({blocked,admin,portable}:{blocked:boolean;admin:boolean;
           }
         }
         if(portable){
-          const result=await fetch('https://api.github.com/repos/lowtidecoder/Veyra-AI/releases/latest',
+          const result=await fetch('https://api.github.com/repos/Veyra-AI-Studio/Veyra-AI/releases/latest',
             {credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
           if(result.ok){
             const d=await result.json();
