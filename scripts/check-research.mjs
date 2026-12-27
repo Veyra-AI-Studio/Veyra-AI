@@ -22,6 +22,18 @@ assert.equal(result.change.toFixed(2), '-10.00');
 assert.equal(result.avg, null);
 assert.throws(() => normalize([...rows, rows[0]]));
 assert.throws(() => normalize([...rows, { date: '2024-02-31', close: 90 }]));
+// Daily and UTC-midnight spellings are the same instant, not two observations.
+assert.throws(
+  () => normalize([{ date: '2024-01-01', close: 100 }, { date: '2024-01-01 00:00:00', close: 120 }]),
+  /unique timestamps/,
+);
+const mixed = [
+  { date: '2024-01-02', close: 90 },
+  { date: '2024-01-01 01:00:00', close: 120 },
+  { date: '2024-01-01', close: 100 },
+];
+assert.deepEqual(normalize(mixed).map(row => row.date), ['2024-01-01', '2024-01-01 01:00:00', '2024-01-02']);
+assert.equal(metrics(normalize(mixed)).drawdown, -25);
 const { GET } = await load('app/api/status/route.ts');
 const original = globalThis.fetch;
 try {

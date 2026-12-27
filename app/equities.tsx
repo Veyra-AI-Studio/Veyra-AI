@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { TradeDesk, type Bar } from "./trade-desk";
 import { stockSymbol } from "./paper-portfolio.mjs";
 export function normalize(input: Bar[]) {
-  const rows = new Map<string, Bar>();
+  const rows = new Map<number, Bar>();
   for (const bar of input) {
     const { date, close, open, high, low } = bar;
     if (
@@ -13,22 +13,25 @@ export function normalize(input: Bar[]) {
     )
       throw Error("Check the open, high and low for each date.");
     const iso = date.includes(" ") ? date.replace(" ", "T") + "Z" : date;
+    // A daily date and its UTC midnight datetime may denote the same bar.
+    // Key by the instant, not its original textual spelling.
+    const timestamp = Date.parse(iso);
     if (bar.volume != null && (!Number.isFinite(bar.volume) || bar.volume < 0))
       throw Error("Invalid volume.");
     if (
       !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/.test(date) ||
-      !Number.isFinite(Date.parse(iso)) ||
-      new Date(iso).toISOString().slice(0, date.length).replace("T", " ") !==
+      !Number.isFinite(timestamp) ||
+      new Date(timestamp).toISOString().slice(0, date.length).replace("T", " ") !==
         date ||
-      Date.parse(iso) > Date.now() ||
+      timestamp > Date.now() ||
       !(close > 0 && Number.isFinite(close)) ||
-      rows.has(date)
+      rows.has(timestamp)
     )
       throw Error("Expected unique timestamps and positive closing prices.");
-    rows.set(date, bar);
+    rows.set(timestamp, bar);
   }
   if (rows.size < 2) throw Error("At least two closes are required.");
-  return [...rows].sort(([a], [b]) => a.localeCompare(b)).map(([, bar]) => bar);
+  return [...rows].sort(([a], [b]) => a - b).map(([, bar]) => bar);
 }
 export function metrics(bars: Bar[]) {
   const v = bars.map((x) => x.close),
