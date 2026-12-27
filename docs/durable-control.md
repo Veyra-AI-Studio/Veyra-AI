@@ -22,7 +22,8 @@ preserved or enable public registration.
   that schema, transactionally. Use restricted credentials, verify TLS with the
   provider CA, and keep them private. The app does not read other schemas.
 - Stop registration and hosted testers before migration. Preserve existing
-  member IDs, password hashes, sessions and outstanding quotas before switching.
+  member IDs and password hashes, reconcile outstanding quotas, and require
+  fresh login: do not import old sessions or reset spending counters to zero.
   For disposable preview data the operator may instead explicitly approve a new
   empty schema and reverify tester account ownership. Do not let a new account
   claim an allowlisted former username.
@@ -36,6 +37,72 @@ preserved or enable public registration.
   storage backend is enabled. Existing local development tests remain available.
   This protects the explicit hosted-test budgets, not all other operator-funded
   normal chat/agent features, which have their own independent usage controls.
+
+## Legacy SQLite account recovery preflight
+
+The legacy hosted member schema in `drizzle/0013_member_auth.sql` uses
+`id, username, salt, hash, created`. The current PostgreSQL member table has
+the same fields and compatible scrypt credential derivation; existing passwords
+do not need to be exposed or rehashed. This is **account-only recovery**, not
+a whole-workspace migration or production cutover.
+
+The production source stores SQLite in `data/veyra.sqlite` in WAL mode.
+On a free Render web service with no supported shell or persistent disk, a
+consistent database snapshot may not be obtainable. Do not restart, redeploy,
+invent a network export route, copy just the live SQLite main file, or treat
+an empty replacement schema as recovery. If no authorized backup exists, stop
+and record that account recovery cannot be proven. Obtain explicit approval
+before an account reset or a different hosting/storage plan.
+
+If an authorized, consistent SQLite backup **already exists**, keep it offline
+in access-restricted encrypted storage. Capture provenance, exact source commit,
+timestamp, account count, and backup checksum separately; ensure the snapshot
+was obtained using SQLite's supported online backup procedure or while the
+source was safely stopped. Copying only the main file while WAL is active can silently miss newer transactions.
+Prepare and verify a standalone snapshot in DELETE journal mode on a private
+copy, not by modifying the active source database. Do not remove WAL/SHM files
+from an active database to make preflight pass.
+
+On a trusted local computer with Node 24 and the pinned development dependencies
+installed, prepare a private JSON file containing **only** the verified current
+configured account names, not passwords, API keys or the full `USERS_JSON`
+value. An explicit empty list is appropriate only if no configured identities
+exist. Use synthetic names for a rehearsal. Then run:
+
+```sh
+node scripts/preflight-member-recovery.mjs /private/offline-backup.sqlite /private/configured-names.json
+```
+
+The command opens the supplied SQLite snapshot read-only; checks the expected
+schema, journal mode, integrity, member cap, canonical IDs, usernames and hash
+formats; rejects duplicate identities and configured/reserved-name collisions;
+then imports only those five fields into a fresh in-memory PostgreSQL engine,
+using a transaction and exact row verification. It checks the target member,
+session and quota tables are empty before import. It prints only an aggregate
+member count or a redacted failure, never identities, salts, hashes or paths.
+No database connection credentials or network access are used. There is no
+automatic export, remote import, database provisioning, source deletion or
+persistent recovery output. A passed preflight is not a proof of live recovery
+or snapshot freshness.
+
+The isolated import helper accepts only an explicitly provisioned
+`veyra_recovery_*` schema and refuses a nonempty target: accounts, old session
+hashes and outstanding quota records cannot be overwritten. Before any
+authorized external recovery, use a separate, empty database and restricted
+role with verified TLS, validate a synthetic login and restart, and reconcile
+account ownership and resets against the latest available backup. The helper
+does not transfer old sessions or quota counters; require fresh login and
+keep all hosted inference/testing disabled until authoritative spending
+records are reconciled. Run isolated restore verification before any service
+switch. Existing SQLite workspace data, including chats/agent history, local
+billing and settings, is not read or copied by this tool. Those records need
+their own backup, migration and retention plan.
+
+`node --test storage/member-recovery.test.mjs` uses exclusively synthetic
+legacy SQLite and embedded PostgreSQL data to verify unchanged source bytes,
+format/collision checks, fresh login after reopen, rejected old sessions,
+namespace isolation, nonempty-target refusal, all-or-nothing rollback, and
+aggregate-only CLI output redaction.
 
 ## Verification
 
