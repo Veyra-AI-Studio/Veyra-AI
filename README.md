@@ -1,4 +1,4 @@
-## Studio preview (v1.8.0-beta.1)
+## Studio features introduced in v1.8.0-beta.1
 
 The new home gallery connects directly to your signed-in workspace. In Code, select **OpenAI Coding API** to open the existing provider-key workflow. Use an eligible account and key, and load the model list before selecting a coding model (GPT-6.2 Sol recommended). Requests go directly from the session to the OpenAI Responses API with response storage disabled; provider terms, browser access, model access and charges apply. This does not connect the Codex desktop or CLI, execute shell commands, or reuse ChatGPT subscriptions. See [OpenAI code generation](https://developers.openai.com/api/docs/guides/code-generation). Existing provider and Code Pro entitlements are unchanged.
 
@@ -12,7 +12,7 @@ The account preview requires an invitation. Preserve and back up durable databas
 
 # Veyra AI
 
-**Self-hosted chat, coding help and market research**
+Veyra AI is an open-source AI workspace for conversations, coding, research, and market analysis. Access Veyra Cloud through your browser or run supported models privately on your computer with Veyra Local.
 
 [Project site](https://veyra-ai.wisp.uno/) · [API docs](https://veyra-ai.wisp.uno/api/) · [Live demo](https://veyra-ai-vn8e.onrender.com/) · [Downloads](https://veyra-ai.wisp.uno/#setup) · [AI Discord](https://discord.gg/SpGRKHrmAe) · [Echo Discord](https://discord.gg/bttVsumf8E)
 
