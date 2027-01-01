@@ -3,6 +3,7 @@ import { answer, hasNative, releaseModel, type Engine } from './engine';
 import { collection } from './models';
 import { localProvider, providerAllowed, providers, requiresProviderKey, type Connection } from './connect';
 import { defaults, looksSensitive, type Style, type Turn } from './shared';
+import { StudioConnectionGuide } from './studio-connection-guide';
 
 const RuntimeContext = createContext(false);
 export function StudioRuntimeProvider({portable, children}:{portable:boolean; children:ReactNode}) {
@@ -52,5 +53,11 @@ export function useStudioRunner() {
     {error&&<div className="studio-suite-error" role="alert">{error}</div>}{busy&&<div className="studio-suite-runstatus" role="status">{status||'Working…'} <button type="button" onClick={stop}>Stop</button></div>}
   </div>;
   const connectionLabel=mode==='local'?(collection.find(m=>m.id===model)?.name||'On device')+' · On device':mode==='native'?'Browser AI · On device':mode==='provider'?(providers[provider]?.name||'Provider')+' · Own connection':'Veyra Cloud · Account quota';
-  return {controls,run,stop,busy,error,status,connectionLabel};
+  const guidedControls=<StudioConnectionGuide mode={mode} native={native} cloud={cloud} paid={paid} portable={portable} busy={busy}
+    model={model} provider={provider} providerModel={providerModel} apiKey={key} consent={consent}
+    onMode={value=>{setMode(value);setConsent(false);setKey('')}}
+    onModel={setModel} onProvider={value=>{setProvider(value);setKey('');setProviderModel('');setConsent(false)}}
+    onProviderModel={value=>{setProviderModel(value);setConsent(false)}}
+    onKey={value=>{setKey(value);setConsent(false)}} onConsent={setConsent}/>;
+  return {controls,guidedControls,run,stop,busy,error,status,connectionLabel};
 }

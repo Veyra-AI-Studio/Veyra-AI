@@ -9,7 +9,7 @@ const groups=[
  {label:'Chat',items:[{id:'chat',name:'Private chat',Icon:MessagesSquare,desc:'Start a conversation',summary:'Ask questions, get ideas, or work through a problem.'}]},
  {label:'Create',items:[{id:'characters',name:'Characters',Icon:UsersRound,desc:'Chat with fictional personas',summary:'Choose an original character or create your own.'},{id:'writing',name:'Writing desk',Icon:Feather,desc:'Write and revise',summary:'Build an idea into a story, an outline or a polished draft.'}]},
  {label:'Visuals',items:[{id:'design',name:'Design canvas',Icon:Palette,desc:'Create posters and graphics',summary:'Create original posters and animated graphics in your browser.'},{id:'photo',name:'Photo editor',Icon:Image,desc:'Edit your own images',summary:'Crop, resize and adjust an image on your device.'},{id:'images',name:'AI images',Icon:Images,desc:'Connect an image model',summary:'Generate images with your own eligible provider connection.'}]},
- {label:'AI connections',items:[{id:'connections',name:'Models, APIs & keys',Icon:KeyRound,desc:'Configure your AI connection',summary:'Choose a local model, connect an eligible API, or review your session key.'}]},
+ {label:'AI connections',items:[{id:'connections',name:'Models, APIs & keys',Icon:KeyRound,desc:'Configure your AI connection',summary:'Choose a model, add your own API key, or connect a local AI server.'}]},
  {label:'Explore',items:[{id:'compare',name:'Compare models',Icon:GitCompareArrows,desc:'Compare two responses',summary:'Ask two models the same question and compare the results.'}]},
 ] as const;
 const modes=groups.flatMap(g=>g.items);
@@ -34,12 +34,14 @@ function EverydayChat({connections,onNavigate}:{connections:boolean;onNavigate:(
  if(connections)return <div className="studio-connections">
   <div className="studio-suite-panel studio-connection-panel">
    <div className="studio-connection-heading"><div><h2>Private chat connection</h2><p>Choose where your replies are generated. This connection is used by Private chat in this tab.</p></div><span className="studio-connection-current"><span className="studio-status-dot"/>{runner.connectionLabel}</span></div>
-   {runner.controls}
+   {runner.guidedControls}
+   {runner.error&&<p className="studio-suite-error" role="alert">{runner.error}</p>}{runner.busy&&<p role="status">{runner.status||'Working…'} <button type="button" className="studio-suite-button secondary" onClick={runner.stop}>Stop</button></p>}
    <div className="studio-connection-actions"><a className="studio-suite-button primary" href="/?studio=chat" onClick={e=>onNavigate(e,'chat')}>Return to chat <ArrowUpRight size={16}/></a></div>
   </div>
   <div className="studio-connection-info">
-   <section className="studio-suite-panel"><KeyRound size={22}/><h3>API keys & privacy</h3><p>Keys entered here stay in this page's memory. They are not saved to your account or sent to Veyra's servers. Reload or leave Studio to clear them. Every API request requires your consent.</p></section>
-   <section className="studio-suite-panel"><SlidersHorizontal size={22}/><h3>Other models & tools</h3><p>Characters, Writing, Compare and AI images retain their own connection settings. The original provider catalog and advanced settings are still available.</p><a href="/?workspace=providers" className="studio-suite-button secondary">Open classic provider catalog <ArrowUpRight size={16}/></a></section>
+   <section className="studio-suite-panel"><KeyRound size={22}/><h3>API keys & privacy</h3><p>Keys entered here stay in this page's memory. They are not saved to your account or sent to Veyra's servers. Reload or leave Studio to clear them. Each chat request to an API requires your consent.</p></section>
+   <section className="studio-suite-panel"><SlidersHorizontal size={22}/><h3>Other models & tools</h3><p>Characters, Writing, Compare and AI images retain their own model settings. Use the classic catalog for advanced configuration.</p><a href="/?workspace=providers" className="studio-suite-button secondary">Open classic provider catalog <ArrowUpRight size={16}/></a></section>
+   <section className="studio-suite-panel studio-reference-catalog"><h3>Explore more models</h3><p>Browse the full, separate Unbottled directory. Its public catalog reports 183 chat, 30 image, 38 video, 5 music and 32 voice models (January 1, 2027). Listed models are not automatically available in Veyra; use your own supported provider to load accessible models.</p><div className="studio-reference-links"><a href="https://unbottled.ai/en-GLOBAL/models" target="_blank" rel="noopener noreferrer" className="studio-suite-button secondary">Browse the full Unbottled catalog <ArrowUpRight size={16}/></a><a href="https://unbottled.ai/en-GLOBAL/docs/api" target="_blank" rel="noopener noreferrer">API docs (paid access or granted credits)</a></div></section>
   </div>
  </div>;
  return <div className="studio-chat-workspace">
