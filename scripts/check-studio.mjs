@@ -18,7 +18,20 @@ try{
   }
   assert.equal(studioMode('creative').id,'characters');assert.equal(studioMode('media').id,'design');assert.equal(studioMode('unknown').id,'chat');
   const css=readFileSync('app/studio-suite.css','utf8');assert.match(css,/grid-template-columns:230px minmax\(0,1fr\)/);assert.match(css,/@media\(max-width:780px\)/);assert.match(css,/@media\(max-width:460px\)/);
-  globalThis.location={search:'?page=home'};assert.equal(isStudioRequest(),false);
+  for(const search of ['', '?utm_source=home', '?studio=chat']){
+    globalThis.location={search};assert.equal(isStudioRequest(),true,search);
+    assert.match(renderToStaticMarkup(createElement(StudioSuite,{portable:true})),/What can I help you with/);
+  }
+  for(const search of ['?page=home','?page=download','?page=status','?page=privacy','?workspace=chat','?workspace=code','?workspace=providers&provider=2','?plans=compare','?plans=stripe']){
+    globalThis.location={search};assert.equal(isStudioRequest(),false,search);
+  }
+  globalThis.location={search:''};
+  const portableMarkup=renderToStaticMarkup(createElement(StudioSuite,{portable:true}));
+  const hostedMarkup=renderToStaticMarkup(createElement(StudioSuite,{portable:false}));
+  for(const markup of [portableMarkup,hostedMarkup])assert.match(markup,/href="\/\?workspace=chat" aria-label="Open classic chat"/);
+  assert.match(hostedMarkup,/href="\/\?page=home"/);
+  assert.match(hostedMarkup,/href="\/account"/);
+  assert.doesNotMatch(portableMarkup,/href="\/account"/);
   assert.match(readFileSync('app/client.tsx','utf8'),/isStudioRequest\(\).*StudioSuite/);
   assert.match(readFileSync('app/portable.tsx','utf8'),/StudioSuite portable/);
   console.log('Studio guest routes, all seven tools, aliases, grouped navigation, responsive rules and portable entry markup passed.');

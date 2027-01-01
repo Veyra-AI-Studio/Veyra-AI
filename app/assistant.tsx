@@ -263,7 +263,7 @@ export default function Assistant({
   useEffect(() => () => releaseModel(), [activeId]);
   const pending = !!status || !!output;
   useEffect(() => {
-    if (!config || portable || ['guest','offline'].includes(config.scope)) return;
+    if (!config || (!portable && ['guest','offline'].includes(config.scope))) return;
     const query = new URLSearchParams(location.search);
     const section = query.get('workspace');
     if (!section) return;
@@ -273,11 +273,11 @@ export default function Assistant({
       present('providers');
     } else if(section === 'code') codeMode(true);
     else if(section === 'settings') present('settings');
-    else if(section === 'trading-draft') {
+    else if(section === 'trading-draft' && !portable) {
       const text=takeTradingDraft('veyra-v1-'+config.scope);
       if(text) promptText(text);
     }
-    if(['providers','code','settings','trading-draft','chat'].includes(section)) history.replaceState(null,'','/');
+    if(['providers','code','settings','trading-draft','chat'].includes(section)) history.replaceState(null,'','/?workspace=chat');
   }, [config]);
   const scope = 'veyra-v1-' + config?.scope;
   const wall = useWall(scope);

@@ -1,6 +1,6 @@
 # Veyra Studio — unified creative workspace
 
-Open `/?studio=chat` on a build of this branch, or choose Creative Studio from the Veyra homepage/chat sidebar. The sidebar groups Chat, Create, Visuals and Explore, with distinct Characters, Writing, Design, Photo and AI Images pages; old `creative` and `media` URLs resolve to equivalent tools. Model settings are tucked away until needed. Export your work before switching pages or reloading. The same workspace is included in the standalone Local build. This does not replace the existing account, coding, trading, plugin or agent workspaces. Production accounts and gated cloud services remain unchanged.
+Studio is the default at `/` and can also be opened at `/?studio=chat`. Select Classic chat (`/?workspace=chat`) to return to the existing assistant, or Home & sign-in (`/?page=home`) for the existing public homepage. Explicit workspace, homepage and plans links are preserved. The sidebar groups Chat, Create, Visuals and Explore, with distinct Characters, Writing, Design, Photo and AI Images pages; old `creative` and `media` URLs resolve to equivalent tools. Model settings are tucked away until needed. Export your work before switching pages or reloading. The same workspace is included in the standalone Local build. This does not replace the existing account, coding, trading, plugin or agent workspaces. Production accounts and gated cloud services remain unchanged.
 
 | Workspace | Implemented experience | Free option |
 | --- | --- | --- |
