@@ -26,7 +26,7 @@ const presets = [
 ];
 const cardGrid = { display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 280px),1fr))' };
 
-export function CompareStudio({portable=false}:{portable?:boolean}={}) {
+export function CompareStudio({portable=false,compact=false}:{portable?:boolean;compact?:boolean}={}) {
   const [choices, setChoices] = useState<Choice[]>(starterChoices);
   const [prompt, setPrompt] = useState('');
   const [consent, setConsent] = useState(false);
@@ -122,11 +122,11 @@ export function CompareStudio({portable=false}:{portable?:boolean}={}) {
     a.href = url; a.download = 'veyra-comparison.md'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
-  return <div className="studio-suite-panel" aria-label="Model comparison">
-    <div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
+  return <div className="studio-suite-panel studio-compare" aria-label="Model comparison">
+    {!compact&&<div style={{ display: 'flex', alignItems: 'center', gap: '.6rem' }}>
       <ArrowLeftRight aria-hidden="true" size={22}/>
       <div><small>COMPARE / 02</small><h2 style={{ margin: '0' }}>One prompt. Two perspectives.</h2></div>
-    </div>
+    </div>}
     <p>See how two models respond to the same exact instructions. Each runs once, in order. No Veyra-funded cloud requests are used here.</p>
     <div className="studio-suite-grid" style={cardGrid}>
       {choices.map((choice, index) => <section key={index} className="studio-suite-panel" style={{ border: '1px solid #b6a2ff35', borderRadius: 14, padding: '1rem', minWidth: 0 }}>
@@ -160,7 +160,7 @@ export function CompareStudio({portable=false}:{portable?:boolean}={}) {
     {duplicate && <p>Choose two different models.</p>}
     {problem && <p role="alert">{problem}</p>}
     <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginTop:'1rem'}}>
-      {busy ? <button type="button" className="studio-suite-button" onClick={() => task.current?.abort()}><Square size={16}/> Stop comparison</button> : <button type="button" className="studio-suite-button" disabled={!prompt.trim() || duplicate || choices.some(choice => !allowed(choice,paid)) || (hasExternal&&!consent)} onClick={compare}><Play size={16}/> Compare responses</button>}
+      {busy ? <button type="button" className="studio-suite-button" onClick={() => task.current?.abort()}><Square size={16}/> Stop comparison</button> : <button type="button" className="studio-suite-button primary" disabled={!prompt.trim() || duplicate || choices.some(choice => !allowed(choice,paid,portable)) || (hasExternal&&!consent)} onClick={compare}><Play size={16}/> Compare responses</button>}
       <button type="button" className="studio-suite-button" disabled={busy} onClick={() => {setSnapshot(undefined);setPrompt('');setChoices(starterChoices());setConsent(false);setProblem('');}}>Clear session</button>
       <button type="button" className="studio-suite-button" disabled={!snapshot || busy} onClick={exportComparison}><Download size={16}/> Export Markdown</button>
     </div>

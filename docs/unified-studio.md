@@ -1,6 +1,6 @@
 # Veyra Studio — unified creative workspace
 
-Open `/?studio=chat` on a build of this branch, or choose Creative Studio from the Veyra homepage/chat sidebar. The same workspace is included in the standalone Local build. This does not replace the existing account, coding, trading, plugin or agent workspaces. Production accounts and gated cloud services remain unchanged.
+Open `/?studio=chat` on a build of this branch, or choose Creative Studio from the Veyra homepage/chat sidebar. The sidebar groups Chat, Create, Visuals and Explore, with distinct Characters, Writing, Design, Photo and AI Images pages; old `creative` and `media` URLs resolve to equivalent tools. Model settings are tucked away until needed. Export your work before switching pages or reloading. The same workspace is included in the standalone Local build. This does not replace the existing account, coding, trading, plugin or agent workspaces. Production accounts and gated cloud services remain unchanged.
 
 | Workspace | Implemented experience | Free option |
 | --- | --- | --- |
@@ -23,3 +23,7 @@ The design is inspired by the five workflows the owner referenced (nokeep, notra
 ## Next capabilities
 
 Additional provider catalogs, live web research and saved libraries can build on the existing Veyra provider/agent/collection workspaces. Full hosted generative text-to-video, realtime character calls, interactive app generation and further media providers need independent integration, permission and cost verification. No fake token credits, balances or paid plans are enabled by this change.
+
+## Responsive verification
+
+The redesigned Local preview was exercised in headless Chromium at 1440×900, 1024×768, 390×844 and 320×720 across all seven tool pages (28 checks, no horizontal overflow). The desktop chat send button was visible without scrolling. Tested prompt presets, settings, clearing, custom character creation, writing stage selection, comparison configuration, local poster PNG export and mobile navigation without calling any inference provider.

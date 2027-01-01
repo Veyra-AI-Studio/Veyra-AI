@@ -19,7 +19,7 @@ function saveText(name:string, text:string) {
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
-export function CreativeStudio({initialMode='characters'}:{initialMode?:StudioMode}={}) {
+export function CreativeStudio({initialMode='characters',singleMode=false}:{initialMode?:StudioMode;singleMode?:boolean}={}) {
   const runner=useStudioRunner();
   const [tab,setTab]=useState<StudioMode>(initialMode);
   const [selected,setSelected]=useState('nova');
@@ -172,14 +172,14 @@ export function CreativeStudio({initialMode='characters'}:{initialMode?:StudioMo
       @media(max-width:820px){.creative-studio .cs-grid{grid-template-columns:1fr}.creative-studio .cs-card-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
       @media(max-width:440px){.creative-studio .cs-card-list,.creative-studio .cs-settings{grid-template-columns:1fr}.creative-studio .cs-panel{padding:13px}.creative-studio .cs-tab,.creative-studio .cs-button{padding:9px 11px}}
     `}</style>
-    <div className="cs-head">
+    {!singleMode&&<div className="cs-head">
       <div><div className="cs-kicker">Creative studio · Session workspace</div><h2>Make a world of your own.</h2><p className="cs-sub">Start a character conversation or develop an idea into an original draft.</p></div>
       <div className="cs-tabs" aria-label="Creative workspace">
         <button type="button" className="cs-tab" aria-pressed={tab==='characters'} disabled={busy} onClick={()=>setTab('characters')}>◈ Characters</button>
         <button type="button" className="cs-tab" aria-pressed={tab==='writing'} disabled={busy} onClick={()=>{stopVoice();setTab('writing');}}>✎ Writing desk</button>
       </div>
-    </div>
-    <div className="cs-panel">{runner.controls}<p className="cs-note">This workspace stays in this tab until you export or reload. If you choose a remote model, your prompts are processed by that provider.</p></div>
+    </div>}
+    <details className="studio-model-disclosure"><summary><span><strong>Model settings</strong><small>{runner.connectionLabel}</small></span><span>Change model</span></summary>{runner.controls}<p className="cs-note">Export before leaving the page. Remote models follow the selected provider’s data policy.</p></details>
     {tab==='characters'?<div className="cs-grid">
       <div className="cs-panel cs-stack">
         <div className="cs-panel-head"><h3>Character gallery</h3><span className="cs-kicker">Original fiction</span></div>

@@ -51,5 +51,6 @@ export function useStudioRunner() {
     {(mode==='provider'||mode==='cloud')&&<label className="studio-suite-check"><input disabled={busy} type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I approve requests to this selected connection; they may use quota or incur provider charges.</label>}
     {error&&<div className="studio-suite-error" role="alert">{error}</div>}{busy&&<div className="studio-suite-runstatus" role="status">{status||'Working…'} <button type="button" onClick={stop}>Stop</button></div>}
   </div>;
-  return {controls,run,stop,busy,error,status};
+  const connectionLabel=mode==='local'?(collection.find(m=>m.id===model)?.name||'On device')+' · On device':mode==='native'?'Browser AI · On device':mode==='provider'?(providers[provider]?.name||'Provider')+' · Own connection':'Veyra Cloud · Account quota';
+  return {controls,run,stop,busy,error,status,connectionLabel};
 }

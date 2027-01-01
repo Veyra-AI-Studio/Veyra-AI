@@ -167,15 +167,15 @@ function AiImages(){
     <button type="button" style={action} disabled={!result} onClick={()=>setResult(null)}><X size={16}/> Clear result</button>
     <p style={sub}>Requests can fail for provider limits, account access, or browser CORS restrictions. No automatic retries or alternative paid calls.</p></div></div>;
 }
-export function MediaStudio(){
-  const [tab,setTab]=useState<'design'|'photo'|'ai'>('design');
+export function MediaStudio({initialTab='design',singleMode=false}:{initialTab?:'design'|'photo'|'ai';singleMode?:boolean}={}){
+  const [tab,setTab]=useState<'design'|'photo'|'ai'>(initialTab);
   return <div className="studio-suite-panel" style={{display:'grid',gap:18,maxWidth:'100%',width:'100%'}}>
-    <div style={{display:'grid',gap:8}}><span style={{color:'var(--accent)',fontSize:'.76rem',letterSpacing:'.13em',fontWeight:700}}>MEDIA STUDIO</span><h2 style={{fontSize:'clamp(1.6rem,3vw,2.4rem)'}}>Create and edit visuals.</h2><p style={sub}>Build a poster, adjust a photo, or optionally connect a real image generation model.</p></div>
-    <div role="group" aria-label="Media tools" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+    {!singleMode&&<div style={{display:'grid',gap:8}}><span style={{color:'var(--accent)',fontSize:'.76rem',letterSpacing:'.13em',fontWeight:700}}>MEDIA STUDIO</span><h2 style={{fontSize:'clamp(1.6rem,3vw,2.4rem)'}}>Create and edit visuals.</h2><p style={sub}>Build a poster, adjust a photo, or optionally connect a real image generation model.</p></div>}
+    {!singleMode&&<div role="group" aria-label="Media tools" style={{display:'flex',gap:8,flexWrap:'wrap'}}>
       {([{id:'design',label:'Design canvas',Icon:Brush},{id:'photo',label:'Photo editor',Icon:Image},{id:'ai',label:'AI image generation',Icon:WandSparkles}] as const).map(({id,label,Icon})=><button key={id} type="button" style={tab===id?primary:action} onClick={()=>setTab(id)} aria-pressed={tab===id}><Icon size={18}/>{label}</button>)}
-    </div>
+    </div>}
     {tab==='design'?<PosterEditor/>:tab==='photo'?<PhotoEditor/>:<AiImages/>}
-    <div style={{...panel,gridTemplateColumns:'auto 1fr',alignItems:'start'}}><Clapperboard size={22} color="var(--accent)"/><div><strong>AI video studio · planned</strong><p style={sub}>The design canvas above can export silent animated graphics. No AI video model is connected. AI video and photo-to-motion generation require a compatible provider and a validated cost and privacy flow; no dummy generation is advertised.</p></div></div>
+    {!singleMode&&<div style={{...panel,gridTemplateColumns:'auto 1fr',alignItems:'start'}}><Clapperboard size={22} color="var(--accent)"/><div><strong>AI video studio · planned</strong><p style={sub}>The design canvas above can export silent animated graphics. No AI video model is connected. AI video and photo-to-motion generation require a compatible provider and a validated cost and privacy flow; no dummy generation is advertised.</p></div></div>}
     <p style={{...sub,display:'flex',gap:8,alignItems:'flex-start'}}><ShieldCheck size={17}/> Media assets and editor input are held in the open component only. Download the files you want to keep before switching tools or navigating away.</p>
   </div>;
 }
