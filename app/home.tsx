@@ -32,6 +32,7 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
         <div className="studioActions">
           {error?<button className="enterBtn" onClick={()=>location.reload()}>Retry connection <ArrowRight size={19}/></button>:<a className="enterBtn" href={enter} target="_top">{signedIn?'Open cloud workspace':hosted?'Sign in with ChatGPT':'Sign in to Veyra Cloud'} <ArrowRight size={19}/></a>}
           {!signedIn&&registration&&<a className="studioSecondary" href="/register">Create account <ArrowRight size={17}/></a>}
+          <a className="studioSecondary" href="/?studio=chat">Try Creative Studio free <ArrowRight size={15}/></a>
           <a className="studioSecondary" href="/?page=download">Download Veyra Local <ArrowUpRight size={15}/></a>
         </div>
         <div className="studioTrust"><ShieldCheck size={16}/> Bring your own key <span>·</span> <Cpu size={16}/> On-device options <span>·</span> MIT licensed</div>
@@ -44,6 +45,7 @@ export function Home({brand,signin,signedIn,registration,error,hosted}:{brand:Br
       </div>
     </section>
     <AccessChoices signin={signin} signedIn={signedIn} registration={registration} hosted={hosted} error={error} />
+    <section className="studioSection"><div className="sectionHeading"><div><span className="studioEyebrow">NEW / CREATIVE STUDIO</span><h2>Make Veyra your own.</h2><p>Private on-device chat, fictional characters, a writing desk, model comparisons and an image studio in one workspace.</p></div><a href="/?studio=chat">Try it without an account <ArrowRight size={15}/></a></div><div className="featureGallery">{[["Private chat","Chat in your language, with optional read-aloud.","chat"],["Characters & writing","Build fictional personas and write original stories.","creative"],["Compare models","Compare responses to the same question.","compare"],["Image Studio","Design and edit images in your browser.","media"]].map(([name,desc,mode])=><a className="featureTile" key={mode} href={"/?studio="+mode}><MessageCircle size={22}/><strong>{name}</strong><span>{desc}</span><ArrowUpRight size={15}/></a>)}</div></section>
     <section className="studioSection" id="providers">
       <div className="sectionHeading"><div><span className="studioEyebrow">01 / CONNECT</span><h2>Pick your intelligence.</h2><p>Bring a compatible provider key; select a model your account can access. Local servers need no provider subscription.</p></div><a href={enter}>Open workspace <ArrowRight size={15}/></a></div>
       <div className="providerGallery">{providerArt.map((p,i)=><a key={p.name} className="providerTile" href={signedIn?'/?workspace=providers&provider='+i:signin.replace(/return_to=.*/, 'return_to='+encodeURIComponent('/?workspace=providers&provider='+i))}><ProviderArt index={i}/><div><strong>{p.name}</strong><small>{p.detail}</small></div><ArrowUpRight size={16}/></a>)}</div>

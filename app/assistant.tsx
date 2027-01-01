@@ -691,6 +691,7 @@ export default function Assistant({
       </button>
       <nav className="workspaceNav" aria-label="Workspaces">
         <h4>Workspace</h4>
+        <a className="workspaceNavItem" href="/?studio=chat"><Sparkles/>Creative Studio <small>NEW</small></a>
         <button className="workspaceNavItem" aria-current={!focus?'page':undefined} onClick={()=>{ if(focus)codeMode(false);else drawer(false)}}><MessageSquare/>Chat</button>
         <button className="devMode workspaceNavItem"  aria-pressed={!!focus} onClick={() => codeMode(!focus)}>
           <CodeXml />

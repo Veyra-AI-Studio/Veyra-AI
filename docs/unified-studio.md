@@ -1,0 +1,25 @@
+# Veyra Studio — unified creative workspace
+
+Open `/?studio=chat` on a build of this branch, or choose Creative Studio from the Veyra homepage/chat sidebar. The same workspace is included in the standalone Local build. This does not replace the existing account, coding, trading, plugin or agent workspaces. Production accounts and gated cloud services remain unchanged.
+
+| Workspace | Implemented experience | Free option |
+| --- | --- | --- |
+| Chat | Session-only conversation, prompt examples, response style, language preference, text export, optional browser speech input/read-aloud | On-device models (initial download, hardware-dependent); native browser AI if available |
+| Characters | Original fictional personas, custom persona, bounded conversation and export | Same local model engine |
+| Writing | Brainstorm, outline, draft, revise, continue, editable working document and export | Same local model engine |
+| Compare | Same prompt to two selected models, sequential local inference, per-model results and elapsed times, stop and export | Choose two supported local models |
+| Images | Procedural poster creator and browser-local photo editor; optional provider-backed image generation | Local design, editing and motion; AI inference requires an eligible provider key |
+
+The design is inspired by the five workflows the owner referenced (nokeep, notrack, uncensored.chat, unbottled and unrestrictable); it is original Veyra code, not a copy of their products. Model availability and compute limits vary. Veyra does not promise that all models are free, unrestricted, anonymous to their providers, or that replies are always correct.
+
+## Privacy and cost
+
+- Default chat/writing/compare is local. The selected model's weights are downloaded on first use and may remain in the browser's model cache. The user's device generates the text; the new workspace does not persist transcripts or media to Veyra storage. Close/reload or clear a workspace to discard its session content. Exports are deliberate local downloads.
+- Hosted accounts retain their existing access and quota checks. Guest studio access does not grant a hosted inference entitlement. The provider connection requires explicit consent, a model ID and the user's own key where required; the key is held in session memory. Provider usage, data handling, and costs are their responsibility. No shared or third-party provider credentials are embedded.
+- Browser microphone recognition and read-aloud are optional and may use the browser's own speech service; confirm before starting. Do not assume voice stays offline.
+- Media editing runs on user-selected files locally. The procedural poster design is not generative AI inference. Optional paid image generation is not called by tests and should be verified using a deliberately authorized key and a benign prompt before advertising it as live.
+- Do not disable provider protections or build unrestricted access claims. Existing account recovery and release hold remain unchanged.
+
+## Next capabilities
+
+Additional provider catalogs, live web research and saved libraries can build on the existing Veyra provider/agent/collection workspaces. Full hosted generative text-to-video, realtime character calls, interactive app generation and further media providers need independent integration, permission and cost verification. No fake token credits, balances or paid plans are enabled by this change.

@@ -53,6 +53,9 @@ try {
   child = await start();
   const get = (path, headers = {}) => fetch(base + path, { headers, redirect: 'manual' });
   assert.equal((await get('/')).status, 200);
+  for (const mode of ['chat','creative','compare','media']) assert.equal((await get('/?studio='+mode)).status,200);
+  const guestStudio = await fetch(base+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify({messages:[{role:'user',content:'Guest check'}],style:'Balanced'})});
+  assert.equal(guestStudio.status,401,'Guest studio must not grant operator-funded chat.');
   assert.equal((await get('/api/releases')).status,403);
   assert.equal((await fetch(base+'/api/releases',{method:'POST'})).status,403);
   assert.equal((await (await get('/api/config')).json()).scope, 'guest');
