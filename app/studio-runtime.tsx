@@ -59,5 +59,10 @@ export function useStudioRunner() {
     onModel={setModel} onProvider={value=>{setProvider(value);setKey('');setProviderModel('');setConsent(false)}}
     onProviderModel={value=>{setProviderModel(value);setConsent(false)}}
     onKey={value=>{setKey(value);setConsent(false)}} onConsent={setConsent}/>;
-  return {controls,guidedControls,run,stop,busy,error,status,connectionLabel};
+  function pickOpenRouterModel(id:string){
+    if(busy||!providerAllowed(0,paid,portable)||!id.trim()||id.length>300)return;
+    if(mode!=='provider'||provider!==0){setKey('');setProvider(0);setMode('provider');}
+    setProviderModel(id);setConsent(false);
+  }
+  return {controls,guidedControls,pickOpenRouterModel,run,stop,busy,error,status,connectionLabel};
 }

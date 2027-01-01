@@ -77,3 +77,24 @@
 @media(max-width:460px){.studio-guide-step{padding:13px}.studio-source-cards{grid-template-columns:1fr}.studio-source-card{min-height:auto}.studio-guide-provider{flex-wrap:wrap}.studio-guide-provider a{flex-basis:100%}.studio-device-model{padding:11px;gap:8px}.studio-model-size{white-space:nowrap;font-size:11px}.studio-reference-links{align-items:flex-start;flex-direction:column}}
 
 @media(min-width:1101px){.studio-device-models{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Public on-demand model inventory, distinct from configured access. */
+.studio-catalog-jump{display:inline-block;color:var(--accent)!important;text-decoration:underline!important;text-underline-offset:3px;font-size:12px;margin-top:8px}
+.studio-openrouter-catalog{scroll-margin-top:82px}
+.studio-catalog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.studio-catalog-heading>div{flex:1}
+.studio-catalog-note{font-size:12px!important;margin-top:12px!important}
+.studio-catalog-filters{display:grid;grid-template-columns:minmax(170px,2fr) minmax(100px,1fr);gap:10px 16px;margin-top:18px}
+.studio-catalog-filters .studio-suite-check{grid-column:1/-1}
+.studio-catalog-count{font-size:12px!important;color:var(--muted)}
+.studio-catalog-list{display:grid;gap:8px}
+.studio-catalog-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#20222d;border:1px solid #393b49;border-radius:9px;padding:12px 14px}
+.studio-catalog-row>div{flex:1;min-width:0}
+.studio-catalog-row strong,.studio-catalog-row small{display:block;overflow-wrap:anywhere}
+.studio-catalog-row small,.studio-catalog-reference{font-size:11px;color:var(--muted)}
+.studio-catalog-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.studio-catalog-tags span{font-size:10px;border:1px solid #424451;padding:2px 7px;border-radius:5px;color:var(--muted)}
+.studio-catalog-tags .studio-zero-cost{color:#a5dccb;border-color:#396456}
+.studio-catalog-pagination{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:15px;color:var(--muted);font-size:12px}
+.studio-reference-links a{display:inline-flex;align-items:center;gap:4px;color:var(--accent)!important;text-decoration:underline;font-size:12px}
+@media(max-width:460px){.studio-catalog-heading{flex-direction:column}.studio-catalog-heading button{width:100%}.studio-catalog-filters{grid-template-columns:1fr}.studio-catalog-row{flex-direction:column;align-items:stretch}.studio-catalog-row button{width:100%}}

@@ -1,6 +1,7 @@
 import { useEffect,useRef,useState,type MouseEvent } from 'react';
 import { ArrowLeft, ArrowUpRight, Sparkles, MessagesSquare, UsersRound, Feather, Image, Images, GitCompareArrows, ShieldCheck, Download, Trash2, Send, Languages, Mic, Volume2, SlidersHorizontal, ChevronDown, Menu, Code2, Blocks, ChartNoAxesCombined, UserRound, Plus, Palette, KeyRound } from 'lucide-react';
 import { StudioRuntimeProvider, useStudioRunner } from './studio-runtime';
+import { OpenRouterDirectory } from './openrouter-directory';
 import { CreativeStudio } from './creative-studio';
 import { CompareStudio } from './compare-studio';
 import { MediaStudio } from './media-studio';
@@ -33,7 +34,7 @@ function EverydayChat({connections,onNavigate}:{connections:boolean;onNavigate:(
  function dictate(){setVoiceError('');const Speech=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;if(!Speech){setVoiceError('Speech recognition is not available in this browser.');return}if(!confirm('Your browser may send microphone audio to its speech service. Continue?'))return;try{const recognition=new Speech();recognition.lang=({'Spanish':'es','French':'fr','German':'de','Portuguese':'pt','Japanese':'ja','Korean':'ko','Chinese':'zh','Arabic':'ar','Hindi':'hi','Italian':'it','Dutch':'nl','Polish':'pl','Russian':'ru','Turkish':'tr','Ukrainian':'uk'} as Record<string,string>)[lang]||'en';recognition.onresult=(e:any)=>setPrompt(p=>[p,e.results[0][0].transcript].filter(Boolean).join(' '));recognition.onerror=()=>setVoiceError('Microphone recognition failed. You can still type.');recognition.start()}catch{setVoiceError('Microphone is unavailable.')}}
  if(connections)return <div className="studio-connections">
   <div className="studio-suite-panel studio-connection-panel">
-   <div className="studio-connection-heading"><div><h2>Private chat connection</h2><p>Choose where your replies are generated. This connection is used by Private chat in this tab.</p></div><span className="studio-connection-current"><span className="studio-status-dot"/>{runner.connectionLabel}</span></div>
+   <div className="studio-connection-heading"><div><h2>Private chat connection</h2><p>Choose where your replies are generated. This connection is used by Private chat in this tab.</p><a className="studio-catalog-jump" href="#openrouter-catalog">Browse OpenRouter models ↓</a></div><span className="studio-connection-current"><span className="studio-status-dot"/>{runner.connectionLabel}</span></div>
    {runner.guidedControls}
    {runner.error&&<p className="studio-suite-error" role="alert">{runner.error}</p>}{runner.busy&&<p role="status">{runner.status||'Working…'} <button type="button" className="studio-suite-button secondary" onClick={runner.stop}>Stop</button></p>}
    <div className="studio-connection-actions"><a className="studio-suite-button primary" href="/?studio=chat" onClick={e=>onNavigate(e,'chat')}>Return to chat <ArrowUpRight size={16}/></a></div>
@@ -41,7 +42,7 @@ function EverydayChat({connections,onNavigate}:{connections:boolean;onNavigate:(
   <div className="studio-connection-info">
    <section className="studio-suite-panel"><KeyRound size={22}/><h3>API keys & privacy</h3><p>Keys entered here stay in this page's memory. They are not saved to your account or sent to Veyra's servers. Reload or leave Studio to clear them. Each chat request to an API requires your consent.</p></section>
    <section className="studio-suite-panel"><SlidersHorizontal size={22}/><h3>Other models & tools</h3><p>Characters, Writing, Compare and AI images retain their own model settings. Use the classic catalog for advanced configuration.</p><a href="/?workspace=providers" className="studio-suite-button secondary">Open classic provider catalog <ArrowUpRight size={16}/></a></section>
-   <section className="studio-suite-panel studio-reference-catalog"><h3>Explore more models</h3><p>Browse the full, separate Unbottled directory. Its public catalog reports 183 chat, 30 image, 38 video, 5 music and 32 voice models (January 1, 2027). Listed models are not automatically available in Veyra; use your own supported provider to load accessible models.</p><div className="studio-reference-links"><a href="https://unbottled.ai/en-GLOBAL/models" target="_blank" rel="noopener noreferrer" className="studio-suite-button secondary">Browse the full Unbottled catalog <ArrowUpRight size={16}/></a><a href="https://unbottled.ai/en-GLOBAL/docs/api" target="_blank" rel="noopener noreferrer">API docs (paid access or granted credits)</a></div></section>
+   <OpenRouterDirectory disabled={runner.busy} onPick={id=>{runner.pickOpenRouterModel(id);requestAnimationFrame(()=>document.querySelector('.studio-guide-fields')?.scrollIntoView({block:'center'}));}}/>
   </div>
  </div>;
  return <div className="studio-chat-workspace">
