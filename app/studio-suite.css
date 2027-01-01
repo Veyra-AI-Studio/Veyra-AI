@@ -20,3 +20,18 @@
 @media(max-width:460px){.studio-suite .creative-studio .cs-settings{grid-template-columns:1fr}.studio-suite .creative-studio .cs-settings .cs-field:last-child{grid-column:auto}.studio-suite .creative-studio .cs-result{min-height:180px}}
 
 @media(max-width:780px){.studio-breadcrumb{display:none}.studio-mobile-nav summary{font-weight:650;letter-spacing:-.015em}.studio-suite-header-right>a{padding:6px 8px;border-radius:7px}.studio-suite-header-right>a:hover{background:#242632}}
+
+/* Connection desk reuses the chat session controls; it keeps keys in memory only. */
+.studio-connections{max-width:1000px;margin:0 auto;display:grid;gap:18px}
+.studio-connection-heading{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:15px}
+.studio-connection-heading h2{font-size:21px;margin-bottom:5px}
+.studio-connection-heading p{margin-bottom:0}
+.studio-connection-current{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--sub);white-space:normal}
+.studio-connection-panel .studio-suite-engine{margin:0 0 16px;padding:18px}
+.studio-connection-actions{display:flex;justify-content:flex-end}
+.studio-connection-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.studio-connection-info svg{color:var(--accent);margin-bottom:8px}
+.studio-connection-info a svg{margin:0;color:inherit}
+.studio-key-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:12px 0}
+.studio-key-actions a{font-size:12px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:780px){.studio-connection-heading{flex-direction:column}.studio-connection-info{grid-template-columns:1fr}.studio-connection-panel .studio-suite-engine{padding:13px}.studio-connection-actions>a{width:100%}}
