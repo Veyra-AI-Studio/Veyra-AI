@@ -1,4 +1,5 @@
 import { openAINext } from './openai.mjs';
+import { safeReplyText } from './provider-response.mjs';
 
 function positive(value) {
   const n = Number(value);
@@ -51,7 +52,7 @@ export function routedNext({key,model,instructions,env,consent=false,fetcher=fet
       return response;
     }});
     const result = await next(context);
-    if (alternate && result.type === 'final') result.content += '\n\nProvider · OpenRouter (' + backup + ')';
+    if (alternate && result.type === 'final') result.content = safeReplyText(result.content,env.OPENROUTER_API_KEY) + '\n\nProvider · OpenRouter (' + backup + ')';
     return result;
   };
 }

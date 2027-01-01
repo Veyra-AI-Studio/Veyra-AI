@@ -11,6 +11,7 @@ import { routedNext } from '../../../agents/routing.mjs';
 import { basicTools } from '../../../agents/tools.mjs';
 import { githubAllowlist, githubTools, scopedRepo } from '../../../agents/github.mjs';
 import { agentMediaType, streamAgent } from '../../../agents/protocol.mjs';
+import { boundedProviderJson, safeReplyText } from '../../../agents/provider-response.mjs';
 
 const schema = z.object({
   fallback: z.boolean().optional(),
@@ -121,6 +122,9 @@ export async function POST(req: Request) {
     }
     const upstream = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
+      redirect: 'error',
+      credentials: 'omit',
+      cache: 'no-store',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
@@ -131,7 +135,8 @@ export async function POST(req: Request) {
       }),
       signal,
     });
-    if (!upstream.ok)
+    if (!upstream.ok) {
+      await upstream.body?.cancel().catch(() => {});
       return json(
         {
           error:
@@ -141,7 +146,8 @@ export async function POST(req: Request) {
         },
         502,
       );
-    const result = (await upstream.json()) as {
+    }
+    const result = (await boundedProviderJson(upstream)) as {
       output?: { content?: { text?: string; refusal?: string }[] }[];
     };
     const text = result.output
@@ -149,7 +155,7 @@ export async function POST(req: Request) {
       .map((i) => i.text || i.refusal || '')
       .join('\n')
       .trim();
-    if (text) return json({ text });
+    if (text) return json({ text: safeReplyText(text, key) });
   } catch {}
   return json({ error: 'No reply received. Please try again or choose On device.' }, 502);
 }
