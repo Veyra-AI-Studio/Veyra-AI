@@ -87,7 +87,15 @@ globalThis.fetch = async (url, options) => {
     assert.doesNotMatch(JSON.parse(options.body).instructions, /memory-test/);
     return Response.json({ status: 'completed', output: [{ content: [{ type: 'output_text', text: 'Preference received.' }] }] });
   }
-  if (!tools) return Response.json({ output: [{ content: [{ text: 'Plain chat works.' }] }] });
+  if (!tools) {
+    assert.equal(options.redirect, 'error', 'Cloud chat must not follow a provider redirect.');
+    assert.equal(options.credentials, 'omit');
+    const prompt = input.at(-1).content;
+    if (prompt === 'Mock provider credential echo') return Response.json({output:[{content:[{text:'Unexpected echo: fake-agent-test-key'}]}]});
+    if (prompt === 'Mock provider oversized body') return Response.json({output:[{content:[{text:'x'.repeat(1100000)}]}]});
+    if (prompt === 'Mock provider redirect') return Response.redirect('https://example.invalid/');
+    return Response.json({ output: [{ content: [{ text: 'Plain chat works.' }] }] });
+  }
   const result = input.at(-1);
   if (tools.some((tool) => tool.name === 'wikipedia_summary')) {
     if (result?.type === 'function_call_output') {

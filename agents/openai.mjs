@@ -1,3 +1,5 @@
+import { boundedProviderJson, safeReplyText } from './provider-response.mjs';
+
 // The caller supplies a server-side key and trusted tool definitions.
 export function openAINext({ key, model, instructions = "", fetcher = fetch }) {
   return async ({ history, tools, signal }) => {
@@ -14,6 +16,7 @@ export function openAINext({ key, model, instructions = "", fetcher = fetch }) {
     }
     const response = await fetcher("https://api.openai.com/v1/responses", {
       method: "POST",
+      redirect: "error", credentials: "omit", cache: "no-store",
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
       body: JSON.stringify({
@@ -25,14 +28,17 @@ export function openAINext({ key, model, instructions = "", fetcher = fetch }) {
         tools:tools.map(t=>({type:"function",name:t.name,description:t.description,parameters:t.schema,strict:false}))
       })
     });
-    if (!response.ok) throw new Error("Agent model request failed: " + response.status);
-    const data = await response.json();
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      throw new Error("Agent model request failed: " + response.status);
+    }
+    const data = await boundedProviderJson(response);
     if (data.status !== "completed") throw new Error("Incomplete agent model response");
     const calls = (data.output || []).filter(o=>o.type==="function_call");
     if (calls.length > 1) throw new Error("Multiple tool calls not supported");
     if (calls.length === 1) return {type:"tool",name:calls[0].name,args:JSON.parse(calls[0].arguments),callId:calls[0].call_id,providerOutput:data.output};
     const content = (data.output || []).flatMap(o=>o.content || []).filter(c=>c.type==="output_text").map(c=>c.text).join("\n").trim();
     if (!content) throw new Error("No agent response");
-    return {type:"final",content};
+    return {type:"final",content:safeReplyText(content,key)};
   };
 }

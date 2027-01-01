@@ -384,6 +384,13 @@ try {
   ]);
   assert.equal(citedEvents.at(-1).summary, '52 summary characters read');
   console.log('Wikipedia title validation, live summary fetch and supplied citation passed.');
+  for (const prompt of ['Mock provider credential echo', 'Mock provider oversized body', 'Mock provider redirect']) {
+    const reply = await fetch(base + '/api/chat', { method:'POST', headers:{...headers, Origin:base, 'Content-Type':'application/json'},
+      body:JSON.stringify({messages:[{role:'user',content:prompt}],style:'Balanced'}) });
+    assert.equal(reply.status,502);
+    assert.doesNotMatch(await reply.text(), /fake-agent-test-key|x{100}/);
+  }
+  console.log('Cloud chat rejects provider redirects, oversized replies and credential echoes.');
   console.log('Agent profile and metadata retention, restart, isolation, stop, and temporary chats passed.');
   console.log('Authenticated Agent Mode stream, calculator round trip, cancellation and normal chat passed.');
   console.log('Public landing, protected endpoints, local login and redirects passed.');
