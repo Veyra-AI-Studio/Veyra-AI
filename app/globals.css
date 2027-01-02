@@ -1023,3 +1023,4 @@ dialog:has(.publishJournal){max-width:min(590px,calc(100% - 28px))}
 .vp .vpAccountSignout{margin:0;padding:0;border:0;background:none;display:block}
 .vp .vpAccountSignout button{display:flex;align-items:center;gap:7px;white-space:nowrap;min-height:40px;padding:8px 12px}
 @media(max-width:540px){.vpAccountCard{grid-template-columns:auto minmax(0,1fr);padding:13px}.vpAccountSignout{grid-column:2;justify-self:start}.vp nav button{min-width:0}.vp nav{margin-top:4px}}
+.serviceGroup{margin-top:18px}.serviceGroup h3{font:650 14px Manrope,Inter,sans-serif;margin:0 0 10px;color:var(--service-muted)}.serviceGroup h3 small{font-size:11px;font-weight:500}.serviceLocal{margin-top:24px}.serviceLocal p{font-size:13px;color:var(--service-muted);margin:0 0 14px}.serviceLocalHint{font-size:11px;color:var(--service-muted)}.serviceLocalCard:hover{background:var(--service-panel);border-color:var(--service-stroke)}.serviceMetrics dt{white-space:normal}

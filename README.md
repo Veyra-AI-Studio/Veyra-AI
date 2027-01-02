@@ -18,6 +18,10 @@ Veyra AI is an open-source AI workspace for conversations, coding, research, and
 
 </div>
 
+## Veyra Studio (creative workspace preview)
+
+A unified, browser-local workspace for on-device chat, fictional characters, creative writing, side-by-side model comparison and browser-local image and animation tools. Studio opens by default at `/` (or directly at `/?studio=chat`) on a build containing this feature. Classic chat remains available at `/?workspace=chat`. Studio’s Models, APIs & keys page (`/?studio=connections`) configures the active Private chat session without saving secrets. Local profiles, browser-local history and a coding desk are available; provider keys remain session-only. The guest workspace defaults to device inference, while provider requests require explicit consent and appropriate account access. See [the Studio guide](docs/unified-studio.md) for privacy, provider limits and verification status.
+
 ## Search your conversations
 
 Open **Search chats** and choose **Questions**, **Replies** or **Saved**. Type a phrase to see matching passages. Search runs in your browser and sends no requests to a model. [Try the sample](https://veyra-ai.wisp.uno/#demo).
@@ -43,6 +47,8 @@ docker compose up --build -d
 Open **[localhost:3000](http://localhost:3000)**. The [Compose file](compose.yaml) binds the service to your computer and keeps data in the `veyra-data` volume. Use `docker compose logs -f veyra` to follow startup and `docker compose down` to stop the service while keeping that volume.
 
 For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt). Local packages omit cloud features.
+
+For another hosted Node.js or Docker service, see the [alternate hosting and isolated preview guide](docs/alternate-hosting.md).
 
 ## Find models online
 

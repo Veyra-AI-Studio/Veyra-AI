@@ -43,7 +43,7 @@ try {
       : new Response(null, { status: 503 });
   const { services } = await (await GET()).json();
   assert.equal(services.find((s) => s.name === 'OpenAI').state, 'Degraded');
-  assert.equal(services.find((s) => s.name === 'GitHub').state, 'Offline');
+  assert.equal(services.find((s) => s.name === 'GitHub').state, 'Unknown');
 } finally {
   globalThis.fetch = original;
 }

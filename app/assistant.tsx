@@ -1,6 +1,8 @@
 'use client';
 import {findChats, scopes, type Scope} from './chat-search';
-import { Banner, Updates, Health } from './signals';
+import { Updates } from './signals';
+import { ClassicWorkspaceNav, ClassicWorkspaceHeader } from './classic-navigation';
+import {useStudioStorage} from './studio-storage';
 import { restore, type Connection } from './connect';
 import { providerAllowed } from './connect';
 import { useWall } from './wall';
@@ -17,10 +19,8 @@ import {
   Plus,
   Search,
   Bookmark,
-  LayoutGrid,
   Settings2,
   Settings,
-  Menu,
   ChevronDown,
   Check,
   Palette,
@@ -32,14 +32,12 @@ import {
   MicOff,
   Monitor,
   Cloud,
-  MessageCircleDashed,
   Pin,
   PinOff,
   LoaderCircle,
   Square,
   RotateCcw,
   MessageSquare,
-  ChartNoAxesCombined,
   ChevronRight,
   Download,
   Ellipsis,
@@ -70,7 +68,7 @@ import { AgentReport } from './agent-report';
 import { AgentSettings } from './agent-settings';
 import { ReadmePreview } from './readme-preview';
 import { PublicationLog } from './publication-log';
-import { BrandForm, Clipboard, Message, Modal, prompts, starters, Switch } from './parts';
+import { BrandForm, Clipboard, Message, Modal, prompts, starters } from './parts';
 
 import { usePlans } from './membership';
 import type { Item } from './plans';
@@ -144,12 +142,7 @@ function write(key: string, value: unknown) {
 }
 const assistantName = (s: string) => (/\bai$/i.test(s) ? s : s + ' AI');
 const id = () => crypto.randomUUID();
-const starStyles = Array.from({ length: 102 }, (_, i) => ({
-  top: (((i * i * 371 + 67 * i + 716) % 997) / 997) * 100 + '%',
-  left: (((i * i * 547 + 211 * i + 173) % 991) / 991) * 100 + '%',
-  width: i % 8 === 0 ? '1.8px' : '1.1px',
-  opacity: 0.18 + ((i * 41) % 53) / 100,
-}));
+
 
 export default function Assistant({
   initialBrand,
@@ -160,9 +153,10 @@ export default function Assistant({
 }) {
   const plans = usePlans();
   const [wanted, prefer] = useState('');
+  const localStorageContext=useStudioStorage();
   const [config, setConfig] = useState<Config | null>(null);
   const brand = config?.brand || initialBrand;
-  const accountUsername = !portable && config?.scope !== 'guest' && config?.scope !== 'offline' ? config?.username : undefined;
+  const accountUsername = portable ? localStorageContext.profile?.name : config?.scope !== 'guest' && config?.scope !== 'offline' ? config?.username : undefined;
   const [prefs, setPrefs] = useState<Prefs>(initPrefs);
   const [chats, setChats] = useState<Chat[]>([]);
   const [folder, filterFolder] = useState('');
@@ -184,7 +178,7 @@ export default function Assistant({
   const [collapsed, collapse] = useState(false),
     [mobile, drawer] = useState(false);
   const [modal, show] = useState<Overlay>(null);
-  const [pop, open] = useState<'engine' | 'style' | null>(null);
+  const [pop, open] = useState<'workspace' | 'style' | null>(null);
   const [draft, type] = useState(''),
     [file, attach] = useState<{ name: string; text: string } | null>(null);
   const [focus, setFocus] = useState<Focus | undefined>();
@@ -263,7 +257,7 @@ export default function Assistant({
   useEffect(() => () => releaseModel(), [activeId]);
   const pending = !!status || !!output;
   useEffect(() => {
-    if (!config || portable || ['guest','offline'].includes(config.scope)) return;
+    if (!config || (!portable && ['guest','offline'].includes(config.scope))) return;
     const query = new URLSearchParams(location.search);
     const section = query.get('workspace');
     if (!section) return;
@@ -273,11 +267,11 @@ export default function Assistant({
       present('providers');
     } else if(section === 'code') codeMode(true);
     else if(section === 'settings') present('settings');
-    else if(section === 'trading-draft') {
+    else if(section === 'trading-draft' && !portable) {
       const text=takeTradingDraft('veyra-v1-'+config.scope);
       if(text) promptText(text);
     }
-    if(['providers','code','settings','trading-draft','chat'].includes(section)) history.replaceState(null,'','/');
+    if(['providers','code','settings','trading-draft','chat'].includes(section)) history.replaceState(null,'','/?workspace=chat');
   }, [config]);
   const scope = 'veyra-v1-' + config?.scope;
   const wall = useWall(scope);
@@ -296,12 +290,14 @@ export default function Assistant({
         scope: 'offline',
       }))
       .then((c) => {
-        const key = 'veyra-v1-' + c.scope;
-        const p = read(key + '-prefs', initPrefs);
+        const profile=portable?localStorageContext.profile:null;
+        const actual=profile?{...c,scope:'local-profile-'+profile.id,username:profile.name}:c;
+        const key = 'veyra-v1-' + actual.scope;
+        const p = profile?localStorageContext.read('classic.prefs',initPrefs):read(key + '-prefs', initPrefs);
         setPrefs(p);
         identify(p.name);
-        setChats(read<Chat[]>(key + '-chats', []));
-        setConfig(c);
+        setChats(profile?localStorageContext.read<Chat[]>('classic.chats',[]):read<Chat[]>(key + '-chats', []));
+        setConfig(actual);
       });
   }
   useEffect(() => {
@@ -322,7 +318,8 @@ export default function Assistant({
   }, [brand]);
   useEffect(() => {
     if (!config) return;
-    setStorageError(!write(scope + '-prefs', prefs) || !write(scope + '-chats', chats));
+    if(portable&&localStorageContext.profile){localStorageContext.write('classic.prefs',prefs);localStorageContext.write('classic.chats',chats);}
+    else setStorageError(!write(scope + '-prefs', prefs) || !write(scope + '-chats', chats));
   }, [chats, prefs, scope, config]);
   useEffect(() => {
     if (!toast) return;
@@ -383,7 +380,7 @@ export default function Assistant({
     location.assign(path);
   }
   function openAccount() {
-    if(portable) present('account'); else goWorkspace('/account');
+    if(portable) goWorkspace('/?page=local-account'); else goWorkspace('/account');
   }
   function cancel() {
     task.current?.abort();
@@ -685,35 +682,18 @@ export default function Assistant({
           <X size={20} />
         </button>
       </div>
-      <button className="new" onClick={() => reset()}>
+      <button className="new" onClick={() => reset()} title="New chat (Ctrl/⌘ + Shift + O)" aria-keyshortcuts="Control+Shift+O Meta+Shift+O">
         <Plus size={20} />
-        New chat<span className="shortcut">Ctrl ⇧ O</span>
+        New chat
       </button>
-      <nav className="workspaceNav" aria-label="Workspaces">
-        <h4>Workspace</h4>
-        <button className="workspaceNavItem" aria-current={!focus?'page':undefined} onClick={()=>{ if(focus)codeMode(false);else drawer(false)}}><MessageSquare/>Chat</button>
-        <button className="devMode workspaceNavItem"  aria-pressed={!!focus} onClick={() => codeMode(!focus)}>
-          <CodeXml />
-          {focus ? 'Switch to chat' : brand.name + (paid ? ' Code Pro' : ' Code')}
-        </button>
-        {!portable && <button className="workspaceNavItem" onClick={()=>goWorkspace('/plugins')}><Layers3/>Plugins <small>PREVIEW</small></button>}
-        {!portable && <button className="workspaceNavItem fxLink" onClick={()=>goWorkspace('/trading')}><ChartNoAxesCombined/>Trading <small>RESEARCH</small></button>}
-        <button className="workspaceNavItem" onClick={()=>present('providers')}><Cloud/>Models &amp; providers</button>
-        <h4>Library</h4>
-        <button onClick={() => present('saved')}>
-          <Bookmark />
-          Saved{saved.length > 0 && <kbd>{saved.length}</kbd>}
-        </button>
-        <button onClick={() => present('library')}>
-          <LayoutGrid />
-          Prompt library
-        </button>
-      </nav>
+      <ClassicWorkspaceNav portable={portable} coding={!!focus} paid={!!paid} brandName={brand.name} savedCount={saved.length}
+        openStudio={()=>goWorkspace('/?studio=chat')} openChat={()=>{if(focus)codeMode(false);else drawer(false)}}
+        toggleCode={()=>codeMode(!focus)} openProviders={()=>present('providers')} openPlugins={()=>goWorkspace('/plugins')}
+        openTrading={()=>goWorkspace('/trading')} openSaved={()=>present('saved')} openLibrary={()=>present('library')}/>
       <div className="side-scroll">
         <div className="sidebarSearch"><Search size={16}/><input type="search" aria-label="Filter recent chat titles" placeholder="Find a chat…" value={sidebarSearch} onChange={e=>setSidebarSearch(e.target.value)}/><button type="button" className="icon" aria-label="Search all chat messages" title="Search all chats" onClick={()=>present('search')}><ChevronRight size={16}/></button></div>
         {!!prefs.pinned.length && (
-          <section>
-            <h4>Pinned prompts</h4>
+          <details className="classicPinned"><summary>Pinned prompts <ChevronDown size={14}/></summary>
             {prefs.pinned.map((i) => {
               const p = prompts[i];
               return (
@@ -730,7 +710,7 @@ export default function Assistant({
                 )
               );
             })}
-          </section>
+          </details>
         )}
         <section>
           <h4>Recent chats</h4>
@@ -794,68 +774,22 @@ export default function Assistant({
         {!portable && config?.scope && !['offline','guest'].includes(config.scope) && (
           <form method="post" action="/logout"><button className="studio" type="submit"><UserRound size={19} />Sign out</button></form>
         )}
-        {portable && (
-          <a className="studio cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={19} />Sign in to Veyra Cloud</a>
-        )}
         <button className="studio" onClick={()=>present('settings')}><Settings size={19}/>Settings</button>
-        <button className="account" onClick={openAccount} aria-label={accountUsername ? 'Account, signed in as ' + accountUsername : 'Device preferences'}>
+        <button className="account" onClick={openAccount} aria-label={accountUsername ? 'Account, signed in as ' + accountUsername : portable?'Sign in to Local':'Device preferences'}>
           <span className="avatar">
             {(accountUsername || prefs.name) ? (accountUsername || prefs.name)[0].toUpperCase() : <UserRound size={18} />}
           </span>
-          <span className="workspaceAlias"><span className="alias" title={accountUsername || prefs.name}>{accountUsername || prefs.name || 'My workspace'}</span><small>{portable?'Device preferences':'Your account & usage'}</small></span>
+          <span className="workspaceAlias"><span className="alias" title={accountUsername || prefs.name}>{accountUsername || prefs.name || (portable?'Local profile':'My workspace')}</span><small>{portable?(localStorageContext.profile?'Local profile · encrypted saves':'Sign in or create a profile'):'Your account & usage'}</small></span>
           <ChevronRight size={18} />
         </button>
       </div>
     </aside>
   );
 
-  const top = (
-    <header className="chatHeader">
-      <button className="icon only-phone" aria-label="Open menu" aria-expanded={mobile} aria-controls="veyra-sidebar" onClick={() => drawer(true)}>
-        <Menu size={21} />
-      </button>
-      {collapsed && (
-        <button
-          className="icon hide-phone"
-          onClick={() => collapse(false)}
-          aria-label="Expand sidebar"
-        >
-          <PanelLeft size={20} />
-        </button>
-      )}
-      <div className="popover model">
-        <button
-          className="model-picker"
-          aria-label={'Choose model, ' + engineLabel}
-          onClick={() => present('models')}
-        >
-          <img src={icon} alt="" className="only-phone" />
-          <span>{engineLabel}</span>
-          <ChevronDown size={16} />
-        </button>
-      </div>
-      <span className="workspaceMode">{portable?<Monitor size={14}/>:<Cloud size={14}/>} {portable?'Local':'Cloud workspace'}</span>
-      <div className="chatHeaderSpacer"/>
-      <Health />
-      {accountUsername && <button className="accountIdentity" onClick={openAccount} title={'Signed in as ' + accountUsername} aria-label={'Account settings, signed in as ' + accountUsername}><UserRound size={16}/><span>{accountUsername}</span></button>}
-      {portable && <a className="accountIdentity cloudSignIn" href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" title="Open a separate cloud sign-in"><Cloud size={16}/><span>Cloud sign-in</span></a>}
-      <div className={'temp ' + (temporary ? 'checked' : '')}>
-        <button
-          aria-label="Temporary chat"
-          title="Temporary chat"
-          onClick={() => (turns.length ? present('temp') : reset(null, !temporary))}
-        >
-          <MessageCircleDashed size={18} />
-          <span>Temporary chat</span>
-        </button>
-        <Switch
-          label="Temporary chat mode"
-          checked={temporary}
-          toggle={() => (turns.length ? present('temp') : reset(null, !temporary))}
-        />
-      </div>
-    </header>
-  );
+  const top = <ClassicWorkspaceHeader portable={portable} coding={!!focus} temporary={temporary} collapsed={collapsed} mobile={mobile}
+    accountUsername={accountUsername} optionsOpen={pop==='workspace'} openSidebar={()=>drawer(true)} expandSidebar={()=>collapse(false)}
+    toggleOptions={()=>open(pop==='workspace'?null:'workspace')} toggleTemporary={()=>turns.length?present('temp'):reset(null,!temporary)}
+    openAccount={openAccount} openProviders={()=>present('providers')}/>;
 
   const composer = (
     <div className="compose-wrap">
@@ -938,6 +872,7 @@ export default function Assistant({
           spellCheck={focus ? false : undefined}
           className={focus ? 'devInput' : ''}
           id="prompt"
+          enterKeyHint={focus?'enter':'send'}
           aria-label="Message"
           rows={1}
           ref={input}
@@ -964,11 +899,10 @@ export default function Assistant({
               e.key === 'Enter' &&
               !e.shiftKey &&
               (!focus || e.ctrlKey || e.metaKey) &&
-              !e.nativeEvent.isComposing &&
-              window.matchMedia('(pointer: fine)').matches
+              !e.nativeEvent.isComposing
             ) {
               e.preventDefault();
-              send();
+              if(!e.repeat)send();
             }
           }}
         />
@@ -993,13 +927,12 @@ export default function Assistant({
           </button>
           <div className="popover style-picker">
             <button
-              className="tone"
+              className="tone classicStyle" title={'Response style: '+style} aria-label={'Response style: '+style}
               onClick={() => open(pop === 'style' ? null : 'style')}
               aria-expanded={pop === 'style'}
             >
-              <SlidersHorizontal size={16} />
-              {style}
-              <ChevronDown size={14} />
+              <SlidersHorizontal size={17} />
+              {style!=='Balanced'&&<span>{style}</span>}
             </button>
             {pop === 'style' && (
               <div className="menu tones">
@@ -1036,7 +969,7 @@ export default function Assistant({
               </div>
             )}
           </div>
-          <button type="button" className="tone composerModel" title="Choose the active AI model" onClick={()=>present('models')}><Sparkles size={15}/><span>{engineLabel}</span><ChevronDown size={13}/></button>
+          <button type="button" className="tone composerModel" aria-label={'Choose model, '+engineLabel} title="Choose the active AI model" onClick={()=>present('models')}><Sparkles size={15}/><span>{engineLabel}</span><ChevronDown size={13}/></button>
           <div className="fill" />
           {agentAvailable && (
             <button
@@ -1113,7 +1046,7 @@ export default function Assistant({
       ) : (
         !active &&
         !file && (
-          <div className="suggestions">
+          <details className="classicStarters"><summary>Prompt ideas <ChevronDown size={14}/></summary><div className="suggestions">
             {starters.map((s) => (
               <button
                 key={s.name}
@@ -1123,7 +1056,7 @@ export default function Assistant({
                 {s.name}
               </button>
             ))}
-          </div>
+          </div></details>
         )
       )}
     </div>
@@ -1131,8 +1064,8 @@ export default function Assistant({
   const title = focus ? brand.name + ' Code' : temporary ? 'Temporary chat' : brand.greeting;
   const footer = (
     <footer>
-      {storageError
-        ? 'This browser can’t save your chat history.'
+      {storageError||localStorageContext.error
+        ? 'This browser couldn’t save your chat history. Export it before leaving.'
         : uncached && engine === 'local'
           ? 'This browser couldn’t save the model. Keep this tab open to avoid another download.'
           : temporary
@@ -1166,7 +1099,7 @@ export default function Assistant({
     notify('Brand settings saved');
   };
   return (
-    <div className="app" style={{ '--accent': brand.color } as CSSProperties}>
+    <div className="app classic-clean" style={{ '--accent': brand.color } as CSSProperties}>
       {mobile && (
         <button className="screen" onClick={() => drawer(false)} aria-label="Dismiss sidebar" />
       )}
@@ -1189,12 +1122,6 @@ export default function Assistant({
       )}
       <main className={(active ? 'chatting' : 'welcome') + (focus ? ' coding' : '')}>
         {wall.background || (brand.landscape && <div className="scene" />)}
-        <div className="stars" aria-hidden="true">
-          {starStyles.map((s, i) => (
-            <i key={i} style={s} />
-          ))}
-        </div>
-        <Banner />
         <Updates portable={!!portable} admin={!!config?.admin}
           blocked={
             !!(
@@ -1390,12 +1317,7 @@ export default function Assistant({
               <span className="workspaceIntro">{focus ? 'Build with your selected model. Connect OpenAI Coding API for advanced code generation.' : temporary ? 'This conversation stays out of your chat history.' : 'Write, learn, build, and explore with your choice of AI.'}</span>
             </div>
             {composer}
-            {!focus&&!temporary&&<div className="quickWorkspaces" aria-label="More workspace options">
-              <button onClick={()=>present('providers')}><Cloud size={16}/> Connect a model</button>
-              <button onClick={()=>codeMode(true)}><CodeXml size={16}/> Code</button>
-              {!portable&&<button onClick={()=>goWorkspace('/plugins')}><Layers3 size={16}/> Plugins</button>}
-              {!portable&&<button onClick={()=>goWorkspace('/trading')}><ChartNoAxesCombined size={16}/> Trading</button>}
-            </div>}
+
           </div>
         )}
         {footer}

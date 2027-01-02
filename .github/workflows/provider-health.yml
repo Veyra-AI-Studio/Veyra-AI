@@ -26,7 +26,7 @@ jobs:
           node --input-type=module <<'JS'
           import { endpoints, probe } from './app/health.ts'
           import { writeFileSync } from 'node:fs'
-          const services = (await Promise.all(endpoints.map(probe))).map(({name,state,detail,ms})=>({name,state,detail,ms}))
+          const services = (await Promise.all(endpoints.map(endpoint => probe(endpoint)))).map(({name,state,detail,ms,evidence})=>({name,state,detail,ms,evidence}))
           console.table(services)
           writeFileSync('report.json',JSON.stringify({checked:Date.now(),services}))
           JS

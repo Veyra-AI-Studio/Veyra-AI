@@ -12,7 +12,7 @@ function save(key: string, value?: Wall): Promise<Wall> {
         s = t.objectStore('walls');
       const q = value ? s.put(value, key) : s.get(key);
       t.oncomplete = () => {
-        resolve(value || q.result || { name: 'Dusk' });
+        resolve(value || q.result || { name: 'Minimal' });
         db.close();
       };
       t.onabort = () => {
@@ -23,7 +23,7 @@ function save(key: string, value?: Wall): Promise<Wall> {
   });
 }
 export function useWall(scope: string) {
-  const [wall, set] = useState<Wall>({ name: 'Dusk' }),
+  const [wall, set] = useState<Wall>({ name: 'Minimal' }),
     [url, src] = useState(''),
     [problem, warn] = useState('');
   useEffect(() => {
@@ -96,7 +96,7 @@ export function useWall(scope: string) {
         <span>{wall.name}</span>
       </div>
       <div className="wallTiles">
-        {['Dusk', 'Aurora', 'Ember', 'Midnight'].map((k) => (
+        {['Minimal', 'Dusk', 'Aurora', 'Ember', 'Midnight'].map((k) => (
           <button key={k} aria-pressed={wall.name === k} onClick={() => change({ name: k })}>
             <i className={k}>{wall.name === k && <Check />}</i>
             {k}
