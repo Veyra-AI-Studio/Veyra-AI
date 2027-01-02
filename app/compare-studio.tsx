@@ -5,6 +5,7 @@ import { local, releaseModel } from './engine';
 import { localProvider, providerAllowed, providers, request, requiresProviderKey, type Connection } from './connect';
 import { defaults, instruction, looksSensitive } from './shared';
 import { compareMarkdown, compareSequential } from './compare-runtime.mjs';
+import { useStudioSavedState } from './studio-storage';
 
 type Choice = { kind: 'device' | 'provider'; index: number; model: string; key: string };
 type Result = { label: string; state: 'waiting' | 'running' | 'complete' | 'failed' | 'cancelled'; text: string; elapsedMs: number; status?: string; error?: string };
@@ -27,13 +28,17 @@ const presets = [
 const cardGrid = { display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%, 280px),1fr))' };
 
 export function CompareStudio({portable=false,compact=false}:{portable?:boolean;compact?:boolean}={}) {
-  const [choices, setChoices] = useState<Choice[]>(starterChoices);
-  const [prompt, setPrompt] = useState('');
+  const [choicePrefs,saveChoicePrefs]=useStudioSavedState<Omit<Choice,'key'>[]>('compare.choices',()=>starterChoices().map(({key,...c})=>c));
+  const [choices,setChoices]=useState<Choice[]>(()=>choicePrefs.length===2?choicePrefs.map(c=>({...c,key:''})):starterChoices());
+  const [prompt,setPrompt]=useStudioSavedState('compare.prompt','');
+  useEffect(()=>{const next=choices.map(({key,...c})=>c);if(JSON.stringify(next)!==JSON.stringify(choicePrefs))saveChoicePrefs(next)},[choices]);
   const [consent, setConsent] = useState(false);
   const [paid, setPaid] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
-  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [savedSnapshot,saveSnapshot]=useStudioSavedState<Snapshot|null>('compare.snapshot',null);
+  const [snapshot, setSnapshot] = useState<Snapshot|undefined>(savedSnapshot||undefined);
+  useEffect(()=>{if(!busy&&snapshot&&snapshot!==savedSnapshot)saveSnapshot(snapshot)},[busy,snapshot]);
   const task = useRef<AbortController | null>(null);
   const active = useRef(true);
   useEffect(() => {
@@ -147,7 +152,7 @@ export function CompareStudio({portable=false,compact=false}:{portable?:boolean;
           </select></label>
           <label className="studio-suite-field"><span>Exact model ID</span><input disabled={busy} aria-label={'Provider model ID ' + (index + 1)} maxLength={300} value={choice.model} onChange={e => change(index,{...choice,model:e.target.value})} placeholder="Enter a model available to your account"/></label>
           <label className="studio-suite-field"><span>{requiresProviderKey(choice.index)? 'Provider API key':'Server key (if required)'}</span><input aria-label={'Provider key ' + (index + 1)} type="password" disabled={busy} maxLength={4096} autoComplete="off" spellCheck={false} value={choice.key} onChange={e => change(index,{...choice,key:e.target.value})}/></label>
-          <p><KeyRound size={14} aria-hidden="true"/> Session-only key. {localProvider(choice.index) ? 'Server runs on your computer; allow this browser origin in your local server configuration.' : 'Provider availability, quotas and any fees are yours.'}</p>
+          <p><KeyRound size={14} aria-hidden="true"/> Saved in this browser key. {localProvider(choice.index) ? 'Server runs on your computer; allow this browser origin in your local server configuration.' : 'Provider availability, quotas and any fees are yours.'}</p>
         </>}
       </section>)}
     </div>
@@ -155,13 +160,13 @@ export function CompareStudio({portable=false,compact=false}:{portable?:boolean;
       <textarea value={prompt} aria-label="Shared prompt" disabled={busy} maxLength={5000} rows={5} placeholder="Ask a question, draft an idea, or compare how models explain a topic." onChange={e => {setPrompt(e.target.value);setProblem('');setConsent(false);}}/>
     </label>
     <div style={{display:'flex',gap:'.5rem',flexWrap:'wrap'}}>{presets.map(([name,value]) => <button key={name} disabled={busy} type="button" className="studio-suite-button" onClick={() => {setPrompt(value);setConsent(false);setProblem('');}}>{name}</button>)}</div>
-    <p><ShieldCheck size={15} aria-hidden="true"/> This comparison is not saved by Veyra. Download it only if you want to keep it.</p>
+    <p><ShieldCheck size={15} aria-hidden="true"/> Completed comparisons are saved in this browser. Provider keys and approvals are never saved.</p>
     {hasExternal && <label style={{display:'flex',gap:'.6rem',alignItems:'start',margin:'1rem 0'}}><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)}/><span>I want the selected provider(s) to receive this prompt and model ID. They may retain it or charge me. My key is sent directly to the selected service; Veyra does not store it.</span></label>}
     {duplicate && <p>Choose two different models.</p>}
     {problem && <p role="alert">{problem}</p>}
     <div style={{display:'flex',gap:'.6rem',flexWrap:'wrap',marginTop:'1rem'}}>
       {busy ? <button type="button" className="studio-suite-button" onClick={() => task.current?.abort()}><Square size={16}/> Stop comparison</button> : <button type="button" className="studio-suite-button primary" disabled={!prompt.trim() || duplicate || choices.some(choice => !allowed(choice,paid,portable)) || (hasExternal&&!consent)} onClick={compare}><Play size={16}/> Compare responses</button>}
-      <button type="button" className="studio-suite-button" disabled={busy} onClick={() => {setSnapshot(undefined);setPrompt('');setChoices(starterChoices());setConsent(false);setProblem('');}}>Clear session</button>
+      <button type="button" className="studio-suite-button" disabled={busy} onClick={() => {setSnapshot(undefined);saveSnapshot(null);setPrompt('');setChoices(starterChoices());setConsent(false);setProblem('');}}>Clear session</button>
       <button type="button" className="studio-suite-button" disabled={!snapshot || busy} onClick={exportComparison}><Download size={16}/> Export Markdown</button>
     </div>
     {snapshot && <section aria-label="Comparison results" aria-busy={busy} style={{ marginTop:'1.5rem' }}>

@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {Turn} from './shared';
 import {characters, writingModes, characterPrompt, characterHistory, writingPrompt} from './creative-prompts.mjs';
 import {useStudioRunner} from './studio-runtime';
+import {useStudioSavedState} from './studio-storage';
 
 type Persona = {id:string; name:string; role:string; tone:string; description:string; mark:string; color:string; starter:string};
 type StudioMode = 'characters'|'writing';
@@ -20,23 +21,23 @@ function saveText(name:string, text:string) {
 }
 
 export function CreativeStudio({initialMode='characters',singleMode=false}:{initialMode?:StudioMode;singleMode?:boolean}={}) {
-  const runner=useStudioRunner();
+  const runner=useStudioRunner(initialMode);
   const [tab,setTab]=useState<StudioMode>(initialMode);
-  const [selected,setSelected]=useState('nova');
-  const [custom,setCustom]=useState(customDefault);
-  const [customName,setCustomName]=useState('');
-  const [customDescription,setCustomDescription]=useState('');
+  const [selected,setSelected]=useStudioSavedState('characters.selected','nova');
+  const [custom,setCustom]=useStudioSavedState('characters.custom',customDefault);
+  const [customName,setCustomName]=useStudioSavedState('characters.customName','');
+  const [customDescription,setCustomDescription]=useStudioSavedState('characters.customDescription','');
   const [showCustom,setShowCustom]=useState(false);
-  const [transcripts,setTranscripts]=useState<Record<string,Turn[]>>({});
-  const [message,setMessage]=useState('');
+  const [transcripts,setTranscripts]=useStudioSavedState<Record<string,Turn[]>>('characters.transcripts',{});
+  const [message,setMessage]=useStudioSavedState('characters.message','');
   const [characterError,setCharacterError]=useState('');
-  const [mode,setMode]=useState('brainstorm');
-  const [brief,setBrief]=useState('');
-  const [draft,setDraft]=useState('');
-  const [result,setResult]=useState('');
-  const [format,setFormat]=useState(formats[0]);
-  const [tone,setTone]=useState(tones[0]);
-  const [length,setLength]=useState(lengths[0]);
+  const [mode,setMode]=useStudioSavedState('writing.mode','brainstorm');
+  const [brief,setBrief]=useStudioSavedState('writing.brief','');
+  const [draft,setDraft]=useStudioSavedState('writing.draft','');
+  const [result,setResult]=useStudioSavedState('writing.result','');
+  const [format,setFormat]=useStudioSavedState('writing.format',formats[0]);
+  const [tone,setTone]=useStudioSavedState('writing.tone',tones[0]);
+  const [length,setLength]=useStudioSavedState('writing.length',lengths[0]);
   const [writingError,setWritingError]=useState('');
   const [speechState,setSpeechState]=useState('');
   const [speaking,setSpeaking]=useState(false);
@@ -179,7 +180,7 @@ export function CreativeStudio({initialMode='characters',singleMode=false}:{init
         <button type="button" className="cs-tab" aria-pressed={tab==='writing'} disabled={busy} onClick={()=>{stopVoice();setTab('writing');}}>✎ Writing desk</button>
       </div>
     </div>}
-    <details className="studio-model-disclosure"><summary><span><strong>Model settings</strong><small>{runner.connectionLabel}</small></span><span>Change model</span></summary>{runner.controls}<p className="cs-note">Export before leaving the page. Remote models follow the selected provider’s data policy.</p></details>
+    <details className="studio-model-disclosure"><summary><span><strong>Model settings</strong><small>{runner.connectionLabel}</small></span><span>Change model</span></summary>{runner.controls}<p className="cs-note">Character chats and writing drafts save in this browser. Export a copy for backup. Remote models follow the selected provider’s data policy.</p></details>
     {tab==='characters'?<div className="cs-grid">
       <div className="cs-panel cs-stack">
         <div className="cs-panel-head"><h3>Character gallery</h3><span className="cs-kicker">Original fiction</span></div>

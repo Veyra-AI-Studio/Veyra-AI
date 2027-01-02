@@ -10,13 +10,13 @@ try{
   const file=join(folder,'studio.mjs');
   await build({entryPoints:['app/studio-suite.tsx'],bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',outfile:file});
   const {StudioSuite,isStudioRequest,studioMode}=await import(pathToFileURL(file));
-  for(const [mode,markers] of Object.entries({connections:['Private chat connection','How do you want to run AI?','On your device','Use an API key','Local AI server','Choose an on-device model','API keys &amp; privacy','Return to chat','Open classic provider catalog','OpenRouter model directory','Load catalog','Browse OpenRouter models'],chat:['What can I help you with?','Free on-device model','Your message','studio-chat-settings'],characters:['Character gallery','Send message','Model settings'],writing:['Writing workflow','Working material','Generated text'],compare:['Compare responses','Model A','Model B'],design:['Design canvas','Export PNG','Motion clip'],photo:['Photo editor','Upload','Export edited PNG'],images:['AI image inference','API key','Save generated PNG'],creative:['Character gallery'],media:['Design canvas','Motion clip']})){
+  for(const [mode,markers] of Object.entries({code:['Choose a coding workflow','Working code','Result','Classic Veyra Code'],connections:['Private chat connection','How do you want to run AI?','On your device','Use an API key','Local AI server','Choose an on-device model','API keys &amp; privacy','Return to chat','Open classic provider catalog','OpenRouter model directory','Load catalog','Browse OpenRouter models'],chat:['What can I help you with?','Free on-device model','Your message','studio-chat-settings','History','Temporary chat','Prompt ideas'],characters:['Character gallery','Send message','Model settings'],writing:['Writing workflow','Working material','Generated text'],compare:['Compare responses','Model A','Model B'],design:['Design canvas','Export PNG','Motion clip'],photo:['Photo editor','Upload','Export edited PNG'],images:['AI image inference','API key','Save generated PNG'],creative:['Character gallery'],media:['Design canvas','Motion clip']})){
     globalThis.location={search:'?studio='+mode};assert.equal(isStudioRequest(),true);
     const markup=renderToStaticMarkup(createElement(StudioSuite,{portable:true}));
     for(const marker of markers)assert.ok(markup.toLowerCase().includes(marker.toLowerCase()),mode+' missing '+marker);
-    assert.match(markup,/Session-only/);assert.match(markup,/aria-label="Studio tools"/);assert.match(markup,/aria-label="Mobile Studio tools"/);assert.match(markup,/aria-current="page"/);assert.match(markup,/More Veyra tools/);assert.match(markup,/href="\/\?studio=chat"/);assert.doesNotMatch(markup,/api[_-]?key=[^&" ]+/i);
+    assert.match(markup,/Saved in browser/);assert.match(markup,/aria-label="Studio tools"/);assert.match(markup,/aria-label="Mobile Studio tools"/);assert.match(markup,/aria-current="page"/);assert.match(markup,/More Veyra tools/);assert.match(markup,/href="\/\?studio=chat"/);assert.doesNotMatch(markup,/api[_-]?key=[^&" ]+/i);
   }
-  assert.equal(studioMode('creative').id,'characters');assert.equal(studioMode('media').id,'design');assert.equal(studioMode('unknown').id,'chat');
+  assert.equal(studioMode('code').id,'code');assert.equal(studioMode('creative').id,'characters');assert.equal(studioMode('media').id,'design');assert.equal(studioMode('unknown').id,'chat');
   const css=readFileSync('app/studio-suite.css','utf8');assert.match(css,/grid-template-columns:230px minmax\(0,1fr\)/);assert.match(css,/@media\(max-width:780px\)/);assert.match(css,/@media\(max-width:460px\)/);
   for(const search of ['', '?utm_source=home', '?studio=chat']){
     globalThis.location={search};assert.equal(isStudioRequest(),true,search);
@@ -33,7 +33,7 @@ try{
   assert.match(hostedMarkup,/href="\/account"/);
   assert.doesNotMatch(portableMarkup,/href="\/account"/);
   assert.match(readFileSync('app/client.tsx','utf8'),/isStudioRequest\(\).*StudioSuite/);
-  assert.match(readFileSync('app/portable.tsx','utf8'),/StudioSuite portable/);
+  assert.match(readFileSync('app/portable.tsx','utf8'),/StudioSuite portable/);assert.match(readFileSync('app/portable.tsx','utf8'),/LocalProfileAccount/);
   const classicFile=join(folder,'classic.mjs');
   await build({entryPoints:['app/classic-navigation.tsx'],bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',outfile:classicFile});
   const {ClassicWorkspaceNav,ClassicWorkspaceHeader}=await import(pathToFileURL(classicFile));
@@ -44,11 +44,11 @@ try{
   assert.match(closed,/Workspace options/);assert.doesNotMatch(closed,/Temporary chat|Cerberus Music|Sign in to Veyra Cloud|Provider status/);
   const opened=renderToStaticMarkup(createElement(ClassicWorkspaceHeader,{portable:true,coding:false,temporary:true,optionsOpen:true}));
   for(const label of ['Temporary chat','Cerberus Music','Sign in to Veyra Cloud','Service status','Models &amp; providers'])assert.ok(opened.includes(label),label);
-  assert.match(opened,/classicTempBadge/);assert.match(opened,/aria-pressed="true"/);
+  assert.match(opened,/classicTempBadge/);assert.match(opened,/Sign in to Local/);assert.match(opened,/aria-pressed="true"/);
   const classic=readFileSync('app/assistant.tsx','utf8');
   assert.match(classic,/ClassicWorkspaceNav/);assert.match(classic,/ClassicWorkspaceHeader/);
   assert.doesNotMatch(classic,/<Banner \/>|className="stars"|quickWorkspaces/);
   assert.equal((classic.match(/className="tone composerModel"/g)||[]).length,1);
   assert.match(readFileSync('app/wall.tsx','utf8'),/name: 'Minimal'/);
-  console.log('Studio guest routes, all eight tools, aliases, grouped navigation, responsive rules and portable entry markup passed.');
+  console.log('Studio guest routes, all nine tools, aliases, grouped navigation, responsive rules and portable entry markup passed.');
 }finally{rmSync(folder,{recursive:true,force:true})}

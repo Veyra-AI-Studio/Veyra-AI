@@ -2,6 +2,7 @@
 import {findChats, scopes, type Scope} from './chat-search';
 import { Updates } from './signals';
 import { ClassicWorkspaceNav, ClassicWorkspaceHeader } from './classic-navigation';
+import {useStudioStorage} from './studio-storage';
 import { restore, type Connection } from './connect';
 import { providerAllowed } from './connect';
 import { useWall } from './wall';
@@ -152,9 +153,10 @@ export default function Assistant({
 }) {
   const plans = usePlans();
   const [wanted, prefer] = useState('');
+  const localStorageContext=useStudioStorage();
   const [config, setConfig] = useState<Config | null>(null);
   const brand = config?.brand || initialBrand;
-  const accountUsername = !portable && config?.scope !== 'guest' && config?.scope !== 'offline' ? config?.username : undefined;
+  const accountUsername = portable ? localStorageContext.profile?.name : config?.scope !== 'guest' && config?.scope !== 'offline' ? config?.username : undefined;
   const [prefs, setPrefs] = useState<Prefs>(initPrefs);
   const [chats, setChats] = useState<Chat[]>([]);
   const [folder, filterFolder] = useState('');
@@ -288,12 +290,14 @@ export default function Assistant({
         scope: 'offline',
       }))
       .then((c) => {
-        const key = 'veyra-v1-' + c.scope;
-        const p = read(key + '-prefs', initPrefs);
+        const profile=portable?localStorageContext.profile:null;
+        const actual=profile?{...c,scope:'local-profile-'+profile.id,username:profile.name}:c;
+        const key = 'veyra-v1-' + actual.scope;
+        const p = profile?localStorageContext.read('classic.prefs',initPrefs):read(key + '-prefs', initPrefs);
         setPrefs(p);
         identify(p.name);
-        setChats(read<Chat[]>(key + '-chats', []));
-        setConfig(c);
+        setChats(profile?localStorageContext.read<Chat[]>('classic.chats',[]):read<Chat[]>(key + '-chats', []));
+        setConfig(actual);
       });
   }
   useEffect(() => {
@@ -314,7 +318,8 @@ export default function Assistant({
   }, [brand]);
   useEffect(() => {
     if (!config) return;
-    setStorageError(!write(scope + '-prefs', prefs) || !write(scope + '-chats', chats));
+    if(portable&&localStorageContext.profile){localStorageContext.write('classic.prefs',prefs);localStorageContext.write('classic.chats',chats);}
+    else setStorageError(!write(scope + '-prefs', prefs) || !write(scope + '-chats', chats));
   }, [chats, prefs, scope, config]);
   useEffect(() => {
     if (!toast) return;
@@ -375,7 +380,7 @@ export default function Assistant({
     location.assign(path);
   }
   function openAccount() {
-    if(portable) present('account'); else goWorkspace('/account');
+    if(portable) goWorkspace('/?page=local-account'); else goWorkspace('/account');
   }
   function cancel() {
     task.current?.abort();
@@ -770,11 +775,11 @@ export default function Assistant({
           <form method="post" action="/logout"><button className="studio" type="submit"><UserRound size={19} />Sign out</button></form>
         )}
         <button className="studio" onClick={()=>present('settings')}><Settings size={19}/>Settings</button>
-        <button className="account" onClick={openAccount} aria-label={accountUsername ? 'Account, signed in as ' + accountUsername : 'Device preferences'}>
+        <button className="account" onClick={openAccount} aria-label={accountUsername ? 'Account, signed in as ' + accountUsername : portable?'Sign in to Local':'Device preferences'}>
           <span className="avatar">
             {(accountUsername || prefs.name) ? (accountUsername || prefs.name)[0].toUpperCase() : <UserRound size={18} />}
           </span>
-          <span className="workspaceAlias"><span className="alias" title={accountUsername || prefs.name}>{accountUsername || prefs.name || 'My workspace'}</span><small>{portable?'Device preferences':'Your account & usage'}</small></span>
+          <span className="workspaceAlias"><span className="alias" title={accountUsername || prefs.name}>{accountUsername || prefs.name || (portable?'Local profile':'My workspace')}</span><small>{portable?(localStorageContext.profile?'Local profile · encrypted saves':'Sign in or create a profile'):'Your account & usage'}</small></span>
           <ChevronRight size={18} />
         </button>
       </div>
@@ -1059,8 +1064,8 @@ export default function Assistant({
   const title = focus ? brand.name + ' Code' : temporary ? 'Temporary chat' : brand.greeting;
   const footer = (
     <footer>
-      {storageError
-        ? 'This browser can’t save your chat history.'
+      {storageError||localStorageContext.error
+        ? 'This browser couldn’t save your chat history. Export it before leaving.'
         : uncached && engine === 'local'
           ? 'This browser couldn’t save the model. Keep this tab open to avoid another download.'
           : temporary

@@ -4,17 +4,21 @@ import { collection } from './models';
 import { localProvider, providerAllowed, providers, requiresProviderKey, type Connection } from './connect';
 import { defaults, looksSensitive, type Style, type Turn } from './shared';
 import { StudioConnectionGuide } from './studio-connection-guide';
+import { useStudioSavedState } from './studio-storage';
 
 const RuntimeContext = createContext(false);
 export function StudioRuntimeProvider({portable, children}:{portable:boolean; children:ReactNode}) {
   return <RuntimeContext.Provider value={portable}>{children}</RuntimeContext.Provider>;
 }
-export function useStudioRunner() {
+export function useStudioRunner(workspace='chat') {
   const portable = useContext(RuntimeContext);
-  const [mode,setMode]=useState<'local'|'native'|'provider'|'cloud'>('local');
+  const [savedMode,setMode]=useStudioSavedState<'local'|'native'|'provider'|'cloud'>(workspace+'.connection.mode','local');
+  const mode=['local','native','provider','cloud'].includes(savedMode)?savedMode:'local';
   const [native,setNative]=useState(false),[cloud,setCloud]=useState(false),[paid,setPaid]=useState(false);
-  const [model,setModel]=useState(collection[3].id);
-  const [provider,setProvider]=useState(0),[providerModel,setProviderModel]=useState(''),[key,setKey]=useState('');
+  const [storedModel,setModel]=useStudioSavedState(workspace+'.connection.model',collection[3].id);
+  const model=collection.some(m=>m.id===storedModel)?storedModel:collection[3].id;
+  const [storedProvider,setProvider]=useStudioSavedState(workspace+'.connection.provider',0),[providerModel,setProviderModel]=useStudioSavedState(workspace+'.connection.providerModel',''),[key,setKey]=useState('');
+  const provider=Number.isInteger(storedProvider)&&storedProvider>=0&&storedProvider<providers.length?storedProvider:0;
   const [consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
   const active=useRef<AbortController|null>(null);
   useEffect(()=>{let live=true; hasNative().then(v=>{if(live)setNative(v)});if(!portable)fetch('/api/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live)setCloud(v?.cloud===true)}).catch(()=>{});if(!portable)fetch('/api/billing',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(live)setPaid(v?.loggedIn===true&&['standard','plus'].includes(v.tier))}).catch(()=>{});return()=>{live=false;active.current?.abort();releaseModel()};},[portable]);

@@ -42,7 +42,8 @@ test('details may fall back to a public report but workspace never contacts prov
         { name: 'OpenAI', state: 'Degraded', ms: 12 },
         { name: 'Mistral', state: 'Degraded', ms: 20 },
       ] });
-    if (url.includes('api.mistral.ai')) return new Response('', { status: 401 });
+    if (url.includes('status.mistral.ai')) return Response.json({status:{indicator:'none',description:'All systems operational'}});
+    if (url.includes('api.deepseek.com')) return new Response('', { status: 401 });
     throw Error('Network unavailable');
   });
   const app = await loadServiceStatus(signal, false);
@@ -54,6 +55,7 @@ test('details may fall back to a public report but workspace never contacts prov
   const mistral = detail.rows.find(row => row.name === 'Mistral');
   assert.equal(openai.state, 'Degraded');
   assert.equal(openai.source, 'GitHub report');
-  assert.equal(mistral.state, 'Reachable');
+  assert.equal(mistral.state, 'Online');
+  assert.equal(detail.rows.find(row=>row.name==='DeepSeek').state,'Reachable');
   assert.equal(mistral.source, 'Browser check');
 });

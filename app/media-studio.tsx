@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type CSSProperties } from 'react';
+import {useStudioSavedState} from './studio-storage';
 import { Image, WandSparkles, Download, SlidersHorizontal, RotateCw, RotateCcw, ShieldCheck, Brush, Clapperboard, Sparkles, X } from 'lucide-react';
 import { PHOTO_FORMATS, validatePhoto, cropPlan, photoFilter, photoDefaults, seededRandom, posterSeed, generateImage, IMAGE_MODEL, MAX_PHOTO_PIXELS, recordVisualClip, webmRecorderType } from './media-tools.mjs';
 
@@ -65,8 +66,8 @@ function Slider({label,value,min,max,unit,onChange}:{label:string,value:number,m
   return <label style={field}><span style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:'.9rem'}}>{label}<strong>{value}{unit||'%'}</strong></span><input style={{width:'100%',accentColor:'#b6a2ff'}} type="range" min={min} max={max} value={value} onChange={e=>onChange(Number(e.target.value))}/></label>;
 }
 function PosterEditor(){
-  const [title,setTitle]=useState('Into the aurora'),[tagline,setTagline]=useState('Create something extraordinary');
-  const [theme,setTheme]=useState<Theme>(0),[size,setSize]=useState<Size>('square'),[motif,setMotif]=useState<'orbit'|'mountains'|'waves'>('orbit'),[variation,setVariation]=useState(0);
+  const [title,setTitle]=useStudioSavedState('design.title','Into the aurora'),[tagline,setTagline]=useStudioSavedState('design.tagline','Create something extraordinary');
+  const [theme,setTheme]=useStudioSavedState<Theme>('design.theme',0),[size,setSize]=useStudioSavedState<Size>('design.size','square'),[motif,setMotif]=useStudioSavedState<'orbit'|'mountains'|'waves'>('design.motif','orbit'),[variation,setVariation]=useStudioSavedState('design.variation',0);
   const canvas=useRef<HTMLCanvasElement>(null), clipRequest=useRef<AbortController|null>(null);
   const [recording,setRecording]=useState(false),[clipError,setClipError]=useState(''),[clip,setClip]=useState<Blob|null>(null);
   useEffect(()=>()=>{clipRequest.current?.abort();},[]);
@@ -140,7 +141,7 @@ function PhotoEditor(){
     <p style={sub}>{dimensions&&dimensions+' px · '}Exports are bounded to 2,048 pixels on the longest side. No upload or storage.</p></div></div>;
 }
 function AiImages(){
-  const [key,setKey]=useState(''),[prompt,setPrompt]=useState(''),[size,setSize]=useState('1024x1024'),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<Blob|null>(null),[url,setUrl]=useState('');
+  const [key,setKey]=useState(''),[prompt,setPrompt]=useStudioSavedState('images.prompt',''),[size,setSize]=useStudioSavedState('images.size','1024x1024'),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState<Blob|null>(null),[url,setUrl]=useState('');
   const request=useRef<AbortController|null>(null);
   useEffect(()=>()=>{request.current?.abort();},[]);
   useEffect(()=>{if(!result){setUrl('');return;}const imageURL=URL.createObjectURL(result);setUrl(imageURL);return ()=>URL.revokeObjectURL(imageURL);},[result]);

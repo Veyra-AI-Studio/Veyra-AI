@@ -20,7 +20,7 @@ Veyra AI is an open-source AI workspace for conversations, coding, research, and
 
 ## Veyra Studio (creative workspace preview)
 
-A unified, session-only workspace for on-device chat, fictional characters, creative writing, side-by-side model comparison and browser-local image and animation tools. Studio opens by default at `/` (or directly at `/?studio=chat`) on a build containing this feature. Classic chat remains available at `/?workspace=chat`. Studio’s Models, APIs & keys page (`/?studio=connections`) configures the active Private chat session without saving secrets. The guest workspace defaults to device inference, while provider requests require explicit consent and appropriate account access. See [the Studio guide](docs/unified-studio.md) for privacy, provider limits and verification status.
+A unified, browser-local workspace for on-device chat, fictional characters, creative writing, side-by-side model comparison and browser-local image and animation tools. Studio opens by default at `/` (or directly at `/?studio=chat`) on a build containing this feature. Classic chat remains available at `/?workspace=chat`. Studio’s Models, APIs & keys page (`/?studio=connections`) configures the active Private chat session without saving secrets. Local profiles, browser-local history and a coding desk are available; provider keys remain session-only. The guest workspace defaults to device inference, while provider requests require explicit consent and appropriate account access. See [the Studio guide](docs/unified-studio.md) for privacy, provider limits and verification status.
 
 ## Search your conversations
 

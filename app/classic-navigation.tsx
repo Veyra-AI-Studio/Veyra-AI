@@ -42,9 +42,10 @@ export function ClassicWorkspaceHeader(p:HeaderProps){
        <h4>Workspace options</h4>
        <button type="button" aria-pressed={p.temporary} onClick={p.toggleTemporary}><MessageCircleDashed/><span>Temporary chat<small>{p.temporary?'On · not saved to history':'Off · saved in your history'}</small></span>{p.temporary&&<Check/>}</button>
        <button type="button" onClick={p.openProviders}><Cloud/><span>Models &amp; providers<small>Manage connections</small></span></button>
-       {p.accountUsername&&<button type="button" onClick={p.openAccount}><UserRound/><span>Signed in as {p.accountUsername}<small>Account settings</small></span></button>}
+       {!p.portable&&p.accountUsername&&<button type="button" onClick={p.openAccount}><UserRound/><span>Signed in as {p.accountUsername}<small>Account settings</small></span></button>}
+       {p.portable&&<button type="button" onClick={p.openAccount}><UserRound/><span>{p.accountUsername?'Local profile: '+p.accountUsername:'Sign in to Local'}<small>Device-only workspace</small></span></button>}
        {p.portable&&<a href={cloudWorkspaceUrl} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"><Cloud size={17}/><span>Sign in to Veyra Cloud<small>Opens separately</small></span><ArrowUpRight size={14}/></a>}
-       <a href={p.portable?cloudWorkspaceUrl+'?page=status':'/?page=status'} target="_blank" rel="noopener noreferrer"><Activity size={17}/><span>Service status<small>View current provider status</small></span><ArrowUpRight size={14}/></a>
+       <a href='/?page=status' target="_blank" rel="noopener noreferrer"><Activity size={17}/><span>Service status<small>View current provider status</small></span><ArrowUpRight size={14}/></a>
        <a href="https://github.com/Cerberus-Bots/Cerberus-Music" target="_blank" rel="noopener noreferrer"><AudioLines size={17}/><span>Cerberus Music<small>Veyra partner</small></span><ArrowUpRight size={14}/></a>
      </div>}
    </div>
