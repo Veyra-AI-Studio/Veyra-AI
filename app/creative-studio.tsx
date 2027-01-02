@@ -209,7 +209,7 @@ export function CreativeStudio({initialMode='characters',singleMode=false}:{init
             turns.map((t,i)=><div key={i} className={'cs-turn '+t.role}><strong>{t.role==='user'?'You':persona.name}</strong>{t.content}</div>)}
         </div>
         <form className="cs-stack" onSubmit={e=>{e.preventDefault();void sendCharacter();}}>
-          <div className="cs-field"><label htmlFor="cs-message">Message</label><textarea id="cs-message" disabled={busy} maxLength={2600} value={message} onChange={e=>setMessage(e.target.value)} placeholder={'Write to '+persona.name+'…'}/></div>
+          <div className="cs-field"><label htmlFor="cs-message">Message</label><textarea id="cs-message" enterKeyHint="send" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!e.repeat&&!busy)void sendCharacter();}}} disabled={busy} maxLength={2600} value={message} onChange={e=>setMessage(e.target.value)} placeholder={'Write to '+persona.name+'…'}/></div>
           {(characterError||runner.error)&&<p role="alert" className="cs-error">{characterError||runner.error}</p>}
           {runner.status&&busy&&<p role="status" className="cs-note">{runner.status}</p>}
           <div className="cs-actions">

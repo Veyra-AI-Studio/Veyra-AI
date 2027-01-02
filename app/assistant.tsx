@@ -872,6 +872,7 @@ export default function Assistant({
           spellCheck={focus ? false : undefined}
           className={focus ? 'devInput' : ''}
           id="prompt"
+          enterKeyHint={focus?'enter':'send'}
           aria-label="Message"
           rows={1}
           ref={input}
@@ -898,11 +899,10 @@ export default function Assistant({
               e.key === 'Enter' &&
               !e.shiftKey &&
               (!focus || e.ctrlKey || e.metaKey) &&
-              !e.nativeEvent.isComposing &&
-              window.matchMedia('(pointer: fine)').matches
+              !e.nativeEvent.isComposing
             ) {
               e.preventDefault();
-              send();
+              if(!e.repeat)send();
             }
           }}
         />
