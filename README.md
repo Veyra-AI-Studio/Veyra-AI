@@ -48,6 +48,8 @@ Open **[localhost:3000](http://localhost:3000)**. The [Compose file](compose.yam
 
 For a standalone installation, read the [Veyra Local guide](local/START-HERE.txt). Local packages omit cloud features.
 
+For another hosted Node.js or Docker service, see the [alternate hosting and isolated preview guide](docs/alternate-hosting.md).
+
 ## Find models online
 
 Open **Models → Discover** to search public Hugging Face models by name or publisher.

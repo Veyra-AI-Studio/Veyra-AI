@@ -27,3 +27,7 @@ Additional provider catalogs, live web research and saved libraries can build on
 ## Responsive verification
 
 The redesigned Local preview was exercised in headless Chromium at 1440×900, 1024×768, 390×844 and 320×720 across all seven tool pages (28 checks, no horizontal overflow). The desktop chat send button was visible without scrolling. Tested prompt presets, settings, clearing, custom character creation, writing stage selection, comparison configuration, local poster PNG export and mobile navigation without calling any inference provider.
+
+## Classic chat appearance
+
+Classic chat remains at `/?workspace=chat` with a minimal default backdrop, a single model selector in the composer, collapsible Tools and Library, optional prompt ideas and an on-demand workspace menu for temporary chat, cloud sign-in, status and the Cerberus partner link. Existing features, saved chats, provider access and user-selected wallpapers remain unchanged. Use Settings to choose a different background. Studio is still the default entry.

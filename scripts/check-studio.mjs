@@ -34,5 +34,21 @@ try{
   assert.doesNotMatch(portableMarkup,/href="\/account"/);
   assert.match(readFileSync('app/client.tsx','utf8'),/isStudioRequest\(\).*StudioSuite/);
   assert.match(readFileSync('app/portable.tsx','utf8'),/StudioSuite portable/);
+  const classicFile=join(folder,'classic.mjs');
+  await build({entryPoints:['app/classic-navigation.tsx'],bundle:true,platform:'node',format:'esm',packages:'external',jsx:'automatic',outfile:classicFile});
+  const {ClassicWorkspaceNav,ClassicWorkspaceHeader}=await import(pathToFileURL(classicFile));
+  const nav=renderToStaticMarkup(createElement(ClassicWorkspaceNav,{portable:false,coding:false,paid:false,brandName:'Veyra',savedCount:0}));
+  assert.match(nav,/<details class="classicNavGroup">/);
+  for(const label of ['Veyra Studio','Models &amp; providers','Veyra Code','Prompt library','Plugins','Trading'])assert.ok(nav.includes(label),label);
+  const closed=renderToStaticMarkup(createElement(ClassicWorkspaceHeader,{portable:true,coding:false,temporary:false,optionsOpen:false}));
+  assert.match(closed,/Workspace options/);assert.doesNotMatch(closed,/Temporary chat|Cerberus Music|Sign in to Veyra Cloud|Provider status/);
+  const opened=renderToStaticMarkup(createElement(ClassicWorkspaceHeader,{portable:true,coding:false,temporary:true,optionsOpen:true}));
+  for(const label of ['Temporary chat','Cerberus Music','Sign in to Veyra Cloud','Service status','Models &amp; providers'])assert.ok(opened.includes(label),label);
+  assert.match(opened,/classicTempBadge/);assert.match(opened,/aria-pressed="true"/);
+  const classic=readFileSync('app/assistant.tsx','utf8');
+  assert.match(classic,/ClassicWorkspaceNav/);assert.match(classic,/ClassicWorkspaceHeader/);
+  assert.doesNotMatch(classic,/<Banner \/>|className="stars"|quickWorkspaces/);
+  assert.equal((classic.match(/className="tone composerModel"/g)||[]).length,1);
+  assert.match(readFileSync('app/wall.tsx','utf8'),/name: 'Minimal'/);
   console.log('Studio guest routes, all eight tools, aliases, grouped navigation, responsive rules and portable entry markup passed.');
 }finally{rmSync(folder,{recursive:true,force:true})}

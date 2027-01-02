@@ -5,7 +5,6 @@
 .app .side-head{height:67px;padding-inline:5px}
 .app .new{min-height:44px;justify-content:flex-start;padding-inline:12px}
 .app .workspaceNav{display:grid;gap:2px;margin-top:11px;padding-bottom:10px;flex:none}
-.app .workspaceNav h4{margin:8px 10px 3px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:650}
 .app .workspaceNav button{min-width:0;height:37px;gap:9px;padding-inline:10px}
 .app .workspaceNav button small{font-size:9px;margin-left:auto;white-space:nowrap}
 .app .workspaceNav button[aria-current=page],.app .workspaceNav button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 13%,#171723);color:var(--accent)}
@@ -22,14 +21,7 @@
 .app .workspaceAlias small{font-size:11px;color:var(--muted);white-space:normal}
 .app .account{padding:11px 7px;margin-top:3px}
 .app .chatHeader{height:62px;padding:0 clamp(13px,2.6vw,28px);gap:10px}
-.app .chatHeader .model{min-width:0;flex:none}
-.app .chatHeader .model-picker{min-width:0;max-width:225px;border:1px solid var(--line);border-radius:10px;padding:0 12px}
-.app .chatHeader .model-picker span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.app .workspaceMode{display:flex;align-items:center;gap:6px;font-size:12px;color:#c8c5da;white-space:nowrap}
 .app .chatHeaderSpacer{flex:1;min-width:0}
-.app .chatHeader .temp{margin-left:0;white-space:nowrap}
-.app .chatHeader .accountIdentity{min-width:0;max-width:148px;flex-shrink:1}
-.app .chatHeader .accountIdentity span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .welcome{overflow:auto;overscroll-behavior:contain}
 .app .welcome .scene{opacity:.48}
 .app .welcome .start{transform:none;margin:auto 0;padding:24px 0 22px;flex-shrink:0}
@@ -48,10 +40,6 @@
 .app .send:disabled{opacity:.46}
 .app .suggestions{margin-top:14px;gap:7px}
 .app .suggestions button{height:36px}
-.app .quickWorkspaces{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin-top:12px;max-width:100%}
-.app .quickWorkspaces button{border:1px solid var(--line);border-radius:10px;background:#141526aa;padding:8px 12px;font-size:12px;gap:6px;color:var(--sub)}
-.app .quickWorkspaces button:hover{background:#2a273e;color:var(--ink)}
-.app .quickWorkspaces button svg{color:var(--accent)}
 .app footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .app .conversation,.app .transcript,.app .feed{min-width:0}
 .app .transcript .codeblock{max-width:100%;min-width:0}
@@ -62,24 +50,11 @@
   .app>aside.show{width:min(88vw,320px);padding-top:env(safe-area-inset-top);overflow-y:auto;overscroll-behavior:contain}
   .app>aside .side-scroll{min-height:104px}
   .app .chatHeader{padding-inline:max(11px,env(safe-area-inset-left)) max(11px,env(safe-area-inset-right));gap:7px}
-  .app .chatHeader .workspaceMode{font-size:11px}
-  .app .chatHeader .model-picker{max-width:190px}
   .app .chatHeader .icon{min-width:44px;min-height:44px}
 }
 @media(max-width:640px){
   .app .chatHeader{height:57px;gap:5px}
-  .app .chatHeader .workspaceMode{display:none}
-  .app .chatHeader .model{flex:1;max-width:45%;min-width:0}
-  .app .chatHeader .model-picker{max-width:100%;width:100%;height:44px;padding:0 6px;font-size:14px}
-  .app .chatHeader .model-picker img{display:none}
   .app .chatHeaderSpacer{flex:1}
-  .app .chatHeader .accountIdentity{height:44px;max-width:44px;width:44px;justify-content:center;padding:0}
-  .app .chatHeader .accountIdentity span{display:none}
-  .app .chatHeader .accountIdentity svg{width:19px;height:19px}
-  .app .chatHeader .statusPill{min-height:40px;min-width:35px;justify-content:center}
-  .app .chatHeader .temp{gap:3px}
-  .app .chatHeader .temp button:not(.switch){width:37px;height:44px}
-  .app .chatHeader .temp button.switch{min-width:34px}
   .app .start,.app .compose-wrap,.app .transcript{width:calc(100% - 24px)}
   .app .welcome .start{padding:15px 0 18px}
   .app .workspaceHero{margin-bottom:14px;gap:9px}
@@ -94,8 +69,7 @@
   .app .composer-bar .style-picker .tone{font-size:12px}
   .app .composer-bar .style-picker .tone>svg:first-child{display:none}
   .app .suggestions{margin-top:11px;gap:6px}
-  .app .suggestions button,.app .quickWorkspaces button{min-height:44px;padding-inline:10px;font-size:12px}
-  .app .quickWorkspaces{margin-top:9px}
+  .app .suggestions button{min-height:44px;padding-inline:10px;font-size:12px}
   .app .side-foot .studio,.app .workspaceNav button,.app .side-item{min-height:44px}
   .app .sidebarSearch input{font-size:16px}
   .app .chatting .compose-wrap{padding-bottom:env(safe-area-inset-bottom)}
@@ -116,7 +90,6 @@
   .pluginPortal :is(input,textarea,select){max-width:100%;min-width:0;font-size:16px!important}
 }
 @media(max-width:380px){
-  .app .chatHeader .statusPill{display:none}
   .app .composerModel{max-width:86px}
   .app .composerModel>svg:last-child{display:none}
   .app .composer-bar .tone{padding-inline:5px}
@@ -133,7 +106,6 @@
   .app .workspaceHero{display:flex}
   .app .workspaceHero h1{font-size:1.45rem}
   .app .workspaceHero .workspaceIntro{display:none}
-  .app .quickWorkspaces{display:none}
   .app .side-foot .studio{min-height:30px}
   .app .welcome .start{margin:0 auto}
 }
@@ -141,3 +113,56 @@
 .studioOrb{clip-path:none!important;mask-image:none!important}
 @media(min-width:901px){.studioHome .featureGallery{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:640px){.pluginPortalBar :is(a.soft,button.soft),.tradingPortalBar :is(a.soft,button.soft){min-height:44px}.accountPortal :is(input,textarea,select){font-size:16px;max-width:100%}}
+
+/* Conversation-first classic workspace. The default is a calm canvas; only
+   explicit wallpaper choices remain decorative. Advanced controls are disclosures. */
+.app.classic-clean{--width:760px;--line:#ffffff18}
+.app.classic-clean>aside{width:clamp(230px,18vw,260px);padding:0 13px;background:#161720;border-right:1px solid #ffffff13}
+.classic-clean .side-head{height:60px;padding-inline:7px}.classic-clean .brand strong{font-size:1.25rem}.classic-clean .brand img{width:29px;height:29px}
+.classic-clean .new{border-radius:9px;height:43px;min-height:43px;box-shadow:none}
+.classic-clean .workspaceNav{margin-top:12px;gap:2px;padding-bottom:10px}
+.classicNavGroup>summary,.classicPinned>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;color:#bdbdcb;border-radius:8px;padding:9px 10px;font-size:13px;min-height:39px}
+.classicNavGroup>summary::-webkit-details-marker,.classicPinned>summary::-webkit-details-marker,.classicStarters>summary::-webkit-details-marker{display:none}
+.classicNavGroup>summary:hover,.classicPinned>summary:hover{background:#ffffff0b;color:#fff}
+.classicNavGroup>summary span{flex:1}.classicNavGroup[open]>summary svg:last-child,.classicPinned[open]>summary svg:last-child,.classicStarters[open]>summary svg:last-child{transform:rotate(180deg)}
+.classicNavGroup>button{padding-left:23px!important;font-size:13px!important}
+.classic-clean .side-scroll{padding-top:10px}.classic-clean .side-scroll section{margin:14px 0 12px}.classicPinned>summary{font-size:11px;padding:6px 9px;min-height:30px;justify-content:space-between}.classicPinned .side-line{margin-inline:3px}
+.classic-clean .side-foot{padding-top:6px}.classic-clean .side-foot .studio{min-height:36px}
+.classic-clean>main{background:#11131a}.classic-clean>main.welcome{background:radial-gradient(ellipse at 50% 39%,#1b1a28 0%,#11131a 58%)}
+.classic-clean .wallFull.Minimal{background:transparent}.Minimal{background:#161821}
+.classic-clean .wallTiles{grid-template-columns:repeat(auto-fit,minmax(65px,1fr))}
+.classic-clean .chatHeader{height:60px;padding:0 clamp(16px,3vw,35px);border-bottom:1px solid #ffffff0d;background:#10121988}
+.classicHeaderTitle{display:flex;align-items:center;gap:10px;min-width:0}
+.classicHeaderTitle>span{font-size:14px;font-weight:650;color:#e0dfeb;white-space:nowrap}
+.classicHeaderTitle>small{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#a8a8b8;border:1px solid var(--line);padding:4px 8px;border-radius:7px;white-space:nowrap}
+.classicTempBadge{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:11px;border:1px solid var(--line);padding:5px 8px;border-radius:7px;white-space:nowrap}
+.classicOptionsButton{border:1px solid var(--line);width:36px;height:36px;border-radius:9px}
+.classicOptionsMenu{top:calc(100% + 8px);right:0;width:min(290px,calc(100vw - 26px));padding:7px;background:#1d1f29}
+.classicOptionsMenu a{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--sub);padding:10px 11px;border-radius:8px;font-size:13px}
+.classicOptionsMenu a:hover{background:#ffffff0c}.classicOptionsMenu a>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.classicOptionsMenu button{font-size:13px}.classicOptionsMenu button>svg:first-child{margin-left:0}.classicOptionsMenu button>span{flex:1;text-align:left;min-width:0;overflow-wrap:anywhere}
+.classic-clean .welcome .start{margin:auto 0;padding:20px 0 26px;width:min(calc(100% - 72px),var(--width))}
+.classic-clean .workspaceHero{gap:9px;margin-bottom:21px}.classic-clean .workspaceHero .aura{display:none}
+.classic-clean .workspaceHero .orb,.classic-clean .workspaceHero .custom-hero{width:54px;height:54px;animation:none}
+.classic-clean .workspaceHero h1{font-size:clamp(1.85rem,3.3vw,2.65rem);font-weight:650;background:none;color:var(--ink);letter-spacing:-.045em}
+.classic-clean .workspaceHero .workspaceIntro{color:#a5a6b7;font-size:13px}
+.classic-clean .composer{background:#1c1e28;border:1px solid #3b3d4b;border-radius:17px;box-shadow:0 10px 24px #0003;padding:14px 12px 10px}
+.classic-clean .composer textarea{min-height:56px}
+.classic-clean .chatting .composer textarea{min-height:34px}
+.classic-clean .composer-bar{gap:7px}
+.classic-clean .composerModel{border-radius:8px;max-width:min(240px,50%);background:#22242f}
+.classic-clean .classicStyle{padding:0 8px;border-radius:8px;color:#b6b6c6}
+.classic-clean .classicStyle>svg:last-child{margin:0}
+.classic-clean .attach{border-radius:8px;margin:0}.classic-clean .send{border-radius:10px;box-shadow:none}
+.classicStarters{margin:13px auto 0;text-align:center;max-width:100%}
+.classicStarters>summary{display:inline-flex;align-items:center;gap:5px;list-style:none;cursor:pointer;font-size:12px;color:#abaebe;padding:5px 8px;border-radius:6px}
+.classicStarters>summary:hover{background:#ffffff0a;color:#f0eff6}
+.classic-clean .classicStarters .suggestions{margin-top:8px;gap:6px}
+.classic-clean .classicStarters .suggestions button{border-radius:8px;background:#1a1c26;font-size:12px}
+.classic-clean footer{color:#9697a9;font-size:11px;text-shadow:none;padding-top:10px}
+.classic-clean footer .credit{color:#9697a9}
+@media(max-width:930px){.app.classic-clean>aside.show{width:min(88vw,290px)}.classic-clean .chatHeader{padding-inline:12px}}
+@media(max-width:640px){.classic-clean .chatHeader{height:56px;gap:6px}.classicHeaderTitle{gap:5px}.classicHeaderTitle>span{font-size:13px}.classicHeaderTitle>small{font-size:10px;padding:3px 5px}.classicHeaderTitle>small svg{display:none}.classicTempBadge{font-size:10px;padding:4px}.classicTempBadge svg{display:none}.classic-clean .welcome .start{width:calc(100% - 24px);padding:18px 0}.classic-clean .workspaceHero .orb,.classic-clean .workspaceHero .custom-hero{width:45px;height:45px}.classic-clean .workspaceHero h1{font-size:clamp(1.7rem,6vw,2.15rem)}.classic-clean .composerModel{max-width:44%;padding-inline:7px!important}.classic-clean .classicStyle{padding-inline:6px}.classic-clean .composer{padding:10px 9px 8px}.classic-clean .composer-bar{gap:4px}.classic-clean .composer-bar .classicStyle>svg{display:block}.classic-clean .classicOptionsButton{width:39px}.classic-clean .classicOptionsMenu{max-width:calc(100vw - 24px)}}
+@media(max-width:380px){.classicHeaderTitle>small{display:none}.classic-clean .composerModel{max-width:40%}}
+@media(max-height:620px){.classic-clean .workspaceHero .orb,.classic-clean .workspaceHero .custom-hero{display:none}.classic-clean .welcome .start{padding:15px 0}.classic-clean .workspaceHero{margin-bottom:15px}}
+@media(max-width:640px){.classic-clean .composer-bar .style-picker .classicStyle>svg:first-child{display:block}.classic-clean .composer-bar .style-picker .classicStyle{min-width:32px;padding-inline:5px}}
